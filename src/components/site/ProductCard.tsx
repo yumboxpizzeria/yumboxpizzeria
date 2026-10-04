@@ -27,7 +27,7 @@ export function ProductCard({ product, categorySlug }: { product: Product; categ
   return (
     <article data-reveal className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg">
       <button type="button" onClick={() => needsOptions && available && setOpen(true)} className="relative block aspect-[4/3] overflow-hidden bg-card" tabIndex={needsOptions ? 0 : -1} aria-label={needsOptions ? `Customise ${product.name}` : undefined}>
-        <img src={img} alt={product.name} loading="lazy" width={944} height={704}
+        <img src={img} alt={product.name} loading="lazy" decoding="async" width={640} height={477}
           className="h-full w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-105" />
       </button>
       <div className="flex flex-1 flex-col px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
@@ -40,7 +40,7 @@ export function ProductCard({ product, categorySlug }: { product: Product; categ
           {added ? <><Check /> Added</> : <><ShoppingCart /> {needsOptions ? "Choose & Add" : "Add to Cart"}</>}
         </Button>
       </div>
-      {needsOptions && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
+      {needsOptions && open && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
     </article>
   );
 }

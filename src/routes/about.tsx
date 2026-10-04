@@ -4,10 +4,10 @@ import { ArrowRight, Clock, MapPin, Phone } from "lucide-react";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { settingsQuery } from "@/lib/menu";
-import pizza from "@/assets/cat-pizzas.jpg";
-import burgers from "@/assets/cat-burgers.jpg";
-import wraps from "@/assets/cat-wraps.jpg";
-import chicken from "@/assets/cat-chicken.jpg";
+import pizza from "@/assets/cat-pizzas.webp";
+import burgers from "@/assets/cat-burgers.webp";
+import wraps from "@/assets/cat-wraps.webp";
+import chicken from "@/assets/cat-chicken.webp";
 
 export const Route = createFileRoute("/about")({
   head: () => ({

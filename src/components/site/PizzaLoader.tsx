@@ -1,10 +1,10 @@
-import wordmark from "@/assets/yumbox-wordmark-dark.png.asset.json";
+import wordmark from "@/assets/yumbox-wordmark-dark.webp";
 
 /** Stable circular pizza with one independently animated slice. */
 export function PizzaLoader() {
   return (
     <div className="yumbox-loader__inner">
-      <img src={wordmark.url} alt="YUMBOX" className="yumbox-loader__wordmark" />
+      <img src={wordmark} alt="YUMBOX" className="yumbox-loader__wordmark" width={774} height={137} />
       <svg className="yumbox-loader__pizza" viewBox="0 0 200 215" aria-hidden="true" focusable="false">
         <defs>
           <clipPath id="yb-base-clip">

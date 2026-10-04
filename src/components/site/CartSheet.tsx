@@ -7,6 +7,7 @@ import { formatRs } from "@/lib/menu";
 
 export function CartSheet() {
   const cart = useCart();
+  if (!cart.open) return null;
   return (
     <Sheet open={cart.open} onOpenChange={cart.setOpen}>
       <SheetContent className="flex w-full flex-col gap-0 border-border bg-card p-0 sm:max-w-md">

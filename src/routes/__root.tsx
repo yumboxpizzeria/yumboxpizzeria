@@ -115,20 +115,18 @@ function SiteLoader() {
   const [gone, setGone] = React.useState(false);
   const [fading, setFading] = React.useState(false);
   React.useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setGone(true);
+      return;
+    }
     let fadeTimer: ReturnType<typeof setTimeout> | undefined;
-    let loadTimer: ReturnType<typeof setTimeout> | undefined;
     const hide = () => {
       setFading(true);
-      fadeTimer = setTimeout(() => setGone(true), 350);
+      fadeTimer = setTimeout(() => setGone(true), 250);
     };
-    const onLoad = () => { loadTimer = setTimeout(hide, 1150); };
-    if (document.readyState === "complete") onLoad();
-    else window.addEventListener("load", onLoad, { once: true });
-    const fallback = setTimeout(hide, 2200);
+    const timer = setTimeout(hide, 350);
     return () => {
-      window.removeEventListener("load", onLoad);
-      clearTimeout(fallback);
-      clearTimeout(loadTimer);
+      clearTimeout(timer);
       clearTimeout(fadeTimer);
     };
   }, []);
@@ -137,7 +135,7 @@ function SiteLoader() {
     <div
       role="status"
       aria-label="Loading YUMBOX"
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-background transition-opacity duration-300 motion-reduce:transition-none ${fading ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-background transition-opacity duration-200 motion-reduce:transition-none ${fading ? "pointer-events-none opacity-0" : "opacity-100"}`}
     >
       <PizzaLoader />
     </div>

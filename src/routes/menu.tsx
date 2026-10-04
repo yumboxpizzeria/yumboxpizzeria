@@ -9,7 +9,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { PromoBanner } from "@/components/site/PromoBanner";
 import { menuQuery } from "@/lib/menu";
 import { categoryTagline } from "@/lib/images";
-import hero from "@/assets/hero.jpg";
+import hero from "@/assets/hero.webp";
 
 const search = z.object({ category: z.string().optional(), q: z.string().optional() });
 

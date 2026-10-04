@@ -22,7 +22,7 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
     )}>
       <span className="absolute left-4 top-4 z-10 -rotate-2 rounded-md bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-foreground">{deal.name}</span>
       <div className={cn("overflow-hidden bg-card", feature ? "aspect-[4/3] md:aspect-auto md:h-[380px]" : "aspect-[16/11]")}>
-        <img src={img} alt="" loading="lazy" width={944} height={704}
+        <img src={img} alt={deal.name} loading="lazy" decoding="async" width={640} height={477}
           className="h-full w-full object-contain p-4 transition-transform duration-300 group-hover:scale-[1.03]" />
       </div>
       <div className={cn("flex flex-1 flex-col", feature ? "justify-center border-t border-border p-6 md:border-l md:border-t-0 md:p-10" : "px-5 pb-5 pt-1")}>
@@ -45,7 +45,7 @@ export function DealCompact({ deal }: { deal: Deal }) {
   return (
     <article className="group grid grid-cols-[44%_1fr] overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lift">
       <div className="relative overflow-hidden bg-card">
-        <img src={img} alt="" loading="lazy" width={944} height={704} className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.04]" />
+        <img src={img} alt={deal.name} loading="lazy" decoding="async" width={640} height={477} className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.04]" />
       </div>
       <div className="flex flex-col p-4 sm:p-5">
         <span className="w-fit -rotate-2 rounded-md bg-primary px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground">{deal.name}</span>

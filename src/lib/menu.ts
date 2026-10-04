@@ -24,9 +24,13 @@ export type ShopInfo = {
   name: string; address: string; phones: string[]; email: string; hours: string; whatsapp: string; accepting_orders: boolean;
 };
 
+const PUBLIC_STALE_TIME = 5 * 60_000;
+const PUBLIC_GC_TIME = 30 * 60_000;
+
 export const menuQuery = queryOptions({
   queryKey: ["menu"],
-  staleTime: 60_000,
+  staleTime: PUBLIC_STALE_TIME,
+  gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
     const [cats, prods, mods] = await Promise.all([
       supabase.from("categories").select("id,name,slug,icon,sort_order").eq("is_active", true).order("sort_order"),
@@ -61,7 +65,8 @@ export const menuQuery = queryOptions({
 
 export const dealsQuery = queryOptions({
   queryKey: ["deals"],
-  staleTime: 60_000,
+  staleTime: PUBLIC_STALE_TIME,
+  gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
     const { data, error } = await supabase.from("deals").select("id,name,slug,description,price,image_url").eq("is_active", true).order("sort_order");
     if (error) throw error;
@@ -71,6 +76,8 @@ export const dealsQuery = queryOptions({
 
 export const areasQuery = queryOptions({
   queryKey: ["areas"],
+  staleTime: PUBLIC_STALE_TIME,
+  gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
     const { data, error } = await supabase.from("delivery_areas").select("id,name,fee").eq("is_active", true).order("sort_order").order("name");
     if (error) throw error;
@@ -80,7 +87,8 @@ export const areasQuery = queryOptions({
 
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
-  staleTime: 60_000,
+  staleTime: PUBLIC_STALE_TIME,
+  gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
     const { data, error } = await supabase.from("settings").select("key,value").in("key", ["announcement", "shop"]);
     if (error) throw error;

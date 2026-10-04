@@ -9,7 +9,8 @@ import { DealCard, DealCompact } from "@/components/site/DealCard";
 import { PageHero } from "@/components/site/PageHero";
 import { PromoBanner } from "@/components/site/PromoBanner";
 import { dealsQuery, menuQuery } from "@/lib/menu";
-import hero from "@/assets/hero.jpg";
+import hero from "@/assets/hero.webp";
+import heroMobile from "@/assets/hero-mobile.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,6 +21,10 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Order burgers, pizzas and deals online from YUMBOX Peshawar for delivery or collection." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      { rel: "preload", as: "image", href: heroMobile, media: "(max-width: 767px)", fetchPriority: "high" },
+      { rel: "preload", as: "image", href: hero, media: "(min-width: 768px)", fetchPriority: "high" },
     ],
   }),
   loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(menuQuery), context.queryClient.ensureQueryData(dealsQuery)]),
@@ -43,7 +48,7 @@ function Home() {
 
   return (
     <SiteLayout>
-      <PageHero tall eyebrow="YUMBOX · Peshawar" title="Burgers, Pizza" highlight="Order Online" image={hero}
+      <PageHero tall eyebrow="YUMBOX · Peshawar" title="Burgers, Pizza" highlight="Order Online" image={hero} mobileImageSrc={heroMobile}
         text="Juicy burgers, crispy fries and stuffed crust pizzas, made fresh and open until 4 AM. Order online for delivery or collection.">
         <Button asChild variant="pill" size="lg"><Link to="/menu"><ShoppingBag /> Order Now</Link></Button>
         <Button asChild variant="outline" size="lg"><Link to="/deals">See Deals</Link></Button>

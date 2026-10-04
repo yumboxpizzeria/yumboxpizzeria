@@ -1,11 +1,11 @@
-import burgers from "@/assets/cat-burgers.jpg";
-import pizzas from "@/assets/cat-pizzas.jpg";
-import wraps from "@/assets/cat-wraps.jpg";
-import chicken from "@/assets/cat-chicken.jpg";
-import sides from "@/assets/cat-sides.jpg";
-import drinks from "@/assets/cat-drinks.jpg";
-import combos from "@/assets/cat-combos.jpg";
-import deal from "@/assets/deal.jpg";
+import burgers from "@/assets/cat-burgers.webp";
+import pizzas from "@/assets/cat-pizzas.webp";
+import wraps from "@/assets/cat-wraps.webp";
+import chicken from "@/assets/cat-chicken.webp";
+import sides from "@/assets/cat-sides.webp";
+import drinks from "@/assets/cat-drinks.webp";
+import combos from "@/assets/cat-combos.webp";
+import deal from "@/assets/deal.webp";
 
 const byCategory: Record<string, string> = { burgers, pizzas, wraps, chicken, sides, drinks, combos };
 

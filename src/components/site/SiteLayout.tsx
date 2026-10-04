@@ -8,10 +8,10 @@ import { useCart } from "@/lib/cart";
 import { settingsQuery } from "@/lib/menu";
 import { CartSheet } from "./CartSheet";
 import { DealPopup } from "./DealPopup";
-import yumboxIcon from "@/assets/yumbox-icon-dark.png.asset.json";
-import yumboxWordmark from "@/assets/yumbox-wordmark-dark.png.asset.json";
-import yumboxLogo from "@/assets/yumbox-logo-dark.png.asset.json";
-import yumboxLogoLight from "@/assets/yumbox-logo.png.asset.json";
+import yumboxIcon from "@/assets/yumbox-icon-dark.webp";
+import yumboxWordmark from "@/assets/yumbox-wordmark-dark.webp";
+import yumboxLogo from "@/assets/yumbox-logo-dark.webp";
+import yumboxLogoLight from "@/assets/yumbox-logo.webp";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -34,15 +34,15 @@ export function Logo({ size = "md" }: { size?: LogoSize }) {
   const s = LOGO_SIZES[size];
   return (
     <span className={`inline-flex items-center ${s.gap}`}>
-      <img src={yumboxIcon.url} alt="YUMBOX" className={`${s.icon} w-auto`} />
-      <img src={yumboxWordmark.url} alt="" aria-hidden className={`${s.word} w-auto`} />
+      <img src={yumboxIcon} alt="YUMBOX" className={`${s.icon} w-auto`} width={396} height={452} />
+      <img src={yumboxWordmark} alt="" aria-hidden className={`${s.word} w-auto`} width={774} height={137} />
     </span>
   );
 }
 
 /** Stacked logo: icon above the YUMBOX wordmark, as on the brand artwork. */
 export function LogoStacked({ className = "h-40" }: { className?: string | undefined }) {
-  return <img src={yumboxLogo.url} alt="YUMBOX" className={`w-auto ${className}`} />;
+  return <img src={yumboxLogo} alt="YUMBOX" className={`w-auto ${className}`} width={782} height={625} />;
 }
 
 function AnnouncementBar() {
@@ -161,7 +161,7 @@ function Footer() {
     <footer className="mt-20 bg-secondary text-secondary-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr_1.5fr]">
         <div>
-          <img src={yumboxLogoLight.url} alt="YUMBOX" className="h-28 w-auto" />
+          <img src={yumboxLogoLight} alt="YUMBOX" className="h-28 w-auto" width={782} height={625} />
           <p className="mt-3 text-sm text-secondary-foreground/60">Fresh Food. Great Mood.</p>
         </div>
         <div>

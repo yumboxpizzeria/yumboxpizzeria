@@ -5,7 +5,7 @@ import { DealCard } from "@/components/site/DealCard";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
 import { dealsQuery } from "@/lib/menu";
-import hero from "@/assets/hero.jpg";
+import hero from "@/assets/hero.webp";
 
 export const Route = createFileRoute("/deals")({
   head: () => ({

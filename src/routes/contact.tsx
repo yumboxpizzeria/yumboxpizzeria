@@ -4,7 +4,7 @@ import { MapPin, Phone, Mail, Clock, MessageCircle, Navigation } from "lucide-re
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { settingsQuery } from "@/lib/menu";
-import sides from "@/assets/cat-combos.jpg";
+import sides from "@/assets/cat-combos.webp";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
