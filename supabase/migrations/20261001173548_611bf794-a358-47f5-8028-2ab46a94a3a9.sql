@@ -1,0 +1,24 @@
+DROP POLICY "public read categories" ON public.categories;
+DROP POLICY "public read products" ON public.products;
+DROP POLICY "public read modifiers" ON public.modifiers;
+DROP POLICY "public read deals" ON public.deals;
+DROP POLICY "public read areas" ON public.delivery_areas;
+DROP POLICY "public read settings" ON public.settings;
+CREATE POLICY "anon read categories" ON public.categories FOR SELECT TO anon USING (is_active);
+CREATE POLICY "auth read categories" ON public.categories FOR SELECT TO authenticated USING (is_active OR public.is_staff(auth.uid()));
+CREATE POLICY "anon read products" ON public.products FOR SELECT TO anon USING (is_active);
+CREATE POLICY "auth read products" ON public.products FOR SELECT TO authenticated USING (is_active OR public.is_staff(auth.uid()));
+CREATE POLICY "anon read modifiers" ON public.modifiers FOR SELECT TO anon USING (is_active);
+CREATE POLICY "auth read modifiers" ON public.modifiers FOR SELECT TO authenticated USING (is_active OR public.is_staff(auth.uid()));
+CREATE POLICY "anon read deals" ON public.deals FOR SELECT TO anon USING (is_active);
+CREATE POLICY "auth read deals" ON public.deals FOR SELECT TO authenticated USING (is_active OR public.is_staff(auth.uid()));
+CREATE POLICY "anon read areas" ON public.delivery_areas FOR SELECT TO anon USING (is_active);
+CREATE POLICY "auth read areas" ON public.delivery_areas FOR SELECT TO authenticated USING (is_active OR public.is_staff(auth.uid()));
+CREATE POLICY "anon read settings" ON public.settings FOR SELECT TO anon USING (is_public);
+CREATE POLICY "auth read settings" ON public.settings FOR SELECT TO authenticated USING (is_public OR public.is_staff(auth.uid()));
+
+REVOKE EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) FROM public, anon;
+REVOKE EXECUTE ON FUNCTION public.is_staff(uuid) FROM public, anon;
+REVOKE EXECUTE ON FUNCTION public.is_manager(uuid) FROM public, anon;
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.order_summary(uuid) FROM public, anon, authenticated;

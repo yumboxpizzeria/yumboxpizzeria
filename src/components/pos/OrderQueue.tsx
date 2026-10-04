@@ -1,0 +1,195 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Phone, Printer } from "lucide-react";
+import { toast } from "sonner";
+import { printOrder } from "@/lib/print";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatRs } from "@/lib/menu";
+import { paymentLabel, statusLabel, type OrderStatus } from "@/lib/orders";
+import { nextLabel, nextStatus, queueQueryFor, sourceLabel, typeLabel, type QueueOrder } from "@/lib/pos";
+import { cn } from "@/lib/utils";
+
+const filters = [
+  { k: "pending", l: "New website" }, { k: "active", l: "In progress" }, { k: "done", l: "Done today" },
+] as const;
+
+export function useQueueRealtime() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const ch = supabase.channel("pos-orders")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (payload) => {
+        if (payload.eventType === "INSERT" && (payload.new as { status?: string }).status === "pending") {
+          toast(`New website order ${(payload.new as { order_number?: string }).order_number ?? ""}`);
+        }
+        qc.invalidateQueries({ queryKey: ["pos-queue"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [qc]);
+}
+
+export function OrderQueue({ canCash }: { canCash: boolean }) {
+  const { data = [], isLoading } = useQuery(queueQueryFor(canCash));
+  const [f, setF] = useState<(typeof filters)[number]["k"]>("pending");
+  const list = data.filter((o) => f === "pending" ? o.status === "pending" : f === "active" ? !["pending", "completed", "cancelled"].includes(o.status) : ["completed", "cancelled"].includes(o.status));
+  const count = (k: string) => data.filter((o) => k === "pending" ? o.status === "pending" : k === "active" ? !["pending", "completed", "cancelled"].includes(o.status) : ["completed", "cancelled"].includes(o.status)).length;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {filters.map((x) => (
+          <button key={x.k} type="button" onClick={() => setF(x.k)}
+            className={cn("rounded-lg border px-4 py-2 text-sm font-semibold", f === x.k ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>
+            {x.l} <span className="ml-1 opacity-80">({count(x.k)})</span>
+          </button>
+        ))}
+      </div>
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading orders…</p> : list.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No orders here.</p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.map((o) => <OrderCard key={o.id} o={o} canCash={canCash} />)}</div>
+      )}
+    </div>
+  );
+}
+
+export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const pay = o.payments[0];
+  const next = nextStatus(o);
+  const closed = o.status === "completed" || o.status === "cancelled";
+
+  const move = async (status: OrderStatus, note?: string) => {
+    setBusy(true);
+    const { error } = await supabase.rpc("update_order_status", { _order_id: o.id, _status: status, ...(note ? { _note: note } : {}) });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    qc.invalidateQueries({ queryKey: ["pos-queue"] });
+  };
+
+  return (
+    <article className={cn("flex flex-col gap-2 rounded-xl border bg-card p-4", o.status === "pending" ? "border-primary" : "border-border")}>
+      <header className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-lg font-bold">{o.order_number}</p>
+          <p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit" })} · {sourceLabel[o.source]} · {typeLabel[o.order_type]}</p>
+        </div>
+        <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", o.status === "cancelled" ? "bg-destructive/10 text-destructive" : o.status === "pending" ? "bg-primary text-primary-foreground" : "bg-surface")}>{statusLabel[o.status]}</span>
+      </header>
+      {canCash && <div className="text-sm">
+        <p className="font-semibold">{o.customer_name}</p>
+        {o.customer_phone && <a href={`tel:${o.customer_phone}`} className="inline-flex items-center gap-1 text-primary"><Phone className="h-3.5 w-3.5" />{o.customer_phone}</a>}
+        {o.address && <p className="text-xs text-muted-foreground">{o.address}{o.area_name && ` — ${o.area_name}`}</p>}
+      </div>}
+      {!canCash && o.area_name && <p className="text-xs text-muted-foreground">Area: {o.area_name}</p>}
+      <ul className="space-y-0.5 border-t border-border pt-2 text-sm">
+        {o.order_items.map((it, i) => (
+          <li key={i} className="flex justify-between gap-2">
+            <span>{it.quantity} × {it.item_name}{(it.variant_name || it.order_item_modifiers.length > 0) && <span className="text-xs text-muted-foreground"> ({[it.variant_name, ...it.order_item_modifiers.map((m) => m.name)].filter(Boolean).join(", ")})</span>}</span>
+            {canCash && <span>{formatRs(it.line_total)}</span>}
+          </li>
+        ))}
+      </ul>
+      {o.instructions && <p className="rounded bg-warning/10 p-2 text-xs">Note: {o.instructions}</p>}
+      {canCash && <div className="flex items-center justify-between border-t border-border pt-2 text-sm">
+        <span className="font-bold">{formatRs(o.total)}</span>
+        {pay && <span className={cn("text-xs font-semibold", pay.status === "paid" ? "text-success" : "text-muted-foreground")}>
+          {paymentLabel[pay.method]} · {pay.status === "paid" ? "Paid" : pay.status === "void" ? "Void" : "Unpaid"}
+          {pay.amount_tendered != null && ` · change ${formatRs(pay.amount_tendered - pay.amount)}`}
+        </span>}
+      </div>}
+      {canCash && o.order_type === "delivery" && (o.status === "pending" || o.status === "accepted") && pay?.status !== "paid" && <FeeEditor o={o} />}
+      {o.status === "cancelled" && <p className="text-xs text-destructive">Order cancelled</p>}
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "kot")}><Printer className="h-3.5 w-3.5" /> Kitchen ticket</Button>
+        {canCash && <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "receipt")}><Printer className="h-3.5 w-3.5" /> Receipt</Button>}
+      </div>
+      {!closed && canCash && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {next && <Button size="sm" className="flex-1" disabled={busy} onClick={() => move(next)}>{nextLabel[next]}</Button>}
+          {pay?.status === "pending" && <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>Mark paid</Button>}
+          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setCancelOpen(true)}>Cancel</Button>
+        </div>
+      )}
+      <CancelDialog open={cancelOpen} onClose={() => setCancelOpen(false)} onConfirm={async (r) => { await move("cancelled", r); setCancelOpen(false); }} />
+      {pay && <PayDialog open={payOpen} order={o} method={pay.method} onClose={() => setPayOpen(false)} />}
+    </article>
+  );
+}
+
+function CancelDialog({ open, onClose, onConfirm }: { open: boolean; onClose: () => void; onConfirm: (reason: string) => void }) {
+  const [reason, setReason] = useState("");
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle className="font-display normal-case">Cancel order</DialogTitle></DialogHeader>
+        <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (required)" maxLength={200} />
+        <Button variant="destructive" disabled={!reason.trim()} onClick={() => onConfirm(reason.trim())}>Cancel order</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PayDialog({ open, order, method: initial, onClose }: { open: boolean; order: QueueOrder; method: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [method, setMethod] = useState(initial);
+  const [tendered, setTendered] = useState("");
+  const [ref, setRef] = useState("");
+  const change = tendered ? Number(tendered) - order.total : null;
+  const save = async () => {
+    const { error } = await supabase.rpc("record_payment", {
+      _order_id: order.id, _method: method as "cash",
+      ...(method === "cash" && tendered ? { _amount_tendered: Number(tendered) } : {}), ...(ref ? { _reference: ref } : {}),
+    });
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${order.order_number} marked paid`);
+    qc.invalidateQueries({ queryKey: ["pos-queue"] });
+    onClose();
+  };
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle className="font-display normal-case">Payment — {formatRs(order.total)}</DialogTitle></DialogHeader>
+        <div className="grid grid-cols-4 gap-1.5">
+          {Object.entries(paymentLabel).map(([v, l]) => (
+            <button key={v} type="button" onClick={() => setMethod(v)} className={cn("rounded-lg border py-2 text-xs font-semibold", method === v ? "border-primary bg-primary/10 text-primary" : "border-border")}>{l}</button>
+          ))}
+        </div>
+        {method === "cash" ? (
+          <div className="flex items-center gap-2">
+            <Input value={tendered} onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))} placeholder="Cash received" inputMode="numeric" />
+            <span className="whitespace-nowrap text-sm font-semibold">{change === null ? "" : change < 0 ? "Short" : `Change ${formatRs(change)}`}</span>
+          </div>
+        ) : <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Transaction ID (optional)" maxLength={100} />}
+        <Button disabled={change !== null && change < 0} onClick={save}>Confirm payment</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FeeEditor({ o }: { o: QueueOrder }) {
+  const qc = useQueryClient();
+  const [fee, setFee] = useState(o.delivery_fee_confirmed === false ? "" : String(o.delivery_fee));
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    const { error } = await supabase.rpc("set_delivery_fee", { _order_id: o.id, _fee: Number(fee) });
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Delivery charges saved for ${o.order_number}`);
+    qc.invalidateQueries({ queryKey: ["pos-queue"] });
+  };
+  return (
+    <div className="flex items-center gap-2 rounded-lg bg-surface p-2 text-sm">
+      <span className="whitespace-nowrap font-medium">Delivery charges{o.delivery_fee_confirmed === false && <span className="block text-xs text-warning">Not confirmed</span>}</span>
+      <Input value={fee} onChange={(e) => setFee(e.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="Rs." inputMode="numeric" className="h-9" />
+      <Button size="sm" disabled={busy || fee === "" || Number(fee) > 10000} onClick={save}>Save</Button>
+    </div>
+  );
+}

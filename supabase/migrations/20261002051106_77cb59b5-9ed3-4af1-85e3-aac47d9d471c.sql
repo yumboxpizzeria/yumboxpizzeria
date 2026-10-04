@@ -1,0 +1,4 @@
+CREATE POLICY "managers upload menu images" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'menu-images' AND public.is_manager(auth.uid()));
+CREATE POLICY "managers update menu images" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'menu-images' AND public.is_manager(auth.uid()));
+CREATE POLICY "managers delete menu images" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'menu-images' AND public.is_manager(auth.uid()));
+CREATE POLICY "managers read menu images" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'menu-images' AND public.is_manager(auth.uid()));

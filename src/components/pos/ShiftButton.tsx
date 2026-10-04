@@ -1,0 +1,63 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { formatRs } from "@/lib/menu";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+type Shift = { id: string; opened_at: string; opening_cash: number; cash_sales: number; rider_cash: number; cash_expenses: number; expected_cash: number; opened_by: string | null };
+
+export function ShiftButton() {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const q = useQuery({
+    queryKey: ["current-shift"],
+    refetchInterval: open ? 15_000 : false,
+    queryFn: async () => { const { data, error } = await supabase.rpc("current_shift"); if (error) throw error; return data as unknown as Shift | null; },
+  });
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const s = q.data;
+  const counted = amount === "" ? null : Number(amount);
+
+  const act = async () => {
+    if (busy || counted === null) return;
+    setBusy(true);
+    const r = s ? await supabase.rpc("close_shift", { _shift_id: s.id, _counted_cash: counted, _note: note })
+      : await supabase.rpc("open_shift", { _opening_cash: counted });
+    setBusy(false);
+    if (r.error) { toast.error(r.error.message); return; }
+    toast.success(s ? "Shift closed." : "Shift opened.");
+    setAmount(""); setNote(""); setOpen(false);
+    qc.invalidateQueries({ queryKey: ["current-shift"] }); qc.invalidateQueries({ queryKey: ["admin-shifts"] });
+  };
+
+  return (
+    <>
+      <Button size="sm" variant={s ? "outline" : "default"} onClick={() => { setOpen(true); q.refetch(); }}>{s ? "Shift open" : "Open shift"}</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle className="font-display normal-case">{s ? "Current shift" : "Open shift"}</DialogTitle></DialogHeader>
+          {s && (
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between"><dt>Opened</dt><dd>{new Date(s.opened_at).toLocaleString("en-PK", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" })}</dd></div>
+              <div className="flex justify-between"><dt>Opening cash</dt><dd>{formatRs(s.opening_cash)}</dd></div>
+              <div className="flex justify-between"><dt>(+) Cash sales (counter)</dt><dd>{formatRs(s.cash_sales)}</dd></div>
+              <div className="flex justify-between"><dt>(+) Cash from riders</dt><dd>{formatRs(s.rider_cash)}</dd></div>
+              <div className="flex justify-between"><dt>(−) Cash expenses</dt><dd>{formatRs(s.cash_expenses)}</dd></div>
+              <div className="flex justify-between font-bold"><dt>Expected cash in drawer</dt><dd>{formatRs(s.expected_cash)}</dd></div>
+              {counted !== null && <div className={`flex justify-between font-bold ${counted - s.expected_cash < 0 ? "text-destructive" : "text-success"}`}><dt>Difference</dt><dd>{counted - s.expected_cash < 0 ? "-" : ""}{formatRs(Math.abs(counted - s.expected_cash))}</dd></div>}
+            </dl>
+          )}
+          <Input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 7))} placeholder={s ? "Counted cash in drawer" : "Opening cash in drawer"} inputMode="numeric" />
+          {s && <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={300} />}
+          <Button onClick={act} disabled={busy || counted === null} variant={s ? "destructive" : "default"}>{busy && <Loader2 className="animate-spin" />} {s ? "Close shift" : "Open shift"}</Button>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
