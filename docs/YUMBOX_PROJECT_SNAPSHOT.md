@@ -8,11 +8,11 @@
 ---
 
 ## Git State
-- **Repository Detection**: The current working directory (`d:\clients projects\pixel-perfect-implementation-main\pixel-perfect-implementation-main`) is **not a Git repository** (no `.git` directory exists in the workspace root or parent directories).
-- **Origin / Context**: The workspace represents an unpacked code snapshot exported from Lovable / GitHub (`cd4cec44-bce7-495f-9161-9704fabaca3e`, template `tanstack_start_ts_current-5a213b7c75ba`).
-- **Git Branch / HEAD**: N/A (unversioned working tree).
-- **Working Tree Status**: Clean. No uncommitted modifications or deleted files prior to snapshot documentation.
-- **Rule of Engagement**: Per `AGENTS.md` and project instructions, avoid force-pushing, amending, squashing, or rewriting history when connected to Lovable, and do not modify source files during this audit.
+- **Repository Detection**: Connected to GitHub repository `masimkhan-dev/yumboxpizzeria` on branch `main`.
+- **Origin / Context**: The workspace represents the standalone YUMBOX project codebase.
+- **Git Branch / HEAD**: `main`.
+- **Working Tree Status**: Active standalone development.
+- **Rule of Engagement**: Standard engineering practices with Git version control, Vercel deployments, and Supabase backend.
 
 ---
 
@@ -67,15 +67,12 @@ PostgreSQL Database (Supabase)
 ├── .agents/                        # Local agent configurations & taste-skill instructions
 ├── .env                            # Environment variable definitions (URL, keys)
 ├── .gitignore                      # Git ignore rules
-├── .lovable/                       # Lovable configuration and project history plans
-│   ├── plan/                       # Architecture plans and execution logs
-│   └── project.json                # Project template metadata
 ├── AGENTS.md                       # Core project business rules & architectural constraints
 ├── README.md                       # Project summary & development setup
 ├── roadmap.md                      # Phase 1 milestones and feature tracking
 ├── package.json                    # Dependencies, scripts, package overrides
 ├── tsconfig.json                   # TypeScript compiler configuration (Bundler, strict)
-├── vite.config.ts                  # Vite + Lovable TanStack configuration
+├── vite.config.ts                  # Vite + TanStack Start configuration
 ├── eslint.config.js                # ESLint and Prettier rules
 ├── public/
 │   ├── favicon.png                 # 123 KB branded favicon
@@ -118,7 +115,6 @@ PostgreSQL Database (Supabase)
 │   │   ├── error-capture.ts        # Global error interceptor
 │   │   ├── error-page.ts           # Fatal error HTML fallback
 │   │   ├── images.ts               # Category image resolution & taglines
-│   │   ├── lovable-error-reporting.ts # Client error reporter
 │   │   ├── menu.ts                 # React Query options for menu, deals, areas, settings
 │   │   ├── order-alerts.ts         # Web Audio API POS order alert chime & toggle
 │   │   ├── orders.ts               # Guest order tracking helpers & status labels
@@ -468,7 +464,7 @@ PostgreSQL Database (Supabase)
 
 ## Dependencies
 - **Core Production Dependencies**:
-  - Framework: `@tanstack/react-start`, `@tanstack/react-router`, `@tanstack/router-plugin`, `@lovable.dev/vite-tanstack-config`, `nitro`
+  - Framework: `@tanstack/react-start`, `@tanstack/react-router`, `@tanstack/router-plugin`, `nitro`
   - Core: `react`, `react-dom`, `vite`, `typescript`
   - Data: `@tanstack/react-query`, `@supabase/supabase-js`
   - Styling: `tailwindcss`, `@tailwindcss/vite`, `tw-animate-css`, `clsx`, `tailwind-merge`, `class-variance-authority`, `lucide-react`

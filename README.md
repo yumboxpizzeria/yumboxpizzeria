@@ -1,24 +1,39 @@
-# Pixel Perfect Implementation
+# YUMBOX Pizzeria
 
-Implement exactly the screenshot and nothing else
+Full-stack pizza restaurant ordering and POS management application.
 
-This project was built with [Lovable](https://lovable.dev).
+## Architecture
 
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/cd4cec44-bce7-495f-9161-9704fabaca3e).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Frontend / Fullstack**: React 19, TanStack Start, TanStack Router, Vite, Tailwind CSS
+- **Backend / Database**: Supabase (PostgreSQL, Row-Level Security, RPCs, Auth)
+- **Deployment Pipeline**: Local IDE → GitHub → Vercel → Supabase
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Prerequisites: Node.js (>= 20) and npm.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+# Install dependencies
+npm install
+
+# Start local development server
 npm run dev
+
+# Build for production
+npm run build
+
+# Type check
+npx tsc --noEmit
+```
+
+## Environment Variables
+
+Configure the following variables in `.env` (or Vercel project environment settings):
+
+```env
+VITE_SUPABASE_URL="https://<project-ref>.supabase.co"
+VITE_SUPABASE_PUBLISHABLE_KEY="<supabase-anon-key>"
+SUPABASE_URL="https://<project-ref>.supabase.co"
+SUPABASE_PUBLISHABLE_KEY="<supabase-anon-key>"
+SUPABASE_SERVICE_ROLE_KEY="<supabase-service-role-key>"
 ```
