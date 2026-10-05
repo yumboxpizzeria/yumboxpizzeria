@@ -94,7 +94,14 @@ export function NewOrder() {
     if (error) { toast.error(error.message); return; }
     const r = data as { order_number: string; total: number };
     toast.success(`Order ${r.order_number} saved — ${formatRs(r.total)}`, {
-      action: { label: "Print", onClick: () => { fetchOrderByNumber(r.order_number).then((o) => printOrder(o, "both")).catch((e: Error) => toast.error(e.message)); } },
+      action: {
+        label: "Print Both",
+        onClick: () => {
+          fetchOrderByNumber(r.order_number)
+            .then((o) => printOrder(o, "both"))
+            .catch((e: Error) => toast.error(e.message));
+        },
+      },
       duration: 10000,
     });
     qc.invalidateQueries({ queryKey: ["pos-queue"] });

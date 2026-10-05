@@ -39,7 +39,8 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{vertical-alig
 .kot .it{font-size:16px;font-weight:800;text-transform:uppercase;margin-top:6px}.kot .it span{display:inline-block;min-width:11mm}
 .kot .mod{font-size:13px;font-weight:600;padding-left:11mm}
 .kot .note{border:2px solid #000;padding:4px 5px;margin-top:6px;font-size:14px;font-weight:700}
-.ticket+.ticket{page-break-before:always;break-before:page}
+.ticket{page-break-inside:avoid;break-inside:avoid}
+.ticket+.ticket{page-break-before:always;break-before:page;margin-top:0;padding-top:2mm}
 @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ccc}}`;
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });

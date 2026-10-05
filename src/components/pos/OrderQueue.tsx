@@ -106,9 +106,10 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
       </div>}
       {canCash && o.order_type === "delivery" && (o.status === "pending" || o.status === "accepted") && pay?.status !== "paid" && <FeeEditor o={o} />}
       {o.status === "cancelled" && <p className="text-xs text-destructive">Order cancelled</p>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "kot")}><Printer className="h-3.5 w-3.5" /> Kitchen ticket</Button>
         {canCash && <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "receipt")}><Printer className="h-3.5 w-3.5" /> Receipt</Button>}
+        {canCash && <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "both")}><Printer className="h-3.5 w-3.5" /> Print Both</Button>}
       </div>
       {!closed && canCash && (
         <div className="flex flex-wrap gap-2 pt-1">
