@@ -146,8 +146,10 @@ function ResponsiveToaster() {
   const [mobile, setMobile] = React.useState(false);
   React.useEffect(() => {
     const m = window.matchMedia("(max-width: 767px)");
-    const on = () => setMobile(m.matches); on(); m.addEventListener("change", on);
+    const on = () => setMobile(m.matches);
+    on();
+    m.addEventListener("change", on);
     return () => m.removeEventListener("change", on);
   }, []);
-  return <Toaster position={mobile ? "bottom-center" : "top-right"} />;
+  return <Toaster position="top-center" offset={mobile ? 72 : 88} />;
 }
