@@ -22,25 +22,27 @@ async function shopInfo(): Promise<Shop> {
   return (data?.value as Shop) ?? {};
 }
 
-const CSS = `@page{size:80mm auto;margin:0}*{box-sizing:border-box}
-html,body{margin:0;padding:0}body{width:80mm;padding:3mm 4mm 6mm;font:12px/1.35 ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#000;background:#fff;overflow-wrap:anywhere;word-break:break-word}
+const CSS = `@page{margin:0}*{box-sizing:border-box}
+html,body{margin:0;padding:0}body{width:80mm;font:12px/1.35 ui-monospace,Menlo,Consolas,"Courier New",monospace;color:#000;background:#fff;overflow-wrap:anywhere;word-break:break-word}
+p{margin:2px 0}
 .c{text-align:center}.b{font-weight:700}.u{text-transform:uppercase}.s{font-size:11px}
 .brand{font-size:22px;font-weight:800;letter-spacing:3px;text-align:center;margin:0}
 .tag{text-align:center;font-size:11px;margin:1px 0 0}
 .ono{font-size:22px;font-weight:800;text-align:center;margin:2px 0;letter-spacing:1px}
-hr{border:0;border-top:1px dashed #000;margin:6px 0}hr.solid{border-top:2px solid #000}hr.dbl{border-top:3px double #000}
+hr{border:0;border-top:1px dashed #000;margin:5px 0}hr.solid{border-top:2px solid #000}hr.dbl{border-top:3px double #000}
 table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{vertical-align:top;padding:1px 0}th{font-size:11px;text-align:left;border-bottom:1px solid #000;padding-bottom:2px}
+table,tr,td,th{page-break-inside:avoid;break-inside:avoid}
 .q{width:9mm;text-align:center}.r{width:19mm;text-align:right;white-space:nowrap}
 .m{padding-left:8px;font-size:11px}.kv td:first-child{width:24mm}
 .total td{font-size:18px;font-weight:800;padding-top:3px}
 .stamp{border:2px solid #000;text-align:center;font-size:18px;font-weight:800;padding:3px;margin:6px 0}
 .kot .title{font-size:26px;font-weight:800;text-align:center;letter-spacing:4px;margin:2px 0}
 .kot .ono{font-size:26px}.kot .meta{font-size:15px;font-weight:700;text-align:center}
-.kot .it{font-size:16px;font-weight:800;text-transform:uppercase;margin-top:6px}.kot .it span{display:inline-block;min-width:11mm}
+.kot .it{font-size:16px;font-weight:800;text-transform:uppercase;margin-top:5px}.kot .it span{display:inline-block;min-width:11mm}
 .kot .mod{font-size:13px;font-weight:600;padding-left:11mm}
 .kot .note{border:2px solid #000;padding:4px 5px;margin-top:6px;font-size:14px;font-weight:700}
-.ticket{page-break-inside:avoid;break-inside:avoid}
-.ticket+.ticket{page-break-before:always;break-before:page;margin-top:0;padding-top:2mm}
+.ticket{box-sizing:border-box;width:80mm;padding:3mm 4mm 10mm;page-break-inside:avoid;break-inside:avoid}
+.ticket+.ticket{page-break-before:always;break-before:page;margin-top:0}
 @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ccc}}`;
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });

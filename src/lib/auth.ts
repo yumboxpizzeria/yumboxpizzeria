@@ -14,16 +14,23 @@ const ALLOWED_INTERNAL_PATHS = [
   "/auth/reset-password",
 ];
 
+/** Canonical production origin */
+export const CANONICAL_SITE_URL = "https://www.yumboxpizzeria.com";
+
 /**
  * Returns the fully-qualified redirect URL for Supabase Auth flows.
- * Uses VITE_SITE_URL in production if set; otherwise falls back to window.location.origin.
+ * In production, uses VITE_SITE_URL or defaults to CANONICAL_SITE_URL.
+ * In development, uses window.location.origin.
  */
 export function getAuthRedirectUrl(path: string = "/auth/callback"): string {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   if (typeof window !== "undefined") {
-    const siteUrl = import.meta.env["VITE_SITE_URL"] as string | undefined;
-    const origin =
-      import.meta.env.PROD && siteUrl ? siteUrl.replace(/\/$/, "") : window.location.origin;
+    const configuredSiteUrl = (import.meta.env["VITE_SITE_URL"] as string | undefined)?.replace(
+      /\/$/,
+      "",
+    );
+    const productionOrigin = configuredSiteUrl || CANONICAL_SITE_URL;
+    const origin = import.meta.env.PROD ? productionOrigin : window.location.origin;
     return `${origin}${cleanPath}`;
   }
   return cleanPath;

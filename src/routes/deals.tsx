@@ -11,12 +11,20 @@ export const Route = createFileRoute("/deals")({
   head: () => ({
     meta: [
       { title: "Offers & Deals — YUMBOX Peshawar" },
-      { name: "description", content: "Pizza, wings, shawarma and drink deals from Rs. 1,199 at YUMBOX Peshawar." },
+      {
+        name: "description",
+        content: "Pizza, wings, shawarma and drink deals from Rs. 1,199 at YUMBOX Peshawar.",
+      },
       { property: "og:title", content: "YUMBOX Offers & Deals" },
-      { property: "og:description", content: "Pizza, wings, shawarma and drink deals at YUMBOX Peshawar." },
+      {
+        property: "og:description",
+        content: "Pizza, wings, shawarma and drink deals at YUMBOX Peshawar.",
+      },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://www.yumboxpizzeria.com/deals" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://www.yumboxpizzeria.com/deals" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(dealsQuery),
   component: DealsPage,
@@ -26,9 +34,16 @@ function DealsPage() {
   const { data } = useSuspenseQuery(dealsQuery);
   return (
     <SiteLayout>
-      <PageHero eyebrow="YUMBOX Specials" title="Best Deals" highlight="In Peshawar" image={hero}
-        text="Pizza, wings, shawarma and drinks bundled together — more food for less.">
-        <Button asChild variant="pill" size="lg"><Link to="/menu">Order Now</Link></Button>
+      <PageHero
+        eyebrow="YUMBOX Specials"
+        title="Best Deals"
+        highlight="In Peshawar"
+        image={hero}
+        text="Pizza, wings, shawarma and drinks bundled together — more food for less."
+      >
+        <Button asChild variant="pill" size="lg">
+          <Link to="/menu">Order Now</Link>
+        </Button>
       </PageHero>
       <div className="mx-auto max-w-7xl px-4 pt-12">
         <SectionTitle title="All Offers" tagline="Share with friends and family." />
@@ -38,7 +53,16 @@ function DealsPage() {
             // Last row of an uneven 3-up grid stretches to fill the width instead of leaving a gap.
             const tail = rest.length % 3;
             const wide = tail !== 0 && i >= rest.length - tail;
-            return <div key={d.id} className={wide ? (tail === 2 ? "lg:col-span-3" : "lg:col-span-6") : "lg:col-span-2"}><DealCard deal={d} /></div>;
+            return (
+              <div
+                key={d.id}
+                className={
+                  wide ? (tail === 2 ? "lg:col-span-3" : "lg:col-span-6") : "lg:col-span-2"
+                }
+              >
+                <DealCard deal={d} />
+              </div>
+            );
           })}
         </div>
       </div>

@@ -93,19 +93,20 @@ export function NewOrder() {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     const r = data as { order_number: string; total: number };
-    toast.success(`Order ${r.order_number} saved — ${formatRs(r.total)}`, {
-      action: {
-        label: "Print Both",
-        onClick: () => {
-          fetchOrderByNumber(r.order_number)
-            .then((o) => printOrder(o, "both"))
-            .catch((e: Error) => toast.error(e.message));
-        },
-      },
-      duration: 10000,
-    });
+    toast.success(`Order ${r.order_number} saved — ${formatRs(r.total)}`);
     qc.invalidateQueries({ queryKey: ["pos-queue"] });
     reset();
+
+    // Automatically trigger ONE print job (KOT + Receipt) for the saved order
+    fetchOrderByNumber(r.order_number)
+      .then((o) => printOrder(o, "both"))
+      .catch((e: Error) => {
+        console.error("Auto-print failed:", e);
+        toast.warning(
+          `Order ${r.order_number} saved, but printing failed. You can print it from the Order Queue.`,
+          { duration: 8000 }
+        );
+      });
   };
 
   const cats = [{ id: "deals", name: "Deals" }, ...(menu?.categories ?? [])];

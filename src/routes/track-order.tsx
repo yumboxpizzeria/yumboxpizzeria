@@ -15,10 +15,15 @@ export const Route = createFileRoute("/track-order")({
   head: () => ({
     meta: [
       { title: "Track your order — YUMBOX" },
-      { name: "description", content: "Check the status of your YUMBOX order with your order number and phone." },
+      {
+        name: "description",
+        content: "Check the status of your YUMBOX order with your order number and phone.",
+      },
       { property: "og:title", content: "Track your YUMBOX order" },
       { property: "og:description", content: "Check your YUMBOX order status." },
+      { property: "og:url", content: "https://www.yumboxpizzeria.com/track-order" },
     ],
+    links: [{ rel: "canonical", href: "https://www.yumboxpizzeria.com/track-order" }],
   }),
   component: Track,
 });
@@ -40,17 +45,46 @@ function Track() {
     <SiteLayout>
       <div className="mx-auto max-w-2xl px-4 py-14">
         <h1 className="text-4xl font-extrabold">Track your order</h1>
-        <form className="mt-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-          onSubmit={(e) => { e.preventDefault(); if (num.trim() && phone.trim()) setLookup({ n: num.trim(), p: phone.trim() }); }}>
-          <div className="space-y-1.5"><Label htmlFor="num">Order number</Label><Input id="num" value={num} onChange={(e) => setNum(e.target.value)} placeholder="YB-1001" /></div>
-          <div className="space-y-1.5"><Label htmlFor="ph">Phone used for the order</Label><Input id="ph" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="03XX-XXXXXXX" /></div>
-          <Button type="submit" disabled={q.isFetching}>{q.isFetching ? <Loader2 className="animate-spin" /> : <Search />} Track</Button>
+        <form
+          className="mt-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (num.trim() && phone.trim()) setLookup({ n: num.trim(), p: phone.trim() });
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="num">Order number</Label>
+            <Input
+              id="num"
+              value={num}
+              onChange={(e) => setNum(e.target.value)}
+              placeholder="YB-1001"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ph">Phone used for the order</Label>
+            <Input
+              id="ph"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel"
+              placeholder="03XX-XXXXXXX"
+            />
+          </div>
+          <Button type="submit" disabled={q.isFetching}>
+            {q.isFetching ? <Loader2 className="animate-spin" /> : <Search />} Track
+          </Button>
         </form>
 
-        {lookup && !q.isLoading && (
-          q.isError ? <p className="mt-8 text-destructive">Something went wrong. Please try again.</p>
-          : !q.data ? <p className="mt-8 text-muted-foreground">We couldn't find an order with those details.</p>
-          : (
+        {lookup &&
+          !q.isLoading &&
+          (q.isError ? (
+            <p className="mt-8 text-destructive">Something went wrong. Please try again.</p>
+          ) : !q.data ? (
+            <p className="mt-8 text-muted-foreground">
+              We couldn't find an order with those details.
+            </p>
+          ) : (
             <div className="mt-10 space-y-6">
               <div className="flex items-baseline justify-between">
                 <p className="font-price text-2xl text-primary">{q.data.order_number}</p>
@@ -60,8 +94,7 @@ function Track() {
               <p className="text-sm text-muted-foreground">Status updates automatically.</p>
               <OrderItems order={q.data} />
             </div>
-          )
-        )}
+          ))}
       </div>
     </SiteLayout>
   );
