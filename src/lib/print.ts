@@ -41,8 +41,9 @@ table,tr,td,th{page-break-inside:avoid;break-inside:avoid}
 .kot .it{font-size:16px;font-weight:800;text-transform:uppercase;margin-top:5px}.kot .it span{display:inline-block;min-width:11mm}
 .kot .mod{font-size:13px;font-weight:600;padding-left:11mm}
 .kot .note{border:2px solid #000;padding:4px 5px;margin-top:6px;font-size:14px;font-weight:700}
-.ticket{box-sizing:border-box;width:80mm;padding:3mm 4mm 10mm;page-break-inside:avoid;break-inside:avoid}
+.ticket{box-sizing:border-box;width:80mm;padding:3mm 4mm 18mm;page-break-inside:avoid;break-inside:avoid}
 .ticket+.ticket{page-break-before:always;break-before:page;margin-top:0}
+.ticket-end{page-break-before:always;break-before:page;height:1mm;font-size:1px;line-height:1px}
 @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ccc}}`;
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -96,7 +97,11 @@ export async function printOrder(o: QueueOrder, kind: PrintKind) {
   printing = true;
   try {
     const shop = kind === "kot" ? {} : await shopInfo();
-    const body = [kind !== "receipt" ? kotHtml(o) : "", kind !== "kot" ? receiptHtml(o, shop) : ""].join("");
+    const body = [
+      kind !== "receipt" ? kotHtml(o) : "",
+      kind !== "kot" ? receiptHtml(o, shop) : "",
+      kind === "both" ? '<div class="ticket-end">&nbsp;</div>' : "",
+    ].join("");
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(o.order_number)}</title><style>${CSS}</style></head><body>${body}</body></html>`;
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
