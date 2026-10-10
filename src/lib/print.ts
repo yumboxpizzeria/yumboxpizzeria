@@ -31,7 +31,7 @@ p{margin:2px 0}
 .ono{font-size:22px;font-weight:800;text-align:center;margin:2px 0;letter-spacing:1px}
 hr{border:0;border-top:1px dashed #000;margin:5px 0}hr.solid{border-top:2px solid #000}hr.dbl{border-top:3px double #000}
 table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{vertical-align:top;padding:1px 0}th{font-size:11px;text-align:left;border-bottom:1px solid #000;padding-bottom:2px}
-table,tr,td,th{page-break-inside:avoid;break-inside:avoid}
+tr,td,th{page-break-inside:avoid;break-inside:avoid}
 .q{width:9mm;text-align:center}.r{width:19mm;text-align:right;white-space:nowrap}
 .m{padding-left:8px;font-size:11px}.kv td:first-child{width:24mm}
 .total td{font-size:18px;font-weight:800;padding-top:3px}
@@ -41,9 +41,7 @@ table,tr,td,th{page-break-inside:avoid;break-inside:avoid}
 .kot .it{font-size:16px;font-weight:800;text-transform:uppercase;margin-top:5px}.kot .it span{display:inline-block;min-width:11mm}
 .kot .mod{font-size:13px;font-weight:600;padding-left:11mm}
 .kot .note{border:2px solid #000;padding:4px 5px;margin-top:6px;font-size:14px;font-weight:700}
-.ticket{box-sizing:border-box;width:80mm;padding:3mm 4mm 18mm;page-break-inside:avoid;break-inside:avoid}
-.ticket+.ticket{page-break-before:always;break-before:page;margin-top:0}
-.ticket-end{page-break-before:always;break-before:page;height:1mm;font-size:1px;line-height:1px}
+.ticket{box-sizing:border-box;width:80mm;padding:3mm 4mm 18mm}
 @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ccc}}`;
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -92,27 +90,75 @@ export type PrintKind = "receipt" | "kot" | "both";
 
 let printing = false;
 
-export async function printOrder(o: QueueOrder, kind: PrintKind) {
-  if (printing) return; // one click = one print dialog
-  printing = true;
-  try {
-    const shop = kind === "kot" ? {} : await shopInfo();
-    const body = [
-      kind !== "receipt" ? kotHtml(o) : "",
-      kind !== "kot" ? receiptHtml(o, shop) : "",
-      kind === "both" ? '<div class="ticket-end">&nbsp;</div>' : "",
-    ].join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(o.order_number)}</title><style>${CSS}</style></head><body>${body}</body></html>`;
+function printDocument(title: string, bodyHtml: string): Promise<void> {
+  return new Promise((resolve) => {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(frame);
-    const doc = frame.contentDocument!;
-    doc.open(); doc.write(html); doc.close();
-    await new Promise((r) => setTimeout(r, 150));
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    setTimeout(() => frame.remove(), 1000);
+
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    if (!win || !doc) {
+      try { frame.remove(); } catch {}
+      resolve();
+      return;
+    }
+
+    let settled = false;
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      try {
+        frame.remove();
+      } catch {}
+      resolve();
+    };
+
+    win.addEventListener("afterprint", cleanup);
+
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body>${bodyHtml}</body></html>`;
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const triggerPrint = () => {
+      try {
+        win.focus();
+        win.print();
+        // In interactive dialogs, win.print() is blocking and returns after dialog closes.
+        // In kiosk mode or asynchronous spooling, afterprint fires immediately.
+        // As a safeguard in case afterprint does not fire in an atypical browser:
+        setTimeout(cleanup, 150);
+      } catch (err) {
+        console.error("Print error:", err);
+        cleanup();
+      }
+    };
+
+    setTimeout(triggerPrint, 150);
+  });
+}
+
+export async function printOrder(o: QueueOrder, kind: PrintKind) {
+  if (printing) return; // Prevent duplicate print jobs while active
+  printing = true;
+  try {
+    const shop = kind === "kot" ? {} : await shopInfo();
+    if (kind === "kot") {
+      await printDocument(o.order_number, kotHtml(o));
+    } else if (kind === "receipt") {
+      await printDocument(o.order_number, receiptHtml(o, shop));
+    } else if (kind === "both") {
+      // 1. Print Kitchen Order Ticket (KOT) first as an independent print job
+      await printDocument(o.order_number, kotHtml(o));
+
+      // Settle browser print subsystem before mounting and submitting the second job
+      await new Promise((r) => setTimeout(r, 100));
+
+      // 2. Print Customer Receipt as a separate print job
+      await printDocument(o.order_number, receiptHtml(o, shop));
+    }
   } finally {
-    setTimeout(() => { printing = false; }, 800);
+    printing = false;
   }
 }
