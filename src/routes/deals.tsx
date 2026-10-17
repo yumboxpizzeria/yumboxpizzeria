@@ -41,11 +41,11 @@ function DealsPage() {
         image={hero}
         text="Pizza, wings, shawarma and drinks bundled together — more food for less."
       >
-        <Button asChild variant="pill" size="lg">
+        <Button asChild variant="pill" size="lg" className="min-h-12 font-bold px-7">
           <Link to="/menu">Order Now</Link>
         </Button>
       </PageHero>
-      <div className="mx-auto max-w-7xl px-4 pt-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-16">
         <SectionTitle title="All Offers" tagline="Share with friends and family." />
         {data[0] && <DealCard deal={data[0]} feature />}
         <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">

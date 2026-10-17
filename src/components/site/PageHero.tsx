@@ -11,12 +11,12 @@ export function PageHero({ eyebrow, title, highlight, text, image, mobileImageSr
       <img src={image} alt="YUMBOX fresh food" width={1600} height={912} fetchPriority="high"
         className="absolute inset-0 hidden h-full w-full object-cover object-right md:block" />
       <div className="hero-fade absolute inset-0 hidden md:block" />
-      <div className={`relative mx-auto flex max-w-7xl flex-col justify-center px-4 pt-9 pb-10 md:py-14 ${mobileImage ? "" : "pb-7"} ${tall ? "md:min-h-[540px]" : "md:min-h-[340px]"}`}>
+      <div className={`relative mx-auto flex max-w-7xl flex-col justify-center px-4 sm:px-6 lg:px-8 pt-9 pb-10 md:py-14 ${mobileImage ? "" : "pb-7"} ${tall ? "md:min-h-[540px]" : "md:min-h-[340px]"}`}>
         <p className="eyebrow">{eyebrow}</p>
-        <H className={`mt-3 font-extrabold uppercase leading-[0.98] tracking-tight text-foreground ${tall ? "text-[42px] sm:text-6xl lg:text-[68px]" : "text-4xl sm:text-5xl lg:text-[56px]"}`}>
+        <H className={`mt-3 font-extrabold uppercase leading-[1.05] tracking-[0.01em] text-foreground ${tall ? "text-[38px] sm:text-5xl lg:text-[60px]" : "text-3xl sm:text-4xl lg:text-5xl"}`}>
           {title}<br /><span className="font-script inline-block pb-1 text-primary">{highlight}</span>
         </H>
-        <p className="mt-4 max-w-[26rem] text-[15px] leading-relaxed text-subtle sm:text-base">{text}</p>
+        <p className="mt-4 max-w-[28rem] text-sm sm:text-base leading-relaxed text-muted-foreground">{text}</p>
         {children && <div className="mt-7 flex flex-wrap gap-3">{children}</div>}
         {mobileImage && (
           <img

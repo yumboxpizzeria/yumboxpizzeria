@@ -33,3 +33,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+*.zip
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/

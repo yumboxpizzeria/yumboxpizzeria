@@ -39,10 +39,10 @@ function Contact() {
 
   return (
     <SiteLayout>
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-12 md:grid-cols-[1.1fr_1fr] md:pt-16">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:px-8 pt-12 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-16">
         <div>
           <p className="eyebrow">Contact</p>
-          <h1 className="mt-3 text-[40px] font-extrabold uppercase leading-[0.98] tracking-tight sm:text-[56px]">
+          <h1 className="mt-3 text-4xl sm:text-5xl lg:text-[56px] font-extrabold uppercase leading-[1.04] tracking-[0.01em] text-foreground">
             Hungry?
             <br />
             <span className="font-script inline-block pb-1 text-primary">Call us.</span>
@@ -50,15 +50,15 @@ function Contact() {
 
           <div className="mt-8 flex flex-wrap gap-3">
             {s.phones[0] && (
-              <Button asChild variant="pill" size="lg">
+              <Button asChild variant="pill" size="lg" className="min-h-12 font-bold px-7">
                 <a href={tel(s.phones[0])}>
-                  <Phone /> {s.phones[0]}
+                  <Phone className="h-4 w-4" /> {s.phones[0]}
                 </a>
               </Button>
             )}
-            <Button asChild variant="outline" size="lg">
+            <Button asChild variant="outline" size="lg" className="min-h-12 font-bold px-7">
               <a href={s.whatsapp} target="_blank" rel="noreferrer">
-                <MessageCircle /> WhatsApp
+                <MessageCircle className="h-4 w-4" /> WhatsApp
               </a>
             </Button>
           </div>
@@ -70,13 +70,13 @@ function Contact() {
                 href={maps}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+                className="mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold text-primary-link hover:underline"
               >
                 <Navigation className="h-3.5 w-3.5" /> Get directions
               </a>
             </Row>
             <Row icon={Clock} label="Hours">
-              {s.hours}
+              12:00 PM – 4:00 AM Daily
             </Row>
             <Row icon={Phone} label="Phone">
               {s.phones.map((p) => (

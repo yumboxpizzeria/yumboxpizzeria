@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { X, ShoppingBag } from "lucide-react";
+import { X, ShoppingBag, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { dealsQuery, formatRs } from "@/lib/menu";
 import { dealImage } from "@/lib/images";
@@ -22,7 +22,7 @@ export function DealPopup() {
     try {
       if (sessionStorage.getItem(SEEN_KEY)) return;
     } catch { /* storage unavailable — still show once */ }
-    const t = setTimeout(() => setOpen(true), 900);
+    const t = setTimeout(() => setOpen(true), 4000);
     return () => clearTimeout(t);
   }, [deal]);
 
@@ -35,7 +35,12 @@ export function DealPopup() {
 
   const addToCart = () => {
     cart.add({ kind: "deal", id: deal.id, optionIds: [], name: deal.name, optionNames: [], unitPrice: deal.price, image: dealImage(deal.image_url) });
-    toast.success(`${deal.name} added to cart`);
+    toast.success(`${deal.name} added to cart`, {
+      action: {
+        label: "View Cart",
+        onClick: () => cart.setOpen(true),
+      },
+    });
     dismiss();
     cart.setOpen(true);
   };
@@ -47,23 +52,27 @@ export function DealPopup() {
         "relative w-full overflow-hidden bg-card shadow-lift animate-enter",
         "rounded-t-3xl sm:mx-4 sm:max-w-md sm:rounded-3xl",
       )}>
-        <button type="button" aria-label="Close deal banner" onClick={dismiss}
-          className="absolute right-3 top-3 z-10 rounded-full bg-black/45 p-2 text-white transition-colors hover:bg-black/65">
-          <X className="h-4 w-4" />
+        <button
+          type="button"
+          aria-label="Close deal banner"
+          onClick={dismiss}
+          className="absolute right-3.5 top-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
+        >
+          <X className="h-5 w-5" />
         </button>
-        <div className="relative h-44 sm:h-52">
-          <img src={dealImage(deal.image_url)} alt={deal.name} className="h-full w-full object-cover" />
+        <div className="relative h-44 sm:h-52 bg-surface">
+          <img src={dealImage(deal.image_url)} alt={deal.name} className="h-full w-full object-contain p-4" />
           <span className="absolute left-4 top-4 rounded-full bg-primary px-3 py-1 font-heading text-xs uppercase tracking-wide text-primary-foreground shadow-md">
             Today's Deal
           </span>
         </div>
         <div className="p-5 sm:p-6">
-          <h3 className="font-heading text-2xl uppercase leading-tight">{deal.name}</h3>
+          <h3 className="font-heading text-2xl uppercase leading-tight text-foreground">{deal.name}</h3>
           {deal.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{deal.description}</p>}
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="font-price text-2xl font-bold text-primary">{formatRs(deal.price)}</span>
-            <Button variant="pill" size="lg" onClick={addToCart} className="active:scale-95">
-              <ShoppingBag /> Order Now
+            <span className="font-price text-2xl font-bold text-primary-text">{formatRs(deal.price)}</span>
+            <Button variant="pill" size="lg" onClick={addToCart} className="min-h-12 font-bold px-6 active:scale-95">
+              <ShoppingCart className="h-4 w-4" /> Add to Cart
             </Button>
           </div>
         </div>

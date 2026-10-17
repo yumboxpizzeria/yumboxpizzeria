@@ -32,7 +32,7 @@ function Confirmation() {
 
   return (
     <SiteLayout>
-      <div className="mx-auto max-w-2xl px-4 py-14">
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-14">
         {isLoading ? (
           <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : !data || isError ? (
@@ -45,16 +45,26 @@ function Confirmation() {
           <div className="space-y-8">
             <div className="text-center">
               <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
-              <h1 className="mt-4 text-3xl font-extrabold">Thank you, {data.customer_name.split(" ")[0]}!</h1>
-              <p className="mt-2 text-subtle">Your order number is</p>
-              <p className="font-price mt-1 text-4xl text-primary">{data.order_number}</p>
-              <p className="mt-3 text-sm text-muted-foreground">Save this number with your phone to track your order. We may call you to confirm.</p>
+              <h1 className="mt-4 text-3xl font-extrabold uppercase tracking-[0.01em] text-foreground">
+                Thank you, {data.customer_name.split(" ")[0]}!
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">Your order number is</p>
+              <p className="font-price mt-1 text-4xl font-extrabold text-primary-text">{data.order_number}</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Save this number with your phone to track your order. We may call you to confirm.
+              </p>
             </div>
             <OrderProgress order={data} />
             <OrderItems order={data} />
             <div className="flex flex-wrap justify-center gap-3">
-              <Button asChild variant="outline"><Link to="/track-order" search={{ order: data.order_number }}>Track order</Link></Button>
-              <Button asChild><Link to="/menu">Back to menu</Link></Button>
+              <Button asChild variant="outline" className="min-h-11 font-semibold px-6">
+                <Link to="/track-order" search={{ order: data.order_number }}>
+                  Track Order
+                </Link>
+              </Button>
+              <Button asChild variant="pill" className="min-h-11 font-semibold px-6">
+                <Link to="/menu">Back to Menu</Link>
+              </Button>
             </div>
           </div>
         )}

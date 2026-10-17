@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, MapPin, Bike, Store } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { CartItem } from "@/components/site/CartSheet";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,20 @@ export const Route = createFileRoute("/checkout")({
 
 const schema = z.object({
   full_name: z.string().trim().min(2, "Please enter your full name").max(100),
-  phone: z.string().trim().transform((v) => v.replace(/[\s-]/g, "").replace(/^\+92/, "0")).pipe(z.string().regex(/^03\d{9}$/, "Enter a valid mobile number, e.g. 0321-2719719")),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => {
+      const digits = v.replace(/[\s-]/g, "");
+      if (digits.startsWith("+92")) return "0" + digits.slice(3);
+      if (digits.startsWith("0092")) return "0" + digits.slice(4);
+      if (digits.startsWith("92") && digits.length === 12) return "0" + digits.slice(2);
+      if (digits.length === 10 && digits.startsWith("3")) return "0" + digits;
+      return digits;
+    })
+    .pipe(
+      z.string().regex(/^03\d{9}$/, "Enter a valid mobile number, e.g. 0321-2719719"),
+    ),
   email: z.union([z.literal(""), z.string().trim().email("Enter a valid email").max(255)]),
   address: z.string().trim().max(300),
   area_id: z.string(),
@@ -35,28 +48,49 @@ const schema = z.object({
 });
 
 const methods = [
-  { v: "cash", l: "Cash" }, { v: "jazzcash", l: "JazzCash" }, { v: "easypaisa", l: "EasyPaisa" }, { v: "card", l: "Card" },
+  { v: "cash", l: "Cash on Delivery" },
+  { v: "jazzcash", l: "JazzCash" },
+  { v: "easypaisa", l: "EasyPaisa" },
+  { v: "card", l: "Card on Delivery" },
 ] as const;
 
 function Checkout() {
   const cart = useCart();
   const navigate = useNavigate();
-  const [type, setType] = useState<"delivery" | "collection">("delivery");
+  const [type, setType] = useState<"delivery" | "collection">(cart.orderType);
   const [method, setMethod] = useState<(typeof methods)[number]["v"]>("cash");
-  const [form, setForm] = useState({ full_name: "", phone: "", email: "", address: "", area_id: "", instructions: "" });
+  const [form, setForm] = useState({
+    full_name: "",
+    phone: "",
+    email: "",
+    address: "",
+    area_id: "",
+    instructions: "",
+  });
   const [errors, setErrors] = useState<{ [k: string]: string | undefined }>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const idemKey = useRef<string>(crypto.randomUUID());
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const handleTypeChange = (t: "delivery" | "collection") => {
+    setType(t);
+    cart.setOrderType(t);
+  };
+
+  const set =
+    (k: keyof typeof form) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+      setForm((f) => ({ ...f, [k]: e.target.value }));
 
   if (cart.lines.length === 0) {
     return (
       <SiteLayout>
         <div className="mx-auto max-w-md px-4 py-24 text-center">
           <h1 className="text-3xl font-bold">Your cart is empty.</h1>
-          <Button asChild size="lg" className="mt-6"><Link to="/menu">Browse Menu</Link></Button>
+          <p className="mt-2 text-sm text-muted-foreground">Add items from the menu before checking out.</p>
+          <Button asChild size="lg" variant="pill" className="mt-6 min-h-12 font-bold px-7">
+            <Link to="/menu">Browse Menu</Link>
+          </Button>
         </div>
       </SiteLayout>
     );
@@ -68,12 +102,28 @@ function Checkout() {
     setServerError(null);
     const parsed = schema.safeParse(form);
     const errs: Record<string, string> = {};
-    if (!parsed.success) parsed.error.issues.forEach((i) => { errs[String(i.path[0])] ??= i.message; });
-    if (type === "delivery") {
-      if (form.address.trim().length < 5) errs["address"] = "Please enter your delivery address";
+    if (!parsed.success) {
+      parsed.error.issues.forEach((i) => {
+        errs[String(i.path[0])] ??= i.message;
+      });
+    }
+    if (type === "delivery" && form.address.trim().length < 5) {
+      errs["address"] = "Please enter your delivery address";
     }
     setErrors(errs);
-    if (Object.keys(errs).length || !parsed.success) return;
+
+    if (Object.keys(errs).length || !parsed.success) {
+      // Auto-scroll to the first invalid input so mobile users are never left confused
+      const firstKey = Object.keys(errs)[0];
+      if (firstKey) {
+        const el = document.getElementById(`field-${firstKey}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus();
+        }
+      }
+      return;
+    }
 
     setSubmitting(true);
     const { data, error } = await supabase.rpc("place_order", {
@@ -82,9 +132,16 @@ function Checkout() {
         order_type: type,
         payment_method: method,
         customer: { ...parsed.data, area_id: null },
-        items: cart.lines.map((l) => l.kind === "deal"
-          ? { deal_id: l.id, quantity: l.quantity }
-          : { product_id: l.id, variant_id: l.variantId ?? null, modifier_option_ids: l.optionIds, quantity: l.quantity }),
+        items: cart.lines.map((l) =>
+          l.kind === "deal"
+            ? { deal_id: l.id, quantity: l.quantity }
+            : {
+                product_id: l.id,
+                variant_id: l.variantId ?? null,
+                modifier_option_ids: l.optionIds,
+                quantity: l.quantity,
+              },
+        ),
       },
     });
     if (error) {
@@ -99,42 +156,153 @@ function Checkout() {
 
   return (
     <SiteLayout>
-      <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-[1fr_400px]">
-        <div className="space-y-5">
-          <h1 className="text-4xl font-extrabold">Checkout</h1>
+      <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1fr_400px]">
+        <div className="space-y-6">
+          <h1 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] text-foreground">
+            Checkout
+          </h1>
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="mb-3 text-lg font-semibold">Order type</h2>
-            <div className="grid grid-cols-2 gap-3">
+            <h2 className="mb-3 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">Fulfillment Type</h2>
+            <div
+              role="radiogroup"
+              aria-label="Fulfillment Type"
+              className="grid grid-cols-2 gap-3"
+            >
               {(["delivery", "collection"] as const).map((t) => (
-                <button type="button" key={t} onClick={() => setType(t)} aria-pressed={type === t}
-                  className={cn("rounded-xl border p-4 text-left font-semibold capitalize transition-colors", type === t ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface hover:border-foreground/30")}>
-                  {t}
+                <button
+                  type="button"
+                  key={t}
+                  role="radio"
+                  aria-checked={type === t}
+                  onClick={() => handleTypeChange(t)}
+                  className={cn(
+                    "rounded-xl border p-4 text-left font-semibold capitalize transition-all focus-visible:ring-2 focus-visible:ring-primary",
+                    type === t
+                      ? "border-primary bg-primary/10 text-primary shadow-xs font-bold"
+                      : "border-border bg-surface text-foreground hover:border-foreground/30",
+                  )}
+                >
+                  <span className="flex items-center gap-2 text-base font-bold">
+                    {t === "delivery" ? (
+                      <>
+                        <Bike className="h-4 w-4 shrink-0" aria-hidden /> Delivery
+                      </>
+                    ) : (
+                      <>
+                        <Store className="h-4 w-4 shrink-0" aria-hidden /> Pickup
+                      </>
+                    )}
+                  </span>
+                  <span className="block text-xs font-normal text-muted-foreground mt-0.5">
+                    {t === "delivery" ? "Doorstep delivery" : "Store collection"}
+                  </span>
                 </button>
               ))}
             </div>
           </section>
 
-          <section className="grid gap-4 sm:grid-cols-2 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="text-lg font-semibold sm:col-span-2">Your details</h2>
-            <Field label="Full name *" error={errors["full_name"]}><Input value={form.full_name} onChange={set("full_name")} autoComplete="name" /></Field>
-            <Field label="Phone *" error={errors["phone"]}><Input value={form.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" placeholder="03XX-XXXXXXX" /></Field>
-            <Field label="Email (optional)" error={errors["email"]} className="sm:col-span-2"><Input type="email" value={form.email} onChange={set("email")} autoComplete="email" /></Field>
-            {type === "delivery" && (
-              <>
-                <Field label="Address *" error={errors["address"]} className="sm:col-span-2"><Input value={form.address} onChange={set("address")} autoComplete="street-address" /></Field>
-              </>
+          <section className="grid gap-4.5 sm:grid-cols-2 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
+            <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground sm:col-span-2">Contact & Details</h2>
+
+            {type === "collection" && (
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm sm:col-span-2">
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-foreground">Pickup Location</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Near Dean's Complex, Afridi Market Tajabad, Peshawar
+                    </p>
+                    <p className="text-xs text-primary font-semibold mt-1">Open 12:00 PM – 4:00 AM Daily</p>
+                  </div>
+                </div>
+              </div>
             )}
-            <Field label="Instructions (optional)" className="sm:col-span-2"><Textarea value={form.instructions} onChange={set("instructions")} maxLength={500} rows={3} /></Field>
+
+            <Field id="field-full_name" label="Full Name *" error={errors["full_name"]}>
+              <Input
+                id="field-full_name"
+                value={form.full_name}
+                onChange={set("full_name")}
+                autoComplete="name"
+                placeholder="Muhammad Ali"
+                aria-invalid={!!errors["full_name"]}
+                aria-describedby={errors["full_name"] ? "err-full_name" : undefined}
+              />
+            </Field>
+
+            <Field id="field-phone" label="Phone Number *" error={errors["phone"]}>
+              <Input
+                id="field-phone"
+                value={form.phone}
+                onChange={set("phone")}
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="0321-2719719"
+                aria-invalid={!!errors["phone"]}
+                aria-describedby={errors["phone"] ? "err-phone" : undefined}
+              />
+            </Field>
+
+            <Field id="field-email" label="Email Address (Optional)" error={errors["email"]} className="sm:col-span-2">
+              <Input
+                id="field-email"
+                type="email"
+                value={form.email}
+                onChange={set("email")}
+                autoComplete="email"
+                placeholder="name@example.com"
+                aria-invalid={!!errors["email"]}
+                aria-describedby={errors["email"] ? "err-email" : undefined}
+              />
+            </Field>
+
+            {type === "delivery" && (
+              <Field id="field-address" label="Delivery Address *" error={errors["address"]} className="sm:col-span-2">
+                <Input
+                  id="field-address"
+                  value={form.address}
+                  onChange={set("address")}
+                  autoComplete="street-address"
+                  placeholder="House / Street #, Sector / Colony, Peshawar"
+                  aria-invalid={!!errors["address"]}
+                  aria-describedby={errors["address"] ? "err-address" : undefined}
+                />
+              </Field>
+            )}
+
+            <Field id="field-instructions" label="Order Instructions (Optional)" className="sm:col-span-2">
+              <Textarea
+                id="field-instructions"
+                value={form.instructions}
+                onChange={set("instructions")}
+                maxLength={500}
+                rows={2}
+                placeholder="Special instructions for cooking or delivery directions..."
+              />
+            </Field>
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="mb-1 text-lg font-semibold">Payment method</h2>
-            <p className="mb-3 text-sm text-muted-foreground">You pay when you receive your order. No online payment is taken.</p>
+            <h2 className="mb-1 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">Payment Method</h2>
+            <p className="mb-3.5 text-xs text-muted-foreground">
+              You pay when you receive your food. No online card details required now.
+            </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {methods.map((m) => (
-                <button type="button" key={m.v} onClick={() => setMethod(m.v)} aria-pressed={method === m.v}
-                  className={cn("rounded-xl border p-3 text-sm font-semibold transition-colors", method === m.v ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface hover:border-foreground/30")}>
+                <button
+                  type="button"
+                  key={m.v}
+                  onClick={() => setMethod(m.v)}
+                  aria-pressed={method === m.v}
+                  className={cn(
+                    "rounded-xl border p-3 text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-primary",
+                    method === m.v
+                      ? "border-primary bg-primary/10 text-primary shadow-xs font-bold"
+                      : "border-border bg-surface text-foreground hover:border-foreground/30",
+                  )}
+                >
                   {m.l}
                 </button>
               ))}
@@ -143,30 +311,86 @@ function Checkout() {
         </div>
 
         <aside className="h-fit rounded-2xl border border-border bg-card p-5 shadow-card lg:sticky lg:top-24">
-          <h2 className="text-lg font-semibold">Order summary</h2>
-          <ul className="divide-y divide-border">{cart.lines.map((l) => <CartItem key={l.key} line={l} />)}</ul>
+          <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">Order Summary</h2>
+          <ul className="divide-y divide-border">
+            {cart.lines.map((l) => (
+              <CartItem key={l.key} line={l} />
+            ))}
+          </ul>
           <dl className="space-y-2 border-t border-border pt-4 text-sm">
-            <div className="flex justify-between text-subtle"><dt>Subtotal</dt><dd className="font-price">{formatRs(cart.subtotal)}</dd></div>
-            {type === "delivery" && <div className="flex justify-between text-subtle"><dt>Delivery</dt><dd>Confirmed by phone</dd></div>}
-            <div className="flex justify-between text-lg"><dt className="font-semibold">Total</dt><dd className="font-price text-primary">{formatRs(cart.subtotal)}</dd></div>
+            <div className="flex justify-between text-subtle">
+              <dt>Subtotal</dt>
+              <dd className="font-price font-bold">{formatRs(cart.subtotal)}</dd>
+            </div>
+            {type === "delivery" && (
+              <div className="flex justify-between text-subtle">
+                <dt>Delivery</dt>
+                <dd className="font-semibold text-foreground">From Rs. 100</dd>
+              </div>
+            )}
+            <div className="flex justify-between text-lg pt-2 border-t border-border/60">
+              <dt className="font-bold">Total</dt>
+              <dd className="font-price font-bold text-primary-text">{formatRs(cart.subtotal)}</dd>
+            </div>
           </dl>
-          {type === "delivery" && <p className="mt-3 rounded-lg bg-surface p-3 text-xs text-muted-foreground">We'll call to confirm your delivery charges before sending your order.</p>}
-          {serverError && <p role="alert" className="mt-4 rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">{serverError}</p>}
-          <Button type="submit" variant="pill" size="lg" className="mt-5 w-full" disabled={submitting}>
-            {submitting ? <><Loader2 className="animate-spin" /> Placing order…</> : "Place order"}
+          {type === "delivery" && (
+            <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted-foreground">
+              Delivery charges (from Rs. 100) are confirmed by phone according to your exact location.
+            </p>
+          )}
+          {serverError && (
+            <p role="alert" className="mt-4 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+              {serverError}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="pill"
+            size="lg"
+            className="mt-5 w-full min-h-12 font-bold text-base"
+            disabled={submitting}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Placing Order…
+              </>
+            ) : (
+              "Place Order"
+            )}
           </Button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">Final prices are confirmed when your order is placed.</p>
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            Fast preparation & hot doorstep delivery.
+          </p>
         </aside>
       </form>
     </SiteLayout>
   );
 }
 
-function Field({ label, error, className, children }: { label: string; error?: string | undefined; className?: string; children: React.ReactNode }) {
+function Field({
+  id,
+  label,
+  error,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  error?: string | undefined;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label className="block space-y-1.5"><span className="text-sm font-medium">{label}</span>{children}</label>
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      <label htmlFor={id} className="block text-sm font-semibold text-foreground">
+        {label}
+      </label>
+      {children}
+      {error && (
+        <p id={`err-${id.replace(/^field-/, "")}`} role="alert" className="text-xs font-semibold text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

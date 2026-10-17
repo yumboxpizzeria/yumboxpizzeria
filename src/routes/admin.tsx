@@ -1,5 +1,22 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import {
+  Loader2,
+  LayoutDashboard,
+  ClipboardList,
+  UtensilsCrossed,
+  Sparkles,
+  MapPin,
+  Store,
+  BarChart3,
+  Wallet,
+  Clock,
+  Users,
+  ShieldCheck,
+  History,
+  Monitor,
+  LogOut,
+  User,
+} from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -17,10 +34,20 @@ import { Expenses } from "@/components/admin/Expenses";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { k: "dashboard", l: "Dashboard" }, { k: "orders", l: "Orders" }, { k: "menu", l: "Menu" }, { k: "deals", l: "Deals" },
-  { k: "areas", l: "Delivery areas" }, { k: "settings", l: "Shop settings" }, { k: "reports", l: "Reports" }, { k: "expenses", l: "Expenses" }, { k: "shifts", l: "Shifts" },
-  { k: "customers", l: "Customers" }, { k: "staff", l: "Staff", admin: true }, { k: "audit", l: "Activity log" },
+  { k: "dashboard", l: "Dashboard", icon: LayoutDashboard },
+  { k: "orders", l: "Orders", icon: ClipboardList },
+  { k: "menu", l: "Menu", icon: UtensilsCrossed },
+  { k: "deals", l: "Deals", icon: Sparkles },
+  { k: "areas", l: "Delivery areas", icon: MapPin },
+  { k: "settings", l: "Shop settings", icon: Store },
+  { k: "reports", l: "Reports", icon: BarChart3 },
+  { k: "expenses", l: "Expenses", icon: Wallet },
+  { k: "shifts", l: "Shifts", icon: Clock },
+  { k: "customers", l: "Customers", icon: Users },
+  { k: "staff", l: "Staff", icon: ShieldCheck, admin: true },
+  { k: "audit", l: "Activity log", icon: History },
 ] as const;
+
 type Tab = (typeof TABS)[number]["k"];
 
 export const Route = createFileRoute("/admin")({
@@ -40,33 +67,142 @@ export const Route = createFileRoute("/admin")({
 
 function Admin() {
   const st = useStaffSession();
-  if (st.loading) return <Center><Loader2 className="animate-spin text-primary" /></Center>;
-  if (!st.session) return <Center><p>Please sign in first.</p><Button asChild className="mt-4"><Link to="/staff">Staff sign in</Link></Button></Center>;
-  if (!st.isManager) return <Center><p>The admin area is for the owner and managers only.</p>{st.roles.length > 0 && <Button asChild className="mt-4"><Link to="/pos">Go to POS</Link></Button>}</Center>;
-  return <Shell isAdmin={st.isAdmin} canCash={st.canCash} email={st.session.user.email ?? ""} myId={st.session.user.id} />;
+  if (st.loading)
+    return (
+      <Center>
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </Center>
+    );
+  if (!st.session) {
+    return (
+      <Center>
+        <div className="max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+          <p className="font-semibold text-foreground">Sign-in required</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Please sign in to access the staff admin area.
+          </p>
+          <Button asChild className="mt-4 w-full">
+            <Link to="/staff">Staff sign in</Link>
+          </Button>
+        </div>
+      </Center>
+    );
+  }
+  if (!st.isManager) {
+    return (
+      <Center>
+        <div className="max-w-sm rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+          <p className="font-semibold text-foreground">Restricted Access</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The admin panel is reserved for store owners and managers.
+          </p>
+          {st.roles.length > 0 && (
+            <Button asChild className="mt-4 w-full">
+              <Link to="/pos">Go to POS Terminal</Link>
+            </Button>
+          )}
+        </div>
+      </Center>
+    );
+  }
+  return (
+    <Shell
+      isAdmin={st.isAdmin}
+      canCash={st.canCash}
+      email={st.session.user.email ?? ""}
+      myId={st.session.user.id}
+    />
+  );
 }
 
-function Shell({ isAdmin, canCash, email, myId }: { isAdmin: boolean; canCash: boolean; email: string; myId: string }) {
+function Shell({
+  isAdmin,
+  canCash,
+  email,
+  myId,
+}: {
+  isAdmin: boolean;
+  canCash: boolean;
+  email: string;
+  myId: string;
+}) {
   useQueueRealtime();
   const { tab = "dashboard" } = Route.useSearch();
   const nav = useNavigate({ from: "/admin" });
   const tabs = TABS.filter((t) => !("admin" in t) || isAdmin);
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <Logo size="sm" />
-        <span className="text-sm font-semibold text-muted-foreground">Admin</span>
-        <Button asChild size="sm" variant="outline" className="ml-auto"><Link to="/pos">Open POS</Link></Button>
-        <span className="hidden max-w-48 truncate text-xs text-muted-foreground md:inline">{email}</span>
-        <Button size="sm" variant="ghost" onClick={() => supabase.auth.signOut()}>Sign out</Button>
+    <div className="flex min-h-screen flex-col bg-surface/60">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-card/95 px-4 py-2.5 backdrop-blur-md sm:px-6">
+        <div className="flex items-center gap-3">
+          <Logo size="sm" />
+          <div className="h-4 w-px bg-border hidden sm:block" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+            {isAdmin ? "Admin / Owner" : "Manager"}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Button
+            asChild
+            size="sm"
+            className="gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90 shadow-xs"
+          >
+            <Link to="/pos">
+              <Monitor className="h-4 w-4" />
+              <span>Open POS</span>
+            </Link>
+          </Button>
+
+          <div className="hidden items-center gap-1.5 rounded-lg border border-border/60 bg-surface/50 px-2.5 py-1 text-xs text-muted-foreground md:flex">
+            <User className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="max-w-44 truncate font-medium text-foreground">{email}</span>
+          </div>
+
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => supabase.auth.signOut()}
+            className="gap-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Sign out</span>
+          </Button>
+        </div>
       </header>
-      <nav className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-1.5">
-        {tabs.map((t) => (
-          <button key={t.k} type="button" onClick={() => nav({ search: { tab: t.k } })}
-            className={cn("whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold", tab === t.k ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground")}>{t.l}</button>
-        ))}
+
+      {/* Tabs Navigation */}
+      <nav className="sticky top-[53px] z-20 flex gap-1.5 overflow-x-auto border-b border-border/80 bg-card px-4 py-2 scrollbar-none sm:px-6">
+        {tabs.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.k;
+          return (
+            <button
+              key={t.k}
+              type="button"
+              onClick={() => nav({ search: { tab: t.k } })}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-150",
+                active
+                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "h-3.5 w-3.5",
+                  active ? "text-primary-foreground" : "text-muted-foreground",
+                )}
+              />
+              <span>{t.l}</span>
+            </button>
+          );
+        })}
       </nav>
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4">
+
+      {/* Main Content Area */}
+      <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
         {tab === "dashboard" && <Dashboard />}
         {tab === "orders" && <Orders canCash={canCash} />}
         {tab === "menu" && <Menu />}
@@ -85,5 +221,9 @@ function Shell({ isAdmin, canCash, email, myId }: { isAdmin: boolean; canCash: b
 }
 
 function Center({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen flex-col items-center justify-center p-6 text-center">{children}</div>;
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center p-6 text-center">
+      {children}
+    </div>
+  );
 }

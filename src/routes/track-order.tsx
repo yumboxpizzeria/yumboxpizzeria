@@ -43,8 +43,10 @@ function Track() {
 
   return (
     <SiteLayout>
-      <div className="mx-auto max-w-2xl px-4 py-14">
-        <h1 className="text-4xl font-extrabold">Track your order</h1>
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-14">
+        <h1 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] text-foreground">
+          Track your order
+        </h1>
         <form
           className="mt-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
           onSubmit={(e) => {
@@ -71,24 +73,26 @@ function Track() {
               placeholder="03XX-XXXXXXX"
             />
           </div>
-          <Button type="submit" disabled={q.isFetching}>
-            {q.isFetching ? <Loader2 className="animate-spin" /> : <Search />} Track
+          <Button type="submit" variant="pill" className="min-h-11 font-semibold px-6" disabled={q.isFetching}>
+            {q.isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Track
           </Button>
         </form>
 
         {lookup &&
           !q.isLoading &&
           (q.isError ? (
-            <p className="mt-8 text-destructive">Something went wrong. Please try again.</p>
+            <p className="mt-8 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive font-medium">
+              Something went wrong. Please check your details and try again.
+            </p>
           ) : !q.data ? (
-            <p className="mt-8 text-muted-foreground">
-              We couldn't find an order with those details.
+            <p className="mt-8 rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">
+              We couldn't find an active order with order number <strong className="text-foreground">{lookup.n}</strong> and phone number <strong className="text-foreground">{lookup.p}</strong>. Please ensure the phone number matches the one entered at checkout.
             </p>
           ) : (
             <div className="mt-10 space-y-6">
-              <div className="flex items-baseline justify-between">
-                <p className="font-price text-2xl text-primary">{q.data.order_number}</p>
-                <p className="text-sm font-semibold">{statusLabel[q.data.status]}</p>
+              <div className="flex items-baseline justify-between border-b border-border pb-3">
+                <p className="font-price text-2xl font-bold text-primary-text">{q.data.order_number}</p>
+                <p className="text-sm font-bold text-foreground">{statusLabel[q.data.status]}</p>
               </div>
               <OrderProgress order={q.data} />
               <p className="text-sm text-muted-foreground">Status updates automatically.</p>

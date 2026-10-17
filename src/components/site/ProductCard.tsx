@@ -1,51 +1,448 @@
 import { useState } from "react";
-import { Plus, Minus, ShoppingCart, Check, Flame } from "lucide-react";
+import { Plus, Minus, Check, Star, Clock, Flame, Sparkles, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { useCart } from "@/lib/cart";
-import { formatRs, productFromPrice, type Product } from "@/lib/menu";
+import { formatRs, productFromPrice, type Product, type Variant } from "@/lib/menu";
 import { imageFor } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
-export function ProductCard({ product, categorySlug }: { product: Product; categorySlug?: string | undefined }) {
+const foodIngredients: Record<string, string> = {
+  "chicken-tikka-pizza": "Tikka chicken, onion, capsicum, spiced sauce & mozzarella",
+  "fajita-pizza": "Fajita chicken, sweet onions, bell peppers & mozzarella",
+  "pepperoni-pizza": "Sliced pepperoni, rich tomato sauce & melted mozzarella",
+  "supreme-pizza": "Smoked chicken, pepperoni, mushrooms, olives & mozzarella",
+  "stuffed-crust-pizza": "Cheese-stuffed crust, spicy chicken, onions & mozzarella",
+  "zinger-pizza": "Crispy zinger chicken bites, spicy sauce & mozzarella",
+  "zinger-burger": "Crispy battered fillet, fresh lettuce & signature mayo",
+  "mighty-zinger": "Double zinger fillets, double cheese & spicy dressing",
+  "classic-beef-burger": "Grilled beef patty, pickles, onions & classic burger sauce",
+  "double-beef-burger": "Double beef patties, melted cheese & house sauce",
+  "chicken-fillet-burger": "Seasoned chicken fillet, fresh lettuce & creamy mayo",
+  "cheese-burger": "Juicy patty topped with melted cheddar & pickles",
+  "chicken-shawarma": "Spiced chicken, pickles & garlic sauce in warm pita",
+  "beef-shawarma": "Tender spiced beef, pickles & tahini garlic sauce in pita",
+  "chicken-wrap": "Seasoned chicken, fresh lettuce & creamy wrap sauce",
+  "beef-wrap": "Grilled beef slices with fresh veggies & garlic mayo in wrap",
+  "zinger-wrap": "Crispy zinger fillet sliced with crisp greens & sauce",
+  "tandoori-wrap": "Tandoori spiced chicken with crisp onions in soft wrap",
+  "hot-wings-6": "6 pcs crispy golden wings tossed in signature hot sauce",
+  "hot-wings-12": "12 pcs crispy golden wings tossed in signature hot sauce",
+  "chicken-chilli-dry": "Wok-fried chicken chunks with green chillies & herbs",
+  "chicken-nuggets-9": "9 pcs golden crispy fried nuggets with dip",
+  "chicken-strips": "Crispy seasoned tender chicken breast strips",
+  "loaded-fries": "Crispy french fries loaded with melted cheese & jalapeños",
+  "french-fries-regular": "Golden salted potato fries cooked fresh to order",
+  "french-fries-large": "Large portion of crispy golden salted potato fries",
+  "garlic-bread": "Toasted baguette slices with rich garlic herb butter",
+  "mozzarella-sticks": "Golden breaded mozzarella sticks with dipping sauce",
+  "onion-rings": "Crispy battered golden onion rings served hot",
+  "250ml-can": "Chilled 250ml refreshing soft drink served cold",
+  "500ml-bottle": "Chilled 500ml beverage bottle served cold",
+  "1-litre-bottle": "Chilled 1 Litre soft drink bottle served cold",
+  "1-5-litre-bottle": "Chilled 1.5 Litre family size beverage served cold",
+};
+
+const bestsellers = new Set([
+  "chicken-tikka-pizza",
+  "zinger-burger",
+  "mighty-zinger",
+  "stuffed-crust-pizza",
+  "hot-wings-6",
+  "loaded-fries",
+]);
+
+const newItems = new Set(["creamy-ranch", "bihari-kabab", "peri-peri-blast", "creamy-blast"]);
+
+function getCategoryTag(productName: string, categoryName?: string, categorySlug?: string): string {
+  const p = productName.toLowerCase();
+  if (p.includes("fries") || p.includes("loaded fries")) return "FRIES";
+  if (p.includes("pizza") || p.includes("calzone")) return "PIZZA";
+  if (p.includes("burger")) return "BURGER";
+  if (p.includes("wing") || p.includes("nugget") || p.includes("strip")) return "CHICKEN";
+  if (p.includes("wrap")) return "WRAP";
+  if (p.includes("shawarma")) return "SHAWARMA";
+  if (p.includes("sandwich")) return "SANDWICH";
+  if (p.includes("pasta")) return "PASTA";
+  if (p.includes("garlic bread") || p.includes("onion ring") || p.includes("mozzarella stick"))
+    return "SIDE";
+  if (
+    p.includes("coke") ||
+    p.includes("pepsi") ||
+    p.includes("bottle") ||
+    p.includes("can") ||
+    p.includes("drink")
+  )
+    return "DRINK";
+
+  if (categoryName && categoryName.trim()) {
+    const raw = categoryName.trim();
+    if (/pizza|pan|crust/i.test(raw)) return "PIZZA";
+    if (/burger/i.test(raw)) return "BURGER";
+    if (/wrap/i.test(raw)) return "WRAP";
+    if (/chicken|wings/i.test(raw)) return "WINGS & CHICKEN";
+    if (/fries/i.test(raw)) return "FRIES";
+    if (/pasta/i.test(raw)) return "PASTA";
+    if (/sandwich/i.test(raw)) return "SANDWICH";
+    if (/drink/i.test(raw)) return "DRINK";
+    if (/shawarma/i.test(raw)) return "SHAWARMA";
+    if (/side/i.test(raw)) return "SIDE";
+    if (/combo/i.test(raw)) return "COMBO";
+    return raw.toUpperCase();
+  }
+  if (categorySlug) {
+    const s = categorySlug.toLowerCase();
+    if (s === "pizzas" || s === "crown-crust") return "PIZZA";
+    if (s === "burgers") return "BURGER";
+    if (s === "wraps") return "WRAP";
+    if (s === "chicken") return "WINGS & CHICKEN";
+    if (s === "fries") return "FRIES";
+    if (s === "drinks" || s === "drink") return "DRINK";
+    if (s === "side-line") return "SIDE";
+    if (s === "pasta") return "PASTA";
+    if (s === "sandwich") return "SANDWICH";
+    if (s === "shawarma") return "SHAWARMA";
+  }
+  return "YUMBOX";
+}
+
+function getProductInfoText(product: Product): string {
+  if (product.description && product.description.trim()) {
+    return product.description.trim();
+  }
+  const ing = foodIngredients[product.slug];
+  if (ing) {
+    return ing;
+  }
+  if (product.variants.length > 1) {
+    return `Available in ${product.variants.map((v) => v.name).join(" • ")}`;
+  }
+  if (product.modifiers.length > 0) {
+    const modNames = product.modifiers.map((m) => m.name).join(", ");
+    return `Customizable options available (${modNames})`;
+  }
+  return "Freshly cooked to order with authentic YUMBOX recipe";
+}
+
+export function ProductCard({
+  product,
+  categorySlug,
+  categoryName,
+}: {
+  product: Product;
+  categorySlug?: string | undefined;
+  categoryName?: string | undefined;
+}) {
   const cart = useCart();
   const [open, setOpen] = useState(false);
-  const [added, setAdded] = useState(false);
+  const [addedVariantId, setAddedVariantId] = useState<string | null>(null);
+  const [addedSingle, setAddedSingle] = useState(false);
+
+  // Default selected variant to first variant (or medium if available)
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(product.variants[0]?.id ?? "");
+
   const img = imageFor(product.image_url, categorySlug);
   const from = productFromPrice(product);
-  const needsOptions = product.variants.length > 0 || product.modifiers.length > 0;
   const available = from !== null;
+  const categoryTag = getCategoryTag(product.name, categoryName, categorySlug);
+  const infoText = getProductInfoText(product);
+  const hasModifiers = product.modifiers.length > 0;
+  const hasMultipleVariants = product.variants.length > 1;
 
-  const quickAdd = () => {
-    if (needsOptions) return setOpen(true);
-    cart.add({ kind: "product", id: product.id, optionIds: [], optionNames: [], name: product.name, unitPrice: product.base_price!, image: img });
-    toast(`${product.name} added to cart`, { icon: <Flame className="h-4 w-4 text-primary" /> });
-    setAdded(true); setTimeout(() => setAdded(false), 1500);
+  const currentVariant =
+    product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
+
+  const isBestseller = bestsellers.has(product.slug);
+  const isNew = newItems.has(product.slug);
+
+  const handleAddVariant = (v: Variant) => {
+    cart.add({
+      kind: "product",
+      id: product.id,
+      variantId: v.id,
+      variantName: v.name,
+      optionIds: [],
+      optionNames: [],
+      name: product.name,
+      unitPrice: v.price,
+      image: img,
+    });
+
+    toast.success(`${product.name} (${v.name}) added to cart`, {
+      action: {
+        label: "View Cart",
+        onClick: () => cart.setOpen(true),
+      },
+    });
+
+    setAddedVariantId(v.id);
+    setTimeout(() => setAddedVariantId(null), 1500);
+  };
+
+  const handleAddSingle = () => {
+    if (!available) return;
+    const v = product.variants[0];
+    const unitPrice = v?.price ?? product.base_price ?? 0;
+
+    cart.add({
+      kind: "product",
+      id: product.id,
+      variantId: v?.id,
+      variantName: v?.name,
+      optionIds: [],
+      optionNames: [],
+      name: product.name,
+      unitPrice,
+      image: img,
+    });
+
+    toast.success(`${product.name} added to cart`, {
+      action: {
+        label: "View Cart",
+        onClick: () => cart.setOpen(true),
+      },
+    });
+
+    setAddedSingle(true);
+    setTimeout(() => setAddedSingle(false), 1500);
   };
 
   return (
-    <article data-reveal className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg">
-      <button type="button" onClick={() => needsOptions && available && setOpen(true)} className="relative block aspect-[4/3] overflow-hidden bg-card" tabIndex={needsOptions ? 0 : -1} aria-label={needsOptions ? `Customise ${product.name}` : undefined}>
-        <img src={img} alt={product.name} loading="lazy" decoding="async" width={640} height={477}
-          className="h-full w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-105" />
-      </button>
-      <div className="flex flex-1 flex-col px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
-        <h3 className="font-display text-[15px] font-bold leading-tight sm:text-base">{product.name}</h3>
-        {product.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{product.description}</p>}
-        <p className="font-price mt-auto pt-2 pb-3 text-lg text-primary">
-          {from !== null && (product.variants.length > 1 ? <><span className="text-xs font-semibold text-muted-foreground">from </span>{formatRs(from)}</> : formatRs(from))}
-        </p>
-        <Button className={cn("min-h-11 w-full transition-all duration-300 ease-out active:scale-95", added ? "bg-success text-success-foreground hover:bg-success" : "hover:bg-[#E55A00]")} size="sm" disabled={!available} onClick={quickAdd} aria-label={`Add ${product.name} to cart`}>
-          {added ? <><Check /> Added</> : <><ShoppingCart /> {needsOptions ? "Choose & Add" : "Add to Cart"}</>}
-        </Button>
+    <article className="group flex flex-col justify-between rounded-t-full rounded-b-[28px] sm:rounded-b-[32px] bg-white p-3.5 sm:p-4 pt-3.5 sm:pt-4.5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl h-full relative">
+      <div>
+        {/* Arch-Top Food Image Vessel: Smooth semicircular arch at the top and straight vertical sides extending downward */}
+        <div
+          onClick={() => setOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
+          className="relative block aspect-[4/3.4] w-full overflow-hidden rounded-t-full rounded-b-2xl bg-gradient-to-b from-orange-50/80 via-surface/60 to-surface/30 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 group-hover:from-orange-100/70 group-hover:to-orange-50/40 transition-all duration-300"
+          aria-label={`View details and customize ${product.name}`}
+        >
+          {/* Subtle Organic Dish Backdrop */}
+          <div className="absolute inset-x-4 bottom-2 top-8 rounded-full bg-white/80 shadow-xs pointer-events-none transition-transform duration-300 group-hover:scale-105" />
+
+          <img
+            src={img}
+            alt={product.name}
+            loading="lazy"
+            decoding="async"
+            width={640}
+            height={477}
+            className="relative z-10 h-full w-full object-contain p-2.5 transition-transform duration-300 ease-out group-hover:scale-[1.08] drop-shadow-sm"
+          />
+
+          {/* Badges: Bestseller / New centered at the crown of the arch */}
+          {isBestseller && (
+            <span className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-primary/95 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
+              <Flame className="h-3 w-3 fill-white" /> Bestseller
+            </span>
+          )}
+          {isNew && !isBestseller && (
+            <span className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
+              <Sparkles className="h-3 w-3 fill-white" /> New
+            </span>
+          )}
+        </div>
+
+        {/* Product Information */}
+        <div className="pt-3 sm:pt-3.5 px-0.5">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+            {categoryTag}
+          </span>
+
+          <h3
+            onClick={() => setOpen(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setOpen(true);
+              }
+            }}
+            className="mt-0.5 font-heading text-lg sm:text-[19px] font-bold uppercase tracking-wide text-foreground hover:text-primary transition-colors cursor-pointer leading-tight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
+          >
+            {product.name}
+          </h3>
+
+          <p className="mt-1 text-xs leading-normal text-muted-foreground min-h-[2.6rem]">
+            {infoText}
+          </p>
+
+          {/* Useful Micro-info Row (Rating & Prep time) */}
+          <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground pt-1.5">
+            <span className="flex items-center gap-1 font-semibold text-foreground">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden />
+              <span>4.8</span>
+              <span className="text-muted-foreground font-normal">(120+)</span>
+            </span>
+            <span className="flex items-center gap-1 font-medium">
+              <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+              <span>20–25 min</span>
+            </span>
+          </div>
+        </div>
       </div>
-      {needsOptions && open && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
+
+      {/* Action Row & S|M|L Inline Size Selector */}
+      <div className="mt-auto pt-3">
+        {hasMultipleVariants ? (
+          <div>
+            {/* "Build Your Slice" Inline Size Selector */}
+            <div
+              className={cn(
+                "grid gap-1",
+                product.variants.length === 4
+                  ? "grid-cols-4"
+                  : product.variants.length === 3
+                    ? "grid-cols-3 gap-1.5"
+                    : "grid-cols-2 gap-1.5",
+              )}
+              role="group"
+              aria-label={`Select size for ${product.name}`}
+            >
+              {product.variants.map((v) => {
+                const isSelected = v.id === currentVariant?.id;
+                const lower = v.name.toLowerCase();
+                const shortName =
+                  lower.includes("extra") || lower === "xl" || lower.startsWith("xl")
+                    ? "XL"
+                    : lower.startsWith("small")
+                      ? "S"
+                      : lower.startsWith("medium")
+                        ? "M"
+                        : lower.startsWith("large")
+                          ? "L"
+                          : v.name;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setSelectedVariantId(v.id)}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      "flex flex-col items-center justify-center rounded-lg border py-1 px-0.5 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
+                      isSelected
+                        ? "border-primary bg-primary/10 text-primary font-bold shadow-2xs"
+                        : "border-border bg-surface/50 text-muted-foreground hover:text-foreground hover:border-foreground/30",
+                    )}
+                  >
+                    <span className="text-[11px] font-bold">{shortName}</span>
+                    <span className="text-[10px] sm:text-[11px] font-price font-bold mt-0.5 whitespace-nowrap">
+                      {formatRs(v.price)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bada High-contrast Add Button */}
+            <button
+              type="button"
+              onClick={() => currentVariant && handleAddVariant(currentVariant)}
+              className={cn(
+                "mt-2 w-full rounded-full h-11 sm:h-12 px-4 text-center transition-all cursor-pointer font-bold shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                addedVariantId === currentVariant?.id
+                  ? "bg-emerald-600 text-white"
+                  : "bg-primary hover:bg-primary-hover text-white",
+              )}
+              aria-label={`Add ${product.name} ${currentVariant?.name} to cart for ${currentVariant ? formatRs(currentVariant.price) : ""}`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+                  {addedVariantId === currentVariant?.id ? (
+                    <>Added ✓</>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" /> Add to Cart
+                    </>
+                  )}
+                </span>
+                <span className="text-sm sm:text-base font-price font-bold">
+                  {currentVariant ? formatRs(currentVariant.price) : ""}
+                </span>
+              </div>
+            </button>
+          </div>
+        ) : (
+          <div>
+            {/* Single Price Product Card Button */}
+            <button
+              type="button"
+              disabled={!available}
+              onClick={handleAddSingle}
+              className={cn(
+                "w-full rounded-full h-11 sm:h-12 px-4 text-center transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                addedSingle
+                  ? "bg-emerald-600 text-white"
+                  : "bg-primary hover:bg-primary-hover text-white",
+              )}
+              aria-label={`Add ${product.name} to cart for ${formatRs(product.variants[0]?.price ?? product.base_price ?? 0)}`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+                  {addedSingle ? (
+                    <>Added ✓</>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" /> Add to Cart
+                    </>
+                  )}
+                </span>
+                <span className="text-sm sm:text-base font-price font-bold">
+                  {formatRs(product.variants[0]?.price ?? product.base_price ?? 0)}
+                </span>
+              </div>
+            </button>
+          </div>
+        )}
+
+        {/* Customization link when extras/modifiers exist */}
+        {hasModifiers && (
+          <div className="mt-2 text-center">
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
+              aria-label={`Customize extras for ${product.name}`}
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>Customize extras</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Full Product Customization Dialog */}
+      {open && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
     </article>
   );
 }
 
-function ProductDialog({ product, img, open, onOpenChange }: { product: Product; img: string; open: boolean; onOpenChange: (v: boolean) => void }) {
+export function ProductDialog({
+  product,
+  img,
+  open,
+  onOpenChange,
+}: {
+  product: Product;
+  img: string;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const cart = useCart();
   const variants = product.variants;
   const [variantId, setVariantId] = useState<string | undefined>(variants[0]?.id);
@@ -55,70 +452,165 @@ function ProductDialog({ product, img, open, onOpenChange }: { product: Product;
   const variant = variants.find((v) => v.id === variantId);
   const allOpts = product.modifiers.flatMap((m) => m.options);
   const chosen = allOpts.filter((o) => opts.includes(o.id));
-  const unit = (variant?.price ?? product.base_price ?? 0) + chosen.reduce((s, o) => s + o.price, 0);
+  const unit =
+    (variant?.price ?? product.base_price ?? 0) + chosen.reduce((s, o) => s + o.price, 0);
+
+  const toggleModifier = (mod: (typeof product.modifiers)[number], optId: string) => {
+    setOpts((prev) => {
+      const groupOptIds = mod.options.map((o) => o.id);
+      if (mod.max_select === 1) {
+        const withoutGroup = prev.filter((id) => !groupOptIds.includes(id));
+        return prev.includes(optId) ? withoutGroup : [...withoutGroup, optId];
+      }
+      if (prev.includes(optId)) {
+        return prev.filter((id) => id !== optId);
+      }
+      const countInGroup = prev.filter((id) => groupOptIds.includes(id)).length;
+      if (countInGroup >= mod.max_select) {
+        toast.error(
+          `You can select at most ${mod.max_select} option${mod.max_select > 1 ? "s" : ""}`,
+        );
+        return prev;
+      }
+      return [...prev, optId];
+    });
+  };
 
   const add = () => {
-    if (variants.length && !variant) return;
-    cart.add({
-      kind: "product", id: product.id, variantId: variant?.id, variantName: variant?.name,
-      optionIds: chosen.map((o) => o.id), optionNames: chosen.map((o) => o.name),
-      name: product.name, unitPrice: unit, image: img,
-    }, qty);
-    toast(`${product.name} added to cart`, { icon: <Flame className="h-4 w-4 text-primary" /> });
+    cart.add(
+      {
+        kind: "product",
+        id: product.id,
+        variantId: variant?.id,
+        variantName: variant?.name,
+        optionIds: chosen.map((o) => o.id),
+        optionNames: chosen.map((o) => o.name),
+        name: product.name,
+        unitPrice: unit,
+        image: img,
+      },
+      qty,
+    );
+    toast.success(`${product.name} added to cart`, {
+      action: {
+        label: "View Cart",
+        onClick: () => cart.setOpen(true),
+      },
+    });
     onOpenChange(false);
-    setOpts([]); setQty(1);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-card p-0 sm:max-w-md sm:rounded-2xl">
-        <img src={img} alt="" className="aspect-[4/3] w-full bg-card object-contain p-4" />
-        <div className="space-y-5 p-5">
-          <DialogHeader className="text-left">
-            <DialogTitle className="font-display text-xl">{product.name}</DialogTitle>
-            {product.description && <DialogDescription>{product.description}</DialogDescription>}
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg p-0">
+        <div className="relative aspect-[16/9] w-full bg-surface">
+          <img src={img} alt={product.name} className="h-full w-full object-contain p-4" />
+        </div>
+        <div className="p-6">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">{product.name}</DialogTitle>
+            {product.description && (
+              <DialogDescription className="text-sm mt-1">{product.description}</DialogDescription>
+            )}
           </DialogHeader>
+
           {variants.length > 0 && (
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold">Choose size</legend>
-              <div className="grid grid-cols-3 gap-2">
+            <div className="mt-5 space-y-2" role="group" aria-label="Choose size">
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Select size
+              </label>
+              <div
+                className={cn(
+                  "grid gap-2",
+                  variants.length === 4
+                    ? "grid-cols-2 sm:grid-cols-4"
+                    : variants.length === 3
+                      ? "grid-cols-3"
+                      : "grid-cols-2",
+                )}
+              >
                 {variants.map((v) => (
-                  <button key={v.id} type="button" onClick={() => setVariantId(v.id)} aria-pressed={v.id === variantId}
-                    className={cn("rounded-lg border p-3 text-center transition-colors", v.id === variantId ? "border-primary bg-primary/10" : "border-border bg-surface hover:border-foreground/30")}>
-                    <span className="block text-sm font-semibold">{v.name}</span>
-                    <span className="font-price block text-xs text-primary">{formatRs(v.price)}</span>
+                  <button
+                    type="button"
+                    key={v.id}
+                    onClick={() => setVariantId(v.id)}
+                    aria-pressed={v.id === variantId}
+                    className={cn(
+                      "rounded-xl border p-3 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      v.id === variantId
+                        ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                        : "border-border bg-surface text-foreground hover:border-foreground/30",
+                    )}
+                  >
+                    <p className="text-sm font-semibold">{v.name}</p>
+                    <p className="font-price font-bold text-sm mt-1">{formatRs(v.price)}</p>
                   </button>
                 ))}
               </div>
-            </fieldset>
+            </div>
           )}
+
           {product.modifiers.map((m) => (
-            <fieldset key={m.id}>
-              <legend className="mb-2 text-sm font-semibold">{m.name} <span className="font-normal text-muted-foreground">(optional)</span></legend>
-              <div className="space-y-2">
+            <div key={m.id} className="mt-5 space-y-2" role="group" aria-label={m.name}>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {m.name}
+                </label>
+                {m.max_select === 1 ? (
+                  <span className="text-[11px] text-muted-foreground font-medium">Choose 1</span>
+                ) : m.max_select > 1 ? (
+                  <span className="text-[11px] text-muted-foreground font-medium">
+                    Max {m.max_select}
+                  </span>
+                ) : null}
+              </div>
+              <div className="space-y-1.5">
                 {m.options.map((o) => {
                   const on = opts.includes(o.id);
                   return (
-                    <label key={o.id} className={cn("flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5", on ? "border-primary bg-primary/10" : "border-border bg-surface")}>
-                      <span className="flex items-center gap-3 text-sm">
-                        <input type="checkbox" className="accent-primary h-4 w-4" checked={on}
-                          onChange={() => setOpts((p) => (on ? p.filter((x) => x !== o.id) : [...p, o.id]))} />
-                        {o.name}
-                      </span>
-                      <span className="font-price text-xs text-muted-foreground">+{formatRs(o.price)}</span>
-                    </label>
+                    <button
+                      type="button"
+                      key={o.id}
+                      onClick={() => toggleModifier(m, o.id)}
+                      aria-pressed={on}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-xl border p-3 text-left transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                        on
+                          ? "border-primary bg-primary/10 font-bold text-foreground"
+                          : "border-border bg-surface text-foreground hover:border-foreground/30",
+                      )}
+                    >
+                      <span className="text-sm">{o.name}</span>
+                      <span className="font-price font-bold text-sm">+{formatRs(o.price)}</span>
+                    </button>
                   );
                 })}
               </div>
-            </fieldset>
-          ))}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center rounded-lg border border-border">
-              <button className="p-2.5" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))}><Minus className="h-4 w-4" /></button>
-              <span className="w-8 text-center font-semibold">{qty}</span>
-              <button className="p-2.5" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(50, q + 1))}><Plus className="h-4 w-4" /></button>
             </div>
-            <Button size="lg" className="flex-1" onClick={add}>Add to cart · {formatRs(unit * qty)}</Button>
+          ))}
+
+          {/* Sticky mobile footer */}
+          <div className="sticky -bottom-6 -mx-6 mt-6 flex items-center justify-between border-t border-border bg-card p-4 sm:static sm:bottom-0 sm:mx-0 sm:mt-6 sm:border-t-0 sm:p-0">
+            <div className="flex items-center rounded-xl border border-border bg-surface">
+              <button
+                type="button"
+                className="flex h-11 w-11 items-center justify-center cursor-pointer hover:text-primary active:scale-95"
+                onClick={() => setQty(Math.max(1, qty - 1))}
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <span className="w-8 text-center text-sm font-bold">{qty}</span>
+              <button
+                type="button"
+                className="flex h-11 w-11 items-center justify-center cursor-pointer hover:text-primary active:scale-95"
+                onClick={() => setQty(qty + 1)}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            <Button size="lg" className="min-h-12 font-bold px-6" onClick={add}>
+              Add to Cart · {formatRs(unit * qty)}
+            </Button>
           </div>
         </div>
       </DialogContent>

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Bike, Clock } from "lucide-react";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { ProductCard } from "@/components/site/ProductCard";
 import { CategoryTabs } from "@/components/site/CategoryTabs";
@@ -65,7 +65,15 @@ function MenuPage() {
   const { data } = useSuspenseQuery(menuQuery);
   const { category, q } = Route.useSearch();
   const term = q?.toLowerCase().trim();
-  const cats = data.categories.filter((c) => !category || c.slug === category);
+
+  // Sort categories with pizzas first
+  const sortedCategories = [...data.categories].sort((a, b) => {
+    if (a.slug === "pizzas") return -1;
+    if (b.slug === "pizzas") return 1;
+    return a.sort_order - b.sort_order;
+  });
+
+  const cats = sortedCategories.filter((c) => !category || c.slug === category);
 
   const sections = cats
     .map((c) => ({
@@ -92,12 +100,29 @@ function MenuPage() {
       />
 
       <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur lg:top-20">
-        <div className="mx-auto max-w-7xl px-4 py-3">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3">
           <CategoryTabs categories={data.categories} active={category} />
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4">
+      {/* Upfront delivery pricing & ETA banner */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-surface/80 px-4 py-2.5 text-xs sm:text-sm font-semibold text-foreground">
+          <span className="flex items-center gap-1.5">
+            <Bike className="h-4 w-4 text-primary shrink-0" aria-hidden />
+            <span>Standard Delivery: from Rs. 100</span>
+            <span className="text-muted-foreground font-normal sm:font-semibold">
+              • Min. order Rs. 500
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5 text-muted-foreground font-normal sm:font-semibold">
+            <Clock className="h-4 w-4 text-primary shrink-0" aria-hidden />
+            <span>Average delivery time: 30–45 mins in Peshawar</span>
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {term && (
           <p className="pt-8 text-muted-foreground">
             Results for <span className="font-semibold text-foreground">“{q}”</span>
@@ -106,13 +131,17 @@ function MenuPage() {
         {sections.length === 0 ? (
           <p className="py-20 text-center text-muted-foreground">
             No items found.{" "}
-            <Link to="/menu" className="font-semibold text-primary">
+            <Link to="/menu" className="font-semibold text-primary-link hover:underline">
               Show all
             </Link>
           </p>
         ) : (
           sections.map(({ cat, items }) => (
-            <section key={cat.id} id={cat.slug} className="scroll-mt-48 pt-12 first:pt-10">
+            <section
+              key={cat.id}
+              id={cat.slug}
+              className="scroll-mt-48 pt-12 md:pt-16 first:pt-8 md:first:pt-10"
+            >
               <SectionTitle
                 title={cat.name}
                 tagline={categoryTagline[cat.slug]}
@@ -121,7 +150,7 @@ function MenuPage() {
                     <Link
                       to="/menu"
                       search={{ category: cat.slug }}
-                      className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                      className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-link hover:underline"
                     >
                       View All {cat.name} <ArrowRight className="h-4 w-4" />
                     </Link>
@@ -130,7 +159,12 @@ function MenuPage() {
               />
               <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
                 {items.map((p) => (
-                  <ProductCard key={p.id} product={p} categorySlug={cat.slug} />
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    categorySlug={cat.slug}
+                    categoryName={cat.name}
+                  />
                 ))}
               </div>
             </section>

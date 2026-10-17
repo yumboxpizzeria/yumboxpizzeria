@@ -2,8 +2,9 @@ import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Menu as MenuIcon, Search, ShoppingBag, X, Phone, MapPin, Clock, Mail, Tag } from "lucide-react";
+import { Menu as MenuIcon, Search, ShoppingBag, X, Phone, MapPin, Clock, Mail, Tag, Bike, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCart } from "@/lib/cart";
 import { settingsQuery } from "@/lib/menu";
 import { CartSheet } from "./CartSheet";
@@ -45,17 +46,49 @@ export function LogoStacked({ className = "h-40" }: { className?: string | undef
   return <img src={yumboxLogo} alt="YUMBOX" className={`w-auto ${className}`} width={782} height={625} />;
 }
 
+function isOpenNow() {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  const pkt = new Date(utc + 3600000 * 5); // Pakistan Time (UTC+5)
+  const hour = pkt.getHours();
+  return hour >= 12 || hour < 4;
+}
+
 function AnnouncementBar() {
   const { data } = useQuery(settingsQuery);
   const a = data?.announcement;
+  const open = isOpenNow();
   if (!a?.enabled) return null;
+  const dealText = a.text.replace(/^🔥\s*/, "");
+
   return (
-    <div className="bg-primary text-primary-foreground">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-xs font-semibold sm:text-[13px]">
-        <span className="flex min-w-0 items-center gap-2"><Tag className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{a.text.replace(/^🔥\s*/, "")}</span></span>
-        {a.subtext && <span className="hidden shrink-0 items-center gap-1.5 md:flex"><MapPin className="h-3.5 w-3.5" />{a.subtext}</span>}
+    <aside aria-label="Announcement" className="bg-primary text-primary-foreground">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-2 text-sm font-semibold">
+        <Link
+          to="/deals"
+          className="group flex min-w-0 items-center gap-2 hover:opacity-95"
+          aria-label={`${dealText}. View today's offers.`}
+        >
+          <Tag className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="truncate">{dealText}</span>
+          <span className="hidden shrink-0 rounded-full bg-black/20 px-2 py-0.5 text-xs font-bold sm:inline-flex group-hover:bg-black/30">
+            View Offers →
+          </span>
+        </Link>
+        <div className="flex shrink-0 items-center gap-3 text-xs sm:text-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/15 px-2.5 py-0.5 text-xs font-semibold">
+            <span className={cn("h-2 w-2 rounded-full", open ? "bg-emerald-400 animate-pulse" : "bg-amber-300")} aria-hidden />
+            {open ? "Open Now (until 4 AM)" : "Closed • Opens 12 PM"}
+          </span>
+          {a.subtext && (
+            <span className="hidden items-center gap-1.5 md:flex">
+              <MapPin className="h-3.5 w-3.5" aria-hidden />
+              {a.subtext}
+            </span>
+          )}
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }
 
@@ -68,16 +101,40 @@ function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [pop, setPop] = useState(false);
   const prevCount = useRef(cart.count);
+
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 50);
-    on(); window.addEventListener("scroll", on, { passive: true });
+    on();
+    window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
+
   useEffect(() => {
-    if (cart.count > prevCount.current) { setPop(true); const t = setTimeout(() => setPop(false), 350); prevCount.current = cart.count; return () => clearTimeout(t); }
+    if (cart.count > prevCount.current) {
+      setPop(true);
+      const t = setTimeout(() => setPop(false), 350);
+      prevCount.current = cart.count;
+      return () => clearTimeout(t);
+    }
     prevCount.current = cart.count;
     return undefined;
   }, [cart.count]);
+
+  // Lock body scroll and handle Escape key when mobile navigation is open
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   useReveal();
 
   const submit = (e: React.FormEvent) => {
@@ -87,52 +144,213 @@ function Header() {
   };
 
   return (
-    <header className={cn("sticky top-0 z-40 border-b border-border transition-all duration-300 ease-out", scrolled ? "bg-card/90 shadow-md backdrop-blur-md" : "bg-card shadow-sm")}>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 lg:h-20">
-        <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b border-border transition-all duration-300 ease-out",
+        scrolled ? "bg-card/95 shadow-md backdrop-blur-md" : "bg-card shadow-xs",
+      )}
+    >
+      <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8 lg:h-20 lg:gap-5">
+        <button
+          className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-surface lg:hidden"
+          aria-label="Open menu"
+          onClick={() => setOpen(true)}
+        >
           <MenuIcon className="h-6 w-6" />
         </button>
-        <Link to="/" aria-label="YUMBOX home"><Logo /></Link>
+
+        <Link to="/" aria-label="YUMBOX home" className="shrink-0">
+          <Logo />
+        </Link>
+
+        {/* Fulfillment toggle (Delivery / Pickup) */}
+        <div
+          role="radiogroup"
+          aria-label="Order fulfillment mode"
+          className="hidden items-center rounded-full border border-border bg-surface p-1 text-xs font-semibold md:flex"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={cart.orderType === "delivery"}
+            onClick={() => cart.setOrderType("delivery")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1 transition-all",
+              cart.orderType === "delivery"
+                ? "bg-card text-primary shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Bike className="h-3.5 w-3.5" aria-hidden />
+            <span>Delivery</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={cart.orderType === "collection"}
+            onClick={() => cart.setOrderType("collection")}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-3 py-1 transition-all",
+              cart.orderType === "collection"
+                ? "bg-card text-primary shadow-xs font-bold"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Store className="h-3.5 w-3.5" aria-hidden />
+            <span>Pickup</span>
+          </button>
+        </div>
+
         <nav className="mx-auto hidden gap-8 lg:flex">
           {nav.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.to === "/" }}
-              className="relative py-2 text-[15px] font-semibold text-foreground transition-colors hover:text-primary after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 data-[status=active]:text-primary data-[status=active]:after:opacity-100">
+            <Link
+              key={n.to}
+              to={n.to}
+              activeOptions={{ exact: n.to === "/" }}
+              className="relative py-2 text-[15px] font-semibold text-foreground transition-colors hover:text-primary after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 data-[status=active]:text-primary data-[status=active]:after:opacity-100"
+            >
               {n.label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+
+        <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
           {searching ? (
-            <form onSubmit={submit} className="flex items-center">
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search menu…" aria-label="Search menu"
-                className="h-10 w-36 rounded-full border border-border bg-surface px-4 text-sm outline-none focus:border-primary sm:w-56" />
-              <Button type="button" variant="ghost" size="icon" aria-label="Close search" onClick={() => setSearching(false)}><X /></Button>
-            </form>
+            <div className="absolute inset-x-0 top-0 z-20 flex h-full items-center bg-card px-4 sm:relative sm:inset-auto sm:h-auto sm:bg-transparent sm:px-0">
+              <form onSubmit={submit} className="flex w-full items-center gap-2 sm:w-auto">
+                <input
+                  autoFocus
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search pizzas, burgers…"
+                  aria-label="Search menu"
+                  className="h-10 w-full rounded-full border border-border bg-surface px-4 text-sm outline-none focus:border-primary sm:w-56"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 shrink-0"
+                  aria-label="Close search"
+                  onClick={() => setSearching(false)}
+                >
+                  <X />
+                </Button>
+              </form>
+            </div>
           ) : (
-            <Button variant="ghost" size="icon" aria-label="Search" onClick={() => setSearching(true)}><Search className="!size-5" /></Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0"
+              aria-label="Search menu"
+              onClick={() => setSearching(true)}
+            >
+              <Search className="!size-5" />
+            </Button>
           )}
-          <Button variant="ghost" size="icon" aria-label={`Cart, ${cart.count} items`} className="relative" onClick={() => cart.setOpen(true)}>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Cart, ${cart.count} items`}
+            className="relative h-11 w-11 shrink-0"
+            onClick={() => cart.setOpen(true)}
+          >
             <ShoppingBag className="!size-5" />
             {cart.count > 0 && (
-              <span className={cn("absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground transition-transform duration-300 ease-out", pop ? "scale-125" : "scale-100")}>{cart.count}</span>
+              <span
+                className={cn(
+                  "absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground shadow-xs transition-transform duration-300 ease-out",
+                  pop ? "scale-125" : "scale-100",
+                )}
+              >
+                {cart.count}
+              </span>
             )}
           </Button>
-          <Button asChild variant="pill" className="ml-2 hidden sm:inline-flex"><Link to="/menu"><ShoppingBag /> Order Now</Link></Button>
+
+          <Button asChild variant="pill" size="default" className="ml-1.5 hidden sm:inline-flex">
+            <Link to="/menu">
+              <ShoppingBag /> Order Now
+            </Link>
+          </Button>
         </div>
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-card lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          className="fixed inset-0 z-50 bg-card lg:hidden"
+        >
           <div className="flex h-16 items-center justify-between border-b border-border px-4">
             <Logo />
-            <button aria-label="Close menu" onClick={() => setOpen(false)}><X className="h-6 w-6" /></button>
+            <button
+              aria-label="Close menu"
+              className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-surface"
+              onClick={() => setOpen(false)}
+            >
+              <X className="h-6 w-6" />
+            </button>
           </div>
           <nav className="flex h-[calc(100dvh-4rem)] flex-col overflow-y-auto p-4">
+            {/* Fulfillment toggle on mobile */}
+            <div
+              role="radiogroup"
+              aria-label="Order fulfillment mode"
+              className="mb-4 grid grid-cols-2 rounded-xl border border-border bg-surface p-1 text-sm font-semibold"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cart.orderType === "delivery"}
+                onClick={() => cart.setOrderType("delivery")}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all",
+                  cart.orderType === "delivery"
+                    ? "bg-card text-primary shadow-xs font-bold"
+                    : "text-muted-foreground",
+                )}
+              >
+                <Bike className="h-4 w-4" aria-hidden />
+                <span>Delivery</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cart.orderType === "collection"}
+                onClick={() => cart.setOrderType("collection")}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-lg py-2 transition-all",
+                  cart.orderType === "collection"
+                    ? "bg-card text-primary shadow-xs font-bold"
+                    : "text-muted-foreground",
+                )}
+              >
+                <Store className="h-4 w-4" aria-hidden />
+                <span>Pickup</span>
+              </button>
+            </div>
+
             {[...nav, { to: "/track-order", label: "Track Order" } as const].map((n) => (
-              <Link key={n.to} to={n.to} onClick={() => setOpen(false)} activeOptions={{ exact: n.to === "/" }}
-                className="border-b border-border py-4 font-display text-xl font-semibold data-[status=active]:text-primary">{n.label}</Link>
+              <Link
+                key={n.to}
+                to={n.to}
+                onClick={() => setOpen(false)}
+                activeOptions={{ exact: n.to === "/" }}
+                className="border-b border-border py-4 font-display text-xl font-semibold data-[status=active]:text-primary"
+              >
+                {n.label}
+              </Link>
             ))}
-            <Button asChild variant="pill" size="lg" className="mt-6"><Link to="/menu" onClick={() => setOpen(false)}><ShoppingBag /> Order Now</Link></Button>
+
+            <Button asChild variant="pill" size="lg" className="mt-6">
+              <Link to="/menu" onClick={() => setOpen(false)}>
+                <ShoppingBag /> Order Now
+              </Link>
+            </Button>
             <MobileShopInfo />
           </nav>
         </div>
@@ -147,9 +365,18 @@ function MobileShopInfo() {
   if (!s) return null;
   return (
     <div className="mt-8 space-y-3 rounded-2xl bg-surface p-4 text-sm">
-      <a href={`tel:${s.phones[0]?.replace(/-/g, "")}`} className="flex items-center gap-3 font-semibold"><Phone className="h-4 w-4 text-primary" />{s.phones[0]}</a>
-      <p className="flex items-center gap-3 text-subtle"><Clock className="h-4 w-4 text-primary" />{s.hours}</p>
-      <p className="flex items-start gap-3 text-subtle"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{s.address}</p>
+      <a href={`tel:${s.phones[0]?.replace(/-/g, "")}`} className="flex items-center gap-3 font-semibold">
+        <Phone className="h-4 w-4 text-primary" />
+        {s.phones[0]}
+      </a>
+      <p className="flex items-center gap-3 text-subtle">
+        <Clock className="h-4 w-4 text-primary" />
+        12:00 PM – 4:00 AM Daily
+      </p>
+      <p className="flex items-start gap-3 text-subtle">
+        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+        {s.address}
+      </p>
     </div>
   );
 }
@@ -157,34 +384,134 @@ function MobileShopInfo() {
 function Footer() {
   const { data } = useQuery(settingsQuery);
   const s = data?.shop;
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+
   return (
     <footer className="mt-20 bg-secondary text-secondary-foreground">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr_1.5fr]">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:px-8 py-12 md:grid-cols-[1.2fr_1fr_1.5fr]">
         <div>
           <img src={yumboxLogoLight} alt="YUMBOX" className="h-28 w-auto" width={782} height={625} />
-          <p className="mt-3 text-sm text-secondary-foreground/60">Fresh Food. Great Mood.</p>
+          <p className="mt-3 text-sm text-secondary-foreground/80">Fresh Food. Great Mood.</p>
         </div>
         <div>
-          <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider">Quick Links</p>
-          <div className="flex flex-col gap-2 text-sm">
-            {nav.map((n) => <Link key={n.to} to={n.to} className="text-secondary-foreground/65 transition-colors hover:text-primary">{n.label}</Link>)}
-            <Link to="/track-order" className="text-secondary-foreground/65 transition-colors hover:text-primary">Track Order</Link>
-            <Link to="/staff" className="text-secondary-foreground/65 transition-colors hover:text-primary">Staff login</Link>
+          <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-secondary-foreground">Quick Links</p>
+          <div className="flex flex-col gap-2.5 text-sm">
+            {nav.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                className="text-secondary-foreground/85 transition-colors hover:text-primary"
+              >
+                {n.label}
+              </Link>
+            ))}
+            <Link
+              to="/track-order"
+              className="text-secondary-foreground/85 transition-colors hover:text-primary"
+            >
+              Track Order
+            </Link>
           </div>
         </div>
         {s && (
           <div>
-            <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider">Visit or call</p>
-            <ul className="space-y-3 text-sm text-secondary-foreground/75">
-              <li className="flex gap-2"><Phone className="h-4 w-4 shrink-0 text-primary" />{s.phones.join(" · ")}</li>
-              <li className="flex gap-2"><Mail className="h-4 w-4 shrink-0 text-primary" />{s.email}</li>
-              <li className="flex gap-2"><MapPin className="h-4 w-4 shrink-0 text-primary" />{s.address}</li>
-              <li className="flex gap-2"><Clock className="h-4 w-4 shrink-0 text-primary" />{s.hours}</li>
+            <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-secondary-foreground">Visit or Call</p>
+            <ul className="space-y-3 text-sm text-secondary-foreground/85">
+              <li className="flex gap-2.5">
+                <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <span>{s.phones.join(" · ")}</span>
+              </li>
+              <li className="flex gap-2.5">
+                <Mail className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <span>{s.email}</span>
+              </li>
+              <li className="flex gap-2.5">
+                <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <span>{s.address}</span>
+              </li>
+              <li className="flex gap-2.5">
+                <Clock className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <span>12:00 PM – 4:00 AM Daily</span>
+              </li>
             </ul>
           </div>
         )}
       </div>
-      <p className="border-t border-secondary-foreground/10 py-5 text-center text-xs text-secondary-foreground/50">© {new Date().getFullYear()} YUMBOX. All rights reserved.</p>
+
+      <div className="border-t border-secondary-foreground/15 py-5 px-4 sm:px-6 lg:px-8 text-center text-xs text-secondary-foreground/70 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+        <span>© {new Date().getFullYear()} YUMBOX. All rights reserved.</span>
+        <span aria-hidden>•</span>
+        <button
+          type="button"
+          onClick={() => setTermsOpen(true)}
+          className="hover:text-primary transition-colors cursor-pointer underline-offset-2 hover:underline"
+        >
+          Terms of Service
+        </button>
+        <span aria-hidden>•</span>
+        <button
+          type="button"
+          onClick={() => setPrivacyOpen(true)}
+          className="hover:text-primary transition-colors cursor-pointer underline-offset-2 hover:underline"
+        >
+          Privacy Policy
+        </button>
+      </div>
+
+      {/* Terms of Service Dialog */}
+      <Dialog open={termsOpen} onOpenChange={setTermsOpen}>
+        <DialogContent className="max-w-lg bg-card text-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl font-bold">Terms of Service</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+            <div>
+              <p className="font-semibold text-foreground">1. Delivery & Collection</p>
+              <p>We deliver across Peshawar from 12:00 PM to 4:00 AM daily. Standard delivery starts from Rs. 100 with a minimum order requirement of Rs. 500. Specific delivery fees depend on delivery distance and are confirmed prior to order dispatch.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">2. Preparation & Modifications</p>
+              <p>Every pizza, burger, and side is cooked fresh upon order confirmation. If you need to modify or cancel an order, please contact our support hotline immediately before kitchen preparation commences.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">3. Payment Methods</p>
+              <p>We accept Cash on Delivery (COD), JazzCash, EasyPaisa, and Direct Card payment upon arrival or in-store collection.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">4. Halal Guarantee</p>
+              <p>All meat, poultry, and ingredients used in our dishes are 100% Halal certified and prepared under strict hygiene guidelines.</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Privacy Policy Dialog */}
+      <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
+        <DialogContent className="max-w-lg bg-card text-foreground">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl font-bold">Privacy Policy</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+            <div>
+              <p className="font-semibold text-foreground">1. Customer Information We Collect</p>
+              <p>When you place an order on YUMBOX, we collect your name, phone number, and delivery address. This information is strictly required to fulfill your food order and dispatch our rider to your location.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">2. Usage & Communication</p>
+              <p>Your contact phone number is used exclusively for order status updates, delivery address confirmation, and rider contact during dispatch.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">3. Data Protection & Sharing</p>
+              <p>We respect your privacy. We never sell, rent, or distribute customer details to third-party marketing services or unauthorized external parties.</p>
+            </div>
+            <div>
+              <p className="font-semibold text-foreground">4. Questions & Inquiries</p>
+              <p>For any inquiries regarding your order information or data privacy, please contact us directly at {s?.email || "info@yumboxpizzeria.com"} or call {s?.phones[0] || "0310-9799292"}.</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </footer>
   );
 }
@@ -207,8 +534,8 @@ export function SectionTitle({ title, tagline, action }: { title: string; taglin
   return (
     <div className="mb-6 flex items-end justify-between gap-4">
       <div className="min-w-0">
-        <span className="mb-2.5 block h-[3px] w-10 rounded-full bg-primary" aria-hidden />
-        <h2 data-reveal className="text-[22px] font-extrabold uppercase leading-tight tracking-tight sm:text-[28px]">{title}</h2>
+        <span className="mb-2 block h-[3px] w-9 rounded-full bg-primary" aria-hidden />
+        <h2 className="text-2xl sm:text-[28px] font-extrabold uppercase leading-tight tracking-[0.01em] text-foreground">{title}</h2>
         {tagline && <p className="mt-1 text-sm text-muted-foreground">{tagline}</p>}
       </div>
       {action}
@@ -216,15 +543,6 @@ export function SectionTitle({ title, tagline, action }: { title: string; taglin
   );
 }
 
-/** Fade/slide-up reveal for [data-reveal] elements (desktop only, respects reduced motion). */
 function useReveal() {
-  const loc = useLocation();
-  useEffect(() => {
-    if (!window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)").matches) return;
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-revealed"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -40px 0px" });
-    const scan = () => document.querySelectorAll<HTMLElement>("[data-reveal]:not(.reveal-init)").forEach((el) => { el.classList.add("reveal-init"); io.observe(el); });
-    scan();
-    const mo = new MutationObserver(scan); mo.observe(document.body, { childList: true, subtree: true });
-    return () => { io.disconnect(); mo.disconnect(); };
-  }, [loc.pathname]);
+  // Reveal animation disabled to ensure 100% reliability and immediate content visibility
 }

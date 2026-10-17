@@ -8,6 +8,7 @@ import pizza from "@/assets/cat-pizzas.webp";
 import burgers from "@/assets/cat-burgers.webp";
 import wraps from "@/assets/cat-wraps.webp";
 import chicken from "@/assets/cat-chicken.webp";
+import storefront from "@/assets/yumbox-storefront.jpg";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -41,34 +42,55 @@ function About() {
   const s = data?.shop;
   return (
     <SiteLayout>
-      <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-12 pb-6 md:grid-cols-[1fr_1.05fr] md:pt-16">
+      <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:px-8 pt-12 pb-6 md:grid-cols-[1fr_1.05fr] md:pt-16">
         <div>
           <p className="eyebrow">About YUMBOX</p>
-          <h1 className="mt-3 text-[40px] font-extrabold uppercase leading-[0.98] tracking-tight sm:text-6xl">
+          <h1 className="mt-3 text-4xl sm:text-5xl lg:text-6xl font-extrabold uppercase leading-[1.04] tracking-[0.01em] text-foreground">
             Made for
             <br />
             <span className="font-script inline-block pb-1 text-primary">Peshawar</span>
           </h1>
-          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-subtle">
+          <p className="mt-5 max-w-[34rem] text-base sm:text-lg leading-relaxed text-muted-foreground">
             From juicy burgers to crispy fries and stuffed crust pizzas, we serve fresh, high
-            quality food with passion. Only at YUMBOX.
+            quality food with passion. Visit our branch in Tajabad or order online for fast delivery
+            across Peshawar.
           </p>
-          <Button asChild variant="pill" size="lg" className="mt-8">
-            <Link to="/menu">
-              See the menu <ArrowRight />
-            </Link>
-          </Button>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Button asChild variant="pill" size="lg" className="min-h-12 font-bold px-7">
+              <Link to="/menu">
+                Order Now <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="min-h-12 font-bold px-6 rounded-full"
+            >
+              <Link to="/contact">Find Store</Link>
+            </Button>
+          </div>
         </div>
-        <img
-          src={pizza}
-          alt="Chicken tikka pizza"
-          width={816}
-          height={816}
-          className="aspect-[5/4] w-full rounded-2xl bg-card object-cover shadow-card"
-        />
+        <div className="relative">
+          <div className="overflow-hidden rounded-3xl bg-card shadow-xl ring-1 ring-black/5">
+            <img
+              src={storefront}
+              alt="YUMBOX Pizzeria Storefront in Tajabad, Peshawar"
+              width={960}
+              height={1200}
+              className="aspect-[4/5] sm:aspect-[3/4] md:aspect-[4/5] w-full object-cover object-center transition-transform duration-500 hover:scale-[1.02]"
+            />
+          </div>
+          <div className="absolute -bottom-3 -left-3 sm:-bottom-4 sm:-left-4 rounded-2xl bg-white p-3.5 sm:p-4 shadow-lg border border-border/60 backdrop-blur-xs">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+              Visit Our Pizzeria
+            </p>
+            <p className="text-sm font-bold text-foreground">Tajabad, Peshawar</p>
+          </div>
+        </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pt-16">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16">
         <SectionTitle title="What we serve" />
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {serve.map((c) => (
@@ -76,7 +98,7 @@ function About() {
               key={c.slug}
               to="/menu"
               search={{ category: c.slug }}
-              className="group overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+              className="group overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs transition-colors hover:border-primary/50"
             >
               <img
                 src={c.img}
@@ -84,9 +106,9 @@ function About() {
                 loading="lazy"
                 width={816}
                 height={816}
-                className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               />
-              <span className="flex items-center justify-between px-4 py-3 font-display font-bold">
+              <span className="flex items-center justify-between px-4 py-3 font-display text-sm sm:text-base font-bold text-foreground">
                 {c.name}
                 <ArrowRight className="h-4 w-4 text-primary transition-transform group-hover:translate-x-0.5" />
               </span>
@@ -96,10 +118,10 @@ function About() {
       </section>
 
       {s && (
-        <section className="mx-auto max-w-7xl px-4 pt-16">
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-16">
           <div className="grid gap-6 border-y border-border py-8 sm:grid-cols-3">
             <Fact icon={MapPin} label="Find us" value={s.address} />
-            <Fact icon={Clock} label="Open" value={s.hours} />
+            <Fact icon={Clock} label="Open" value="12:00 PM – 4:00 AM Daily" />
             <Fact icon={Phone} label="Call" value={s.phones.join(" · ")} />
           </div>
         </section>
