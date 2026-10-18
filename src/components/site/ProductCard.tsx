@@ -148,7 +148,7 @@ export function ProductCard({
   // Default selected variant to first variant (or medium if available)
   const [selectedVariantId, setSelectedVariantId] = useState<string>(product.variants[0]?.id ?? "");
 
-  const img = imageFor(product.image_url, categorySlug);
+  const img = imageFor(product.image_url, categorySlug, product.name);
   const from = productFromPrice(product);
   const available = from !== null;
   const categoryTag = getCategoryTag(product.name, categoryName, categorySlug);

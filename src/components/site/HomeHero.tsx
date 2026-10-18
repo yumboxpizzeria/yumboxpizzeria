@@ -159,7 +159,7 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
       {selectedProduct && (
         <ProductDialog
           product={selectedProduct}
-          img={imageFor(selectedProduct.image_url, catSlug.get(selectedProduct.category_id))}
+          img={imageFor(selectedProduct.image_url, catSlug.get(selectedProduct.category_id), selectedProduct.name)}
           open={!!selectedProduct}
           onOpenChange={(open) => !open && setSelectedProduct(null)}
         />
@@ -179,7 +179,7 @@ function HeroFeaturedCard({
 }) {
   const cart = useCart();
   const [added, setAdded] = useState(false);
-  const img = imageFor(product.image_url, categorySlug);
+  const img = imageFor(product.image_url, categorySlug, product.name);
   const from = productFromPrice(product);
   const needsOptions = product.variants.length > 0 || product.modifiers.length > 0;
   const available = from !== null;

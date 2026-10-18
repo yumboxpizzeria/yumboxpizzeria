@@ -98,7 +98,7 @@ export function Deals() {
               <div>
                 <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-xl bg-surface">
                   <img
-                    src={dealImage(d.image_url)}
+                    src={dealImage(d.image_url, d.name, d.description)}
                     alt={d.name}
                     className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                   />
@@ -223,7 +223,7 @@ function DealDialog({
         <div className="space-y-4 pt-2">
           <ImagePicker
             value={f.image_url}
-            fallback={dealImage(null)}
+            fallback={dealImage(null, f.name, f.description)}
             folder="deals"
             uploading={uploading}
             setUploading={setUploading}

@@ -38,8 +38,12 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
   });
 
   test("Category filtering updates visible products", async ({ cashierPage }) => {
+    // Verify default 'All' category tab is active and visible
+    const allTab = cashierPage.locator('button:has-text("All")').first();
+    await expect(allTab).toBeVisible();
+
     // Click on Pizza category
-    const pizzaCatBtn = cashierPage.locator('button:has-text("Pizza")').first();
+    const pizzaCatBtn = cashierPage.locator('button:has-text("PAN"), button:has-text("Pizza")').first();
     if (await pizzaCatBtn.isVisible()) {
       await pizzaCatBtn.click();
       // Should show pizza items
@@ -51,7 +55,7 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     cashierPage,
   }) => {
     // Switch to Pizza category first to display pizza products
-    const pizzaCatBtn = cashierPage.locator('button:has-text("Pizza")').first();
+    const pizzaCatBtn = cashierPage.locator('button:has-text("PAN"), button:has-text("Pizza")').first();
     await expect(pizzaCatBtn).toBeVisible();
     await pizzaCatBtn.click();
 
@@ -93,13 +97,18 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
   test("Adding same item multiple times increases quantity rather than creating duplicate lines", async ({
     cashierPage,
   }) => {
+    // Switch to Deals for direct 1-tap cart additions
+    const dealsTab = cashierPage.locator('button:has-text("Deals")').first();
+    await expect(dealsTab).toBeVisible({ timeout: 10000 });
+    await dealsTab.click();
+
     // Find an item card
     const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
     // Wait for item in cart
-    const qtySpan = cashierPage.locator('span.w-6.text-center, span:has-text("1")').first();
+    const qtySpan = cashierPage.locator('span.w-5.text-center, span:has-text("1")').first();
     await expect(qtySpan).toBeVisible();
 
     // Click same item again
@@ -107,11 +116,16 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
 
     // Quantity should now be 2
     await expect(
-      cashierPage.locator('span.w-6.text-center:has-text("2"), span:has-text("2")').first(),
+      cashierPage.locator('span.w-5.text-center:has-text("2"), span:has-text("2")').first(),
     ).toBeVisible();
   });
 
   test("Cart subtotal, delivery fee, and grand total calculations", async ({ cashierPage }) => {
+    // Switch to Deals for direct 1-tap cart additions
+    const dealsTab = cashierPage.locator('button:has-text("Deals")').first();
+    await expect(dealsTab).toBeVisible({ timeout: 10000 });
+    await dealsTab.click();
+
     // Add an item to cart
     const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
@@ -148,6 +162,11 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
   });
 
   test("Payment method selection and Cash tendered change calculation", async ({ cashierPage }) => {
+    // Switch to Deals for direct 1-tap cart additions
+    const dealsTab = cashierPage.locator('button:has-text("Deals")').first();
+    await expect(dealsTab).toBeVisible({ timeout: 10000 });
+    await dealsTab.click();
+
     // Add item
     const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
@@ -176,6 +195,11 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
   test("Save & Print triggers order placement and auto-print job safely", async ({
     cashierPage,
   }) => {
+    // Switch to Deals for direct 1-tap cart additions
+    const dealsTab = cashierPage.locator('button:has-text("Deals")').first();
+    await expect(dealsTab).toBeVisible({ timeout: 10000 });
+    await dealsTab.click();
+
     // Add item
     const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });

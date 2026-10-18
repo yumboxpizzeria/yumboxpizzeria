@@ -13,8 +13,9 @@ export interface MockUserSession {
  * This ensures 100% test isolation and zero production state corruption.
  */
 export async function setupMockStaffSession(page: Page, sessionConfig: MockUserSession) {
-  const projectId = "kukedyjvenwkaepyucvg";
+  const projectId = "nlxrxcxlfzmvixwwkwcl";
   const storageKey = `sb-${projectId}-auth-token`;
+  const legacyStorageKey = `sb-kukedyjvenwkaepyucvg-auth-token`;
 
   const jwtHeader = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const jwtPayload = Buffer.from(

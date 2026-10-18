@@ -69,5 +69,25 @@ test.describe("UI/UX & Responsive Viewport Adaptability", () => {
       });
       expect(hasOverflow).toBe(false);
     });
+
+    test(`POS Cashier Terminal renders without overflow and keeps checkout accessible on ${vp.name}`, async ({
+      cashierPage,
+    }) => {
+      await cashierPage.setViewportSize({ width: vp.width, height: vp.height });
+      await cashierPage.goto("/pos");
+
+      // Verify POS interface loads
+      await expect(cashierPage.locator('input[placeholder*="Search food" i]')).toBeVisible();
+
+      // Verify checkout button is present and not pushed off
+      await expect(cashierPage.locator('button:has-text("Save & Print Order")')).toBeVisible();
+
+      // Verify no horizontal overflow blowout
+      const hasOverflow = await cashierPage.evaluate(() => {
+        const doc = document.documentElement;
+        return doc.scrollWidth > doc.clientWidth + 2;
+      });
+      expect(hasOverflow).toBe(false);
+    });
   }
 });

@@ -323,43 +323,43 @@ export function Menu() {
                       <li
                         key={p.id}
                         className={cn(
-                          "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 transition-colors hover:bg-surface/40",
+                          "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 sm:px-4 sm:py-2.5 transition-colors hover:bg-surface/40",
                           !p.is_active && "opacity-75 bg-surface/20",
                         )}
                       >
-                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <img
-                            src={imageFor(p.image_url, catSlug)}
+                            src={imageFor(p.image_url, catSlug, p.name)}
                             alt={p.name}
-                            className="h-14 w-14 sm:h-16 sm:w-16 rounded-xl bg-surface object-contain border border-border/60 shrink-0"
+                            className="h-10 w-10 sm:h-11 sm:w-11 rounded-lg bg-surface object-contain border border-border/60 shrink-0"
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="font-bold text-sm sm:text-base text-foreground">
+                              <p className="font-bold text-xs sm:text-sm text-foreground">
                                 {p.name}
                               </p>
                               {!p.is_active && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full bg-muted-foreground/15 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-                                  <EyeOff className="h-3 w-3" /> Hidden
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-muted-foreground/15 px-1.5 py-0.2 text-[9px] font-bold text-muted-foreground">
+                                  <EyeOff className="h-2.5 w-2.5" /> Hidden
                                 </span>
                               )}
                             </div>
 
                             {p.description && (
-                              <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">
+                              <p className="text-[11px] text-muted-foreground line-clamp-1">
                                 {p.description}
                               </p>
                             )}
 
                             {/* Accurately Render Sizes & Prices */}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <div className="mt-1 flex flex-wrap items-center gap-1">
                               {sortedVariants.length > 0 ? (
                                 sortedVariants.map((v) => (
                                   <span
                                     key={v.id}
-                                    className="inline-flex items-center gap-1 rounded-md bg-surface border border-border px-2 py-0.5 text-[11px] font-medium text-foreground"
+                                    className="inline-flex items-center gap-1 rounded bg-surface border border-border/80 px-1.5 py-0.2 text-[10px] font-medium text-foreground"
                                   >
-                                    <span className="font-semibold text-muted-foreground">
+                                    <span className="text-muted-foreground font-semibold">
                                       {v.name}:
                                     </span>
                                     <strong className="text-primary font-price">
@@ -368,8 +368,8 @@ export function Menu() {
                                   </span>
                                 ))
                               ) : p.base_price != null ? (
-                                <span className="inline-flex items-center gap-1 rounded-md bg-surface border border-border px-2 py-0.5 text-[11px] font-medium text-foreground">
-                                  <span className="font-semibold text-muted-foreground">
+                                <span className="inline-flex items-center gap-1 rounded bg-surface border border-border/80 px-1.5 py-0.2 text-[10px] font-medium text-foreground">
+                                  <span className="text-muted-foreground font-semibold">
                                     Price:
                                   </span>
                                   <strong className="text-primary font-price">
@@ -377,7 +377,7 @@ export function Menu() {
                                   </strong>
                                 </span>
                               ) : (
-                                <span className="text-xs text-destructive font-medium">
+                                <span className="text-[10px] text-destructive font-medium">
                                   No price set
                                 </span>
                               )}
@@ -386,7 +386,7 @@ export function Menu() {
                         </div>
 
                         {/* Actions: Toggle Active/Inactive + Edit */}
-                        <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/50">
+                        <div className="flex items-center justify-end gap-1.5 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-border/50">
                           <Toggle
                             on={p.is_active}
                             disabled={isBusy}
@@ -405,10 +405,10 @@ export function Menu() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-8 px-3 font-semibold text-xs cursor-pointer hover:border-primary hover:text-primary"
+                            className="h-7 px-2.5 font-semibold text-xs cursor-pointer hover:border-primary hover:text-primary"
                             onClick={() => setEditProduct(p)}
                           >
-                            <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+                            <Pencil className="mr-1 h-3 w-3" /> Edit
                           </Button>
                         </div>
                       </li>
@@ -1032,7 +1032,7 @@ function ProductDialog({
             <Label className="text-xs font-semibold mb-2 block">Item Photography</Label>
             <ImagePicker
               value={f.image_url}
-              fallback={imageFor(null, slugCat)}
+              fallback={imageFor(null, slugCat, f.name)}
               folder="products"
               uploading={uploading}
               setUploading={setUploading}

@@ -102,11 +102,18 @@ export function Stat({
   );
 }
 
-export function Loading({ label = "Loading data..." }: { label?: string }) {
+export function Loading({
+  label,
+  text,
+}: {
+  label?: string;
+  text?: string;
+}) {
+  const displayLabel = label ?? text ?? "Loading data...";
   return (
     <div className="flex flex-col items-center justify-center gap-2 p-12 text-center">
       <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium text-muted-foreground">{displayLabel}</span>
     </div>
   );
 }

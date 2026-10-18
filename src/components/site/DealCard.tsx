@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /** Simple, clean food-catalogue deal card matching reference aesthetic */
 export function DealCard({ deal, feature = false }: { deal: Deal; feature?: boolean }) {
   const cart = useCart();
-  const img = dealImage(deal.image_url);
+  const img = dealImage(deal.image_url, deal.name, deal.description);
 
   const add = () => {
     cart.add({
@@ -55,7 +55,7 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
             width={640}
             height={477}
             onError={(e) => {
-              const fallback = dealImage(null);
+              const fallback = dealImage(null, deal.name, deal.description);
               if (e.currentTarget.src !== fallback) {
                 e.currentTarget.src = fallback;
               }
@@ -103,7 +103,7 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
 /** Secondary offer: photo on the left, details on the right */
 export function DealCompact({ deal }: { deal: Deal }) {
   const cart = useCart();
-  const img = dealImage(deal.image_url);
+  const img = dealImage(deal.image_url, deal.name, deal.description);
 
   const add = () => {
     cart.add({

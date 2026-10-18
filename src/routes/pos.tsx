@@ -71,8 +71,8 @@ function Workspace({
   const pending = data.filter((o) => o.status === "pending").length;
   const [tab, setTab] = useState<"new" | "orders">(canCash ? "new" : "orders");
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      <header className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
+    <div className="flex h-screen flex-col bg-surface overflow-hidden">
+      <header className="flex items-center gap-3 border-b border-border bg-card px-4 py-2 shrink-0">
         <Logo size="sm" />
         <nav className="ml-4 flex gap-1">
           {canCash && (
@@ -117,7 +117,7 @@ function Workspace({
           Sign out
         </Button>
       </header>
-      <main className="flex-1 p-4">
+      <main className="flex-1 min-h-0 min-w-0 max-w-full p-2.5 sm:p-3 overflow-hidden flex flex-col">
         {tab === "new" && canCash ? <NewOrder /> : <OrderQueue canCash={canCash} />}
       </main>
     </div>

@@ -47,7 +47,7 @@ export function DealPopup() {
       name: deal.name,
       optionNames: [],
       unitPrice: deal.price,
-      image: dealImage(deal.image_url),
+      image: dealImage(deal.image_url, deal.name, deal.description),
     });
     toast.success(`${deal.name} added to cart`, {
       action: {
@@ -88,7 +88,7 @@ export function DealPopup() {
         </button>
         <div className="relative h-44 sm:h-52 bg-surface">
           <img
-            src={dealImage(deal.image_url)}
+            src={dealImage(deal.image_url, deal.name, deal.description)}
             alt={deal.name}
             className="h-full w-full object-contain p-4"
           />

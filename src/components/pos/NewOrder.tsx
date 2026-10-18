@@ -17,6 +17,8 @@ import {
   Banknote,
   Receipt,
   RotateCcw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { fetchOrderByNumber, printOrder } from "@/lib/print";
@@ -42,7 +44,7 @@ export function NewOrder() {
   const qc = useQueryClient();
   const { data: menu } = useQuery(menuQuery);
   const { data: deals = [] } = useQuery(dealsQuery);
-  const [cat, setCat] = useState<string>("deals");
+  const [cat, setCat] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [picking, setPicking] = useState<Product | null>(null);
   const [lines, setLines] = useState<PosLine[]>([]);
@@ -56,12 +58,21 @@ export function NewOrder() {
   const [busy, setBusy] = useState(false);
   const [lookup, setLookup] = useState<string | null>(null);
   const idem = useRef(crypto.randomUUID());
+  const catsRef = useRef<HTMLDivElement>(null);
+
+  const scrollCats = (dir: "left" | "right") => {
+    if (catsRef.current) {
+      catsRef.current.scrollBy({ left: dir === "left" ? -220 : 220, behavior: "smooth" });
+    }
+  };
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const prods = (menu?.products ?? []).filter((p) =>
-      q ? p.name.toLowerCase().includes(q) : p.category_id === cat,
-    );
+    const prods = (menu?.products ?? []).filter((p) => {
+      if (q) return p.name.toLowerCase().includes(q);
+      if (cat === "all") return true;
+      return p.category_id === cat;
+    });
     return prods;
   }, [menu, cat, search]);
 
@@ -194,21 +205,25 @@ export function NewOrder() {
       });
   };
 
-  const cats = [{ id: "deals", name: "🔥 Deals" }, ...(menu?.categories ?? [])];
+  const cats = [
+    { id: "all", name: "All" },
+    { id: "deals", name: "🔥 Deals" },
+    ...(menu?.categories ?? []),
+  ];
 
   return (
-    <div className="grid h-full gap-5 lg:grid-cols-[1fr_420px] xl:grid-cols-[1fr_450px] items-start">
+    <div className="grid h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(360px,390px)] xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
       {/* Left Column: Catalog, Categories & Search */}
-      <section className="flex min-h-0 flex-col gap-4">
+      <section className="flex h-full min-h-0 min-w-0 flex-col gap-2.5">
         {/* Search Bar & Fast Filter */}
-        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+        <div className="shrink-0 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search food by name (e.g. tikka, burger, wings, loaded)..."
-              className="h-11 pl-10 pr-9 text-sm rounded-xl bg-card border-border/80 shadow-2xs"
+              className="h-10 pl-10 pr-9 text-sm rounded-xl bg-card border-border/80 shadow-2xs"
             />
             {search && (
               <button
@@ -224,28 +239,49 @@ export function NewOrder() {
 
         {/* Categories Horizontal Navigation Bar */}
         {!search && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar">
-            {cats.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCat(c.id)}
-                className={cn(
-                  "whitespace-nowrap rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer border",
-                  cat === c.id
-                    ? "border-primary bg-primary text-white shadow-xs font-bold"
-                    : "border-border/80 bg-card text-muted-foreground hover:text-foreground hover:bg-surface",
-                )}
-              >
-                {c.name}
-              </button>
-            ))}
+          <div className="shrink-0 relative flex items-center min-w-0 w-full">
+            <button
+              type="button"
+              onClick={() => scrollCats("left")}
+              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs mr-1.5 shrink-0 cursor-pointer"
+              aria-label="Scroll left"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div
+              ref={catsRef}
+              className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 min-w-0 w-full scroll-smooth no-scrollbar"
+            >
+              {cats.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCat(c.id)}
+                  className={cn(
+                    "whitespace-nowrap rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-[13px] font-bold transition-all cursor-pointer border shrink-0",
+                    cat === c.id
+                      ? "border-primary bg-primary text-white shadow-xs font-bold"
+                      : "border-border/80 bg-card text-muted-foreground hover:text-foreground hover:bg-surface",
+                  )}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => scrollCats("right")}
+              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs ml-1.5 shrink-0 cursor-pointer"
+              aria-label="Scroll right"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         )}
 
         {/* Search Result Banner */}
         {search && (
-          <div className="flex items-center justify-between rounded-xl bg-primary/10 border border-primary/20 px-3.5 py-2">
+          <div className="shrink-0 flex items-center justify-between rounded-xl bg-primary/10 border border-primary/20 px-3.5 py-1.5">
             <span className="text-xs font-semibold text-primary">
               Search results for <strong>&ldquo;{search}&rdquo;</strong> ({shown.length}{" "}
               {shown.length === 1 ? "item" : "items"})
@@ -261,7 +297,7 @@ export function NewOrder() {
         )}
 
         {/* Product and Deal Cards Grid */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 overflow-y-auto max-h-[calc(100vh-210px)] pr-1 pb-10">
+        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 content-start auto-rows-max gap-2.5 sm:gap-3 overflow-y-auto overscroll-contain pb-4 pr-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">
           {!search && cat === "deals" ? (
             deals.length === 0 ? (
               <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
@@ -306,353 +342,368 @@ export function NewOrder() {
       </section>
 
       {/* Right Column: Active Order Summary & Checkout Panel */}
-      <aside className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 sm:p-5 shadow-xs sticky top-3 max-h-[calc(100vh-100px)] overflow-y-auto">
-        {/* Source Segmented Switch: Walk-in vs Phone/WhatsApp */}
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-surface p-1 border border-border/80">
-          <button
-            type="button"
-            onClick={() => {
-              setSource("walk_in");
-              setPaidNow(true);
-            }}
-            className={cn(
-              "rounded-lg py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer",
-              source === "walk_in"
-                ? "bg-card text-foreground shadow-2xs font-bold"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Walk-in Customer
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSource("phone");
-              setPaidNow(false);
-            }}
-            className={cn(
-              "rounded-lg py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer",
-              source === "phone"
-                ? "bg-card text-foreground shadow-2xs font-bold"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Phone / WhatsApp
-          </button>
-        </div>
+      <aside className="flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-3 sm:p-3.5 shadow-sm overflow-hidden">
+        {/* Top Pinned Section: Order Mode, Customer Details & Header */}
+        <div className="shrink-0 space-y-2">
+          {/* Source Segmented Switch: Walk-in vs Phone/WhatsApp */}
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 border border-border/80">
+            <button
+              type="button"
+              onClick={() => {
+                setSource("walk_in");
+                setPaidNow(true);
+              }}
+              className={cn(
+                "rounded-lg py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer",
+                source === "walk_in"
+                  ? "bg-card text-foreground shadow-2xs font-bold"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              Walk-in Customer
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSource("phone");
+                setPaidNow(false);
+              }}
+              className={cn(
+                "rounded-lg py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer",
+                source === "phone"
+                  ? "bg-card text-foreground shadow-2xs font-bold"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              Phone / WhatsApp
+            </button>
+          </div>
 
-        {/* Customer Information Section */}
-        {source === "phone" ? (
-          <div className="space-y-2 rounded-xl bg-surface/40 p-3 border border-border/70">
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          {/* Customer Information Section */}
+          {source === "phone" ? (
+            <div className="space-y-1.5 rounded-xl bg-surface/40 p-2.5 border border-border/70">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    value={cust.phone}
+                    onChange={(e) => setCust({ ...cust, phone: e.target.value })}
+                    placeholder="03XX-XXXXXXX"
+                    inputMode="tel"
+                    className="pl-8 text-xs h-8.5 bg-card"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={findCustomer}
+                  className="h-8.5 px-3 text-xs font-semibold"
+                >
+                  Find
+                </Button>
+              </div>
+
+              {lookup && (
+                <p
+                  className={cn(
+                    "text-[11px] font-semibold px-2 py-0.5 rounded",
+                    lookup.includes("Returning")
+                      ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
+                      : "text-muted-foreground bg-surface",
+                  )}
+                >
+                  {lookup}
+                </p>
+              )}
+
+              <div className="relative">
+                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  value={cust.phone}
-                  onChange={(e) => setCust({ ...cust, phone: e.target.value })}
-                  placeholder="03XX-XXXXXXX"
-                  inputMode="tel"
-                  className="pl-8 text-xs h-9 bg-card"
+                  value={cust.full_name}
+                  onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
+                  placeholder="Customer full name"
+                  className="pl-8 text-xs h-8.5 bg-card"
                 />
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={findCustomer}
-                className="h-9 px-3 text-xs font-semibold"
-              >
-                Find
-              </Button>
+
+              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                {(["collection", "delivery"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setType(t)}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-xs font-bold capitalize transition-colors cursor-pointer",
+                      type === t
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-card text-muted-foreground",
+                    )}
+                  >
+                    {t === "delivery" ? (
+                      <Truck className="h-3.5 w-3.5" />
+                    ) : (
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                    )}
+                    {t}
+                  </button>
+                ))}
+              </div>
+
+              {type === "delivery" && (
+                <div className="space-y-1.5 pt-1 border-t border-border/60">
+                  <div className="relative">
+                    <MapPin className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Textarea
+                      value={cust.address}
+                      onChange={(e) => setCust({ ...cust, address: e.target.value })}
+                      placeholder="Full street delivery address & landmark"
+                      rows={2}
+                      className="pl-8 text-xs bg-card resize-none"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground whitespace-nowrap">
+                      Delivery fee:
+                    </span>
+                    <div className="relative w-28">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+                        Rs.
+                      </span>
+                      <Input
+                        value={feeInput}
+                        onChange={(e) => setFeeInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
+                        placeholder="0"
+                        inputMode="numeric"
+                        className="pl-8 text-xs font-price font-bold h-8 bg-card"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-
-            {lookup && (
-              <p
-                className={cn(
-                  "text-[11px] font-semibold px-2 py-0.5 rounded",
-                  lookup.includes("Returning")
-                    ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
-                    : "text-muted-foreground bg-surface",
-                )}
-              >
-                {lookup}
-              </p>
-            )}
-
+          ) : (
             <div className="relative">
               <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 value={cust.full_name}
                 onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
-                placeholder="Customer full name"
-                className="pl-8 text-xs h-9 bg-card"
+                placeholder="Customer name (optional)"
+                className="pl-8 text-xs h-8.5 bg-surface/40"
               />
             </div>
+          )}
 
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              {(["collection", "delivery"] as const).map((t) => (
+          {/* Selected Items Header */}
+          <div className="flex items-center justify-between border-b border-border/70 pb-1 pt-0.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Current Order ({totalItemsCount})
+            </span>
+            {lines.length > 0 && (
+              <button
+                type="button"
+                onClick={reset}
+                className="text-[11px] font-semibold text-destructive hover:underline cursor-pointer flex items-center gap-1"
+              >
+                <RotateCcw className="h-3 w-3" /> Clear
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Middle Scrollable Section: Cart Items & Kitchen Notes */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 py-1 space-y-2">
+          {/* Selected Items List */}
+          <ul className="divide-y divide-border/60">
+            {lines.length === 0 ? (
+              <li className="py-6 text-center text-xs text-muted-foreground">
+                <ShoppingBag className="mx-auto h-7 w-7 text-muted-foreground/40 mb-1" />
+                Tap items on the left to add them to this order
+              </li>
+            ) : (
+              lines.map((l) => (
+                <li key={l.key} className="flex items-center gap-2 py-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs sm:text-sm font-bold text-foreground leading-snug break-words">
+                      {l.name}
+                    </p>
+                    {l.detail && (
+                      <p className="text-[11px] text-muted-foreground leading-tight break-words">
+                        {l.detail}
+                      </p>
+                    )}
+                    <span className="text-[11px] font-price font-semibold text-primary">
+                      {formatRs(l.unit)} each
+                    </span>
+                  </div>
+
+                  {/* Stepper */}
+                  <div className="flex items-center rounded-lg border border-border bg-surface shrink-0">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() =>
+                        setLines((ls) =>
+                          ls.map((x) =>
+                            x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x,
+                          ),
+                        )
+                      }
+                      className="p-1 hover:text-primary active:scale-95 cursor-pointer"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <span className="w-5 text-center text-xs font-bold">{l.qty}</span>
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() =>
+                        setLines((ls) =>
+                          ls.map((x) => (x.key === l.key ? { ...x, qty: x.qty + 1 } : x)),
+                        )
+                      }
+                      className="p-1 hover:text-primary active:scale-95 cursor-pointer"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+
+                  <span className="w-16 text-right font-price text-xs font-bold text-foreground shrink-0">
+                    {formatRs(l.unit * l.qty)}
+                  </span>
+
+                  <button
+                    type="button"
+                    aria-label="Remove item"
+                    onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                    className="text-muted-foreground hover:text-destructive p-1 cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+
+          {/* Kitchen Instructions */}
+          <Textarea
+            value={cust.instructions}
+            onChange={(e) => setCust({ ...cust, instructions: e.target.value })}
+            placeholder="Notes for kitchen (e.g. extra spicy, no onions, pack separately)..."
+            rows={2}
+            maxLength={500}
+            className="text-xs bg-surface/30 resize-none"
+          />
+        </div>
+
+        {/* Bottom Pinned Section: Payment, Totals & Save Order Button */}
+        <div className="shrink-0 space-y-2 border-t border-border/80 pt-2 bg-card">
+          {/* Payment Method Selector */}
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Payment Method
+            </span>
+            <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+              {methods.map((m) => (
                 <button
-                  key={t}
+                  key={m.v}
                   type="button"
-                  onClick={() => setType(t)}
+                  onClick={() => setMethod(m.v)}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-xs font-bold capitalize transition-colors cursor-pointer",
-                    type === t
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border bg-card text-muted-foreground",
+                    "rounded-xl border py-1.5 px-1 text-center text-xs font-bold transition-all cursor-pointer flex flex-col items-center gap-0.5",
+                    method === m.v
+                      ? "border-primary bg-primary/10 text-primary shadow-2xs ring-1 ring-primary/40 font-bold"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-surface",
                   )}
                 >
-                  {t === "delivery" ? (
-                    <Truck className="h-3.5 w-3.5" />
-                  ) : (
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                  )}
-                  {t}
+                  <m.icon className="h-3.5 w-3.5" />
+                  <span className="text-[11px] font-bold truncate max-w-full">{m.l}</span>
                 </button>
               ))}
             </div>
+          </div>
 
-            {type === "delivery" && (
-              <div className="space-y-2 pt-1 border-t border-border/60">
-                <div className="relative">
-                  <MapPin className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                  <Textarea
-                    value={cust.address}
-                    onChange={(e) => setCust({ ...cust, address: e.target.value })}
-                    placeholder="Full street delivery address & landmark"
-                    rows={2}
-                    className="pl-8 text-xs bg-card"
+          {/* Paid Now & Tendered Controls */}
+          <div className="rounded-xl border border-border/80 bg-surface/40 p-2 space-y-1.5">
+            <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={paidNow}
+                onChange={(e) => setPaidNow(e.target.checked)}
+                className="h-3.5 w-3.5 accent-primary rounded cursor-pointer"
+              />
+              <span>Payment received now</span>
+            </label>
+
+            {paidNow && method === "cash" && (
+              <div className="flex items-center gap-1.5 pt-1 border-t border-border/50">
+                <div className="relative flex-1">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
+                    Rs.
+                  </span>
+                  <Input
+                    value={tendered}
+                    onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Cash received"
+                    inputMode="numeric"
+                    className="pl-8 text-xs font-price font-bold h-8 bg-card"
                   />
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-foreground whitespace-nowrap">
-                    Delivery fee:
-                  </span>
-                  <div className="relative w-32">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
-                      Rs.
-                    </span>
-                    <Input
-                      value={feeInput}
-                      onChange={(e) => setFeeInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
-                      placeholder="0"
-                      inputMode="numeric"
-                      className="pl-8 text-xs font-price font-bold h-8.5 bg-card"
-                    />
-                  </div>
-                </div>
+                <span
+                  className={cn(
+                    "whitespace-nowrap text-xs font-bold font-price px-2 py-1 rounded-lg border",
+                    change !== null && change < 0
+                      ? "bg-destructive/10 text-destructive border-destructive/20"
+                      : change !== null && change >= 0
+                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                        : "text-muted-foreground border-transparent",
+                  )}
+                >
+                  {change === null
+                    ? ""
+                    : change < 0
+                      ? `Short: ${formatRs(Math.abs(change))}`
+                      : `Change: ${formatRs(change)}`}
+                </span>
               </div>
             )}
           </div>
-        ) : (
-          <div className="relative">
-            <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              value={cust.full_name}
-              onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
-              placeholder="Customer name (optional)"
-              className="pl-8 text-xs h-9 bg-surface/40"
-            />
-          </div>
-        )}
 
-        {/* Selected Items Header */}
-        <div className="flex items-center justify-between border-b border-border/70 pb-1.5 pt-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Current Order ({totalItemsCount})
-          </span>
-          {lines.length > 0 && (
-            <button
-              type="button"
-              onClick={reset}
-              className="text-[11px] font-semibold text-destructive hover:underline cursor-pointer flex items-center gap-1"
-            >
-              <RotateCcw className="h-3 w-3" /> Clear
-            </button>
-          )}
-        </div>
-
-        {/* Selected Items List */}
-        <ul className="min-h-24 max-h-56 divide-y divide-border/60 overflow-y-auto pr-1">
-          {lines.length === 0 ? (
-            <li className="py-8 text-center text-xs text-muted-foreground">
-              <ShoppingBag className="mx-auto h-8 w-8 text-muted-foreground/40 mb-1.5" />
-              Tap items on the left to add them to this order
-            </li>
-          ) : (
-            lines.map((l) => (
-              <li key={l.key} className="flex items-center gap-2 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs sm:text-sm font-bold text-foreground">{l.name}</p>
-                  {l.detail && (
-                    <p className="truncate text-[11px] text-muted-foreground">{l.detail}</p>
-                  )}
-                  <span className="text-[11px] font-price font-semibold text-primary">
-                    {formatRs(l.unit)} each
-                  </span>
-                </div>
-
-                {/* Stepper */}
-                <div className="flex items-center rounded-lg border border-border bg-surface shrink-0">
-                  <button
-                    type="button"
-                    aria-label="Decrease quantity"
-                    onClick={() =>
-                      setLines((ls) =>
-                        ls.map((x) =>
-                          x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x,
-                        ),
-                      )
-                    }
-                    className="p-1 hover:text-primary active:scale-95 cursor-pointer"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <span className="w-5 text-center text-xs font-bold">{l.qty}</span>
-                  <button
-                    type="button"
-                    aria-label="Increase quantity"
-                    onClick={() =>
-                      setLines((ls) =>
-                        ls.map((x) => (x.key === l.key ? { ...x, qty: x.qty + 1 } : x)),
-                      )
-                    }
-                    className="p-1 hover:text-primary active:scale-95 cursor-pointer"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
-                </div>
-
-                <span className="w-18 text-right font-price text-xs sm:text-sm font-bold text-foreground shrink-0">
-                  {formatRs(l.unit * l.qty)}
-                </span>
-
-                <button
-                  type="button"
-                  aria-label="Remove item"
-                  onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
-                  className="text-muted-foreground hover:text-destructive p-1 cursor-pointer shrink-0"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))
-          )}
-        </ul>
-
-        {/* Kitchen Instructions */}
-        <Textarea
-          value={cust.instructions}
-          onChange={(e) => setCust({ ...cust, instructions: e.target.value })}
-          placeholder="Notes for kitchen (e.g. extra spicy, no onions, pack separately)..."
-          rows={2}
-          maxLength={500}
-          className="text-xs bg-surface/30"
-        />
-
-        {/* Payment Method Selector */}
-        <div className="space-y-1.5 pt-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            Payment Method
-          </span>
-          <div className="grid grid-cols-4 gap-1.5">
-            {methods.map((m) => (
-              <button
-                key={m.v}
-                type="button"
-                onClick={() => setMethod(m.v)}
-                className={cn(
-                  "rounded-lg border py-2 text-center text-xs font-bold transition-all cursor-pointer flex flex-col items-center gap-1",
-                  method === m.v
-                    ? "border-primary bg-primary/10 text-primary shadow-2xs font-bold"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <m.icon className="h-3.5 w-3.5" />
-                <span>{m.l}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Paid Now & Tendered Controls */}
-        <div className="rounded-xl border border-border/80 bg-surface/30 p-2.5 space-y-2">
-          <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input
-              type="checkbox"
-              checked={paidNow}
-              onChange={(e) => setPaidNow(e.target.checked)}
-              className="h-4 w-4 accent-primary rounded cursor-pointer"
-            />
-            <span>Payment received now</span>
-          </label>
-
-          {paidNow && method === "cash" && (
-            <div className="flex items-center gap-2 pt-1 border-t border-border/50">
-              <div className="relative flex-1">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
-                  Rs.
-                </span>
-                <Input
-                  value={tendered}
-                  onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))}
-                  placeholder="Cash received"
-                  inputMode="numeric"
-                  className="pl-8 text-xs font-price font-bold h-8.5 bg-card"
-                />
-              </div>
-              <span
-                className={cn(
-                  "whitespace-nowrap text-xs font-bold font-price px-2 py-1 rounded",
-                  change !== null && change < 0
-                    ? "bg-destructive/10 text-destructive border border-destructive/20"
-                    : change !== null && change >= 0
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "text-muted-foreground",
-                )}
-              >
-                {change === null
-                  ? ""
-                  : change < 0
-                    ? "Short amount!"
-                    : `Change: ${formatRs(change)}`}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Total Price Calculation Summary */}
-        <dl className="space-y-1.5 border-t border-border/80 pt-3 text-xs">
-          <div className="flex justify-between text-muted-foreground">
-            <dt>Subtotal</dt>
-            <dd className="font-price font-semibold text-foreground">{formatRs(subtotal)}</dd>
-          </div>
-          {source === "phone" && type === "delivery" && (
+          {/* Total Price Calculation Summary */}
+          <dl className="space-y-1 text-xs">
             <div className="flex justify-between text-muted-foreground">
-              <dt>Delivery Charges</dt>
-              <dd className="font-price font-semibold text-foreground">{formatRs(fee)}</dd>
+              <dt>Subtotal</dt>
+              <dd className="font-price font-semibold text-foreground">{formatRs(subtotal)}</dd>
             </div>
-          )}
-          <div className="flex justify-between items-baseline pt-1 border-t border-border/50">
-            <dt className="text-sm font-bold text-foreground">Grand Total</dt>
-            <dd className="text-xl font-extrabold text-primary font-price">{formatRs(total)}</dd>
-          </div>
-        </dl>
+            {source === "phone" && type === "delivery" && (
+              <div className="flex justify-between text-muted-foreground">
+                <dt>Delivery Charges</dt>
+                <dd className="font-price font-semibold text-foreground">{formatRs(fee)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between items-baseline pt-1.5 border-t-2 border-border/80">
+              <dt className="text-sm font-extrabold text-foreground uppercase tracking-tight">
+                Grand Total
+              </dt>
+              <dd className="text-xl font-black text-primary font-price">{formatRs(total)}</dd>
+            </div>
+          </dl>
 
-        {/* Save & Print Order Action */}
-        <Button
-          size="lg"
-          onClick={submit}
-          disabled={busy || !lines.length || (paidNow && change !== null && change < 0)}
-          className="w-full min-h-12 text-sm font-bold shadow-xs cursor-pointer"
-        >
-          {busy ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Receipt className="mr-2 h-4 w-4" />
-          )}
-          Save & Print Order
-        </Button>
+          {/* Save & Print Order Action */}
+          <Button
+            size="lg"
+            onClick={submit}
+            disabled={busy || !lines.length || (paidNow && change !== null && change < 0)}
+            className="w-full h-11 sm:h-12 text-sm sm:text-base font-extrabold uppercase tracking-wide bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm cursor-pointer"
+          >
+            {busy ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Receipt className="mr-2 h-4 w-4" />
+            )}
+            Save & Print Order
+          </Button>
+        </div>
       </aside>
 
       {/* Options Dialog for Pizza Variants and Modifiers */}
@@ -673,7 +724,7 @@ function PosProductCard({
   categorySlug?: string | undefined;
   onClick: () => void;
 }) {
-  const img = imageFor(product.image_url, categorySlug);
+  const img = imageFor(product.image_url, categorySlug, product.name);
   const minPrice = product.variants.length
     ? Math.min(...product.variants.map((v) => v.price))
     : product.base_price;
@@ -683,11 +734,11 @@ function PosProductCard({
     <button
       type="button"
       onClick={onClick}
-      className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] rounded-tr-[28px] rounded-bl-[24px] border border-border/80 bg-card p-2.5 sm:p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40 active:scale-[0.98] cursor-pointer"
+      className="group relative flex min-h-[210px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-2 sm:p-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/50 active:scale-[0.98] cursor-pointer"
     >
-      <div>
-        {/* Distinctive Curved Food Image Vessel */}
-        <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl rounded-tr-2xl bg-gradient-to-br from-surface via-surface/60 to-orange-50/30 flex items-center justify-center p-1.5">
+      <div className="w-full">
+        {/* Compact Food Image Container */}
+        <div className="relative h-24 sm:h-26 w-full shrink-0 overflow-hidden rounded-xl bg-surface/60 flex items-center justify-center p-1.5">
           <img
             src={img}
             alt={product.name}
@@ -695,7 +746,7 @@ function PosProductCard({
             className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
           />
           {hasOptions && (
-            <span className="absolute bottom-1 right-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-xs">
+            <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
               {product.variants.length > 0 ? `${product.variants.length} Sizes` : "Options"}
             </span>
           )}
@@ -706,19 +757,24 @@ function PosProductCard({
           <p className="font-heading text-xs sm:text-[13px] font-bold uppercase tracking-tight text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
             {product.name}
           </p>
+          {product.description && (
+            <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
+              {product.description}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Pricing & Add Action */}
-      <div className="mt-2 flex items-center justify-between border-t border-border/50 pt-1.5">
-        <span className="font-price text-xs sm:text-sm font-bold text-primary">
+      <div className="mt-2 flex shrink-0 items-center justify-between border-t border-border/50 pt-1.5 w-full">
+        <span className="font-price text-xs sm:text-sm font-extrabold text-primary">
           {product.variants.length
             ? `from ${formatRs(minPrice ?? 0)}`
             : minPrice != null
               ? formatRs(minPrice)
               : "—"}
         </span>
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+        <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all shadow-2xs font-bold shrink-0">
           <Plus className="h-3.5 w-3.5" />
         </span>
       </div>
@@ -730,24 +786,24 @@ function PosProductCard({
    Polished POS Deal Card Component
    ========================================================================= */
 function PosDealCard({ deal, onClick }: { deal: Deal; onClick: () => void }) {
-  const img = dealImage(deal.image_url);
+  const img = dealImage(deal.image_url, deal.name, deal.description);
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] rounded-tr-[28px] rounded-bl-[24px] border border-border/80 bg-card p-2.5 sm:p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40 active:scale-[0.98] cursor-pointer"
+      className="group relative flex min-h-[210px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-2 sm:p-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/50 active:scale-[0.98] cursor-pointer"
     >
-      <div>
+      <div className="w-full">
         {/* Deal Image Vessel with Special Deal Ribbon */}
-        <div className="relative aspect-[16/11] w-full overflow-hidden rounded-xl rounded-tr-2xl bg-gradient-to-br from-surface via-surface/60 to-orange-50/30 flex items-center justify-center p-1.5">
+        <div className="relative h-24 sm:h-26 w-full shrink-0 overflow-hidden rounded-xl bg-surface/60 flex items-center justify-center p-1.5">
           <img
             src={img}
             alt={deal.name}
             loading="lazy"
             className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
           />
-          <span className="absolute top-1 left-1 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-white shadow-2xs">
+          <span className="absolute top-1.5 left-1.5 rounded-md bg-primary px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
             DEAL
           </span>
         </div>
@@ -758,7 +814,7 @@ function PosDealCard({ deal, onClick }: { deal: Deal; onClick: () => void }) {
             {deal.name}
           </p>
           {deal.description && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
+            <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 leading-tight">
               {deal.description}
             </p>
           )}
@@ -766,11 +822,11 @@ function PosDealCard({ deal, onClick }: { deal: Deal; onClick: () => void }) {
       </div>
 
       {/* Pricing & Add Action */}
-      <div className="mt-2 flex items-center justify-between border-t border-border/50 pt-1.5">
-        <span className="font-price text-xs sm:text-sm font-bold text-primary">
+      <div className="mt-2 flex shrink-0 items-center justify-between border-t border-border/50 pt-1.5 w-full">
+        <span className="font-price text-xs sm:text-sm font-extrabold text-primary">
           {formatRs(deal.price)}
         </span>
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+        <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all shadow-2xs font-bold shrink-0">
           <Plus className="h-3.5 w-3.5" />
         </span>
       </div>
