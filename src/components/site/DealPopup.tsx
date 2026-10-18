@@ -21,7 +21,9 @@ export function DealPopup() {
     if (!deal) return;
     try {
       if (sessionStorage.getItem(SEEN_KEY)) return;
-    } catch { /* storage unavailable — still show once */ }
+    } catch {
+      /* storage unavailable — still show once */
+    }
     const t = setTimeout(() => setOpen(true), 4000);
     return () => clearTimeout(t);
   }, [deal]);
@@ -29,12 +31,24 @@ export function DealPopup() {
   if (!open || !deal) return null;
 
   const dismiss = () => {
-    try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* ignore */ }
+    try {
+      sessionStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
     setOpen(false);
   };
 
   const addToCart = () => {
-    cart.add({ kind: "deal", id: deal.id, optionIds: [], name: deal.name, optionNames: [], unitPrice: deal.price, image: dealImage(deal.image_url) });
+    cart.add({
+      kind: "deal",
+      id: deal.id,
+      optionIds: [],
+      name: deal.name,
+      optionNames: [],
+      unitPrice: deal.price,
+      image: dealImage(deal.image_url),
+    });
     toast.success(`${deal.name} added to cart`, {
       action: {
         label: "View Cart",
@@ -46,12 +60,24 @@ export function DealPopup() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Today's deal">
-      <button type="button" aria-label="Close" onClick={dismiss} className="absolute inset-0 bg-black/50 animate-fade-in" />
-      <div className={cn(
-        "relative w-full overflow-hidden bg-card shadow-lift animate-enter",
-        "rounded-t-3xl sm:mx-4 sm:max-w-md sm:rounded-3xl",
-      )}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Today's deal"
+    >
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={dismiss}
+        className="absolute inset-0 bg-black/50 animate-fade-in"
+      />
+      <div
+        className={cn(
+          "relative w-full overflow-hidden bg-card shadow-lift animate-enter",
+          "rounded-t-3xl sm:mx-4 sm:max-w-md sm:rounded-3xl",
+        )}
+      >
         <button
           type="button"
           aria-label="Close deal banner"
@@ -61,17 +87,32 @@ export function DealPopup() {
           <X className="h-5 w-5" />
         </button>
         <div className="relative h-44 sm:h-52 bg-surface">
-          <img src={dealImage(deal.image_url)} alt={deal.name} className="h-full w-full object-contain p-4" />
+          <img
+            src={dealImage(deal.image_url)}
+            alt={deal.name}
+            className="h-full w-full object-contain p-4"
+          />
           <span className="absolute left-4 top-4 rounded-full bg-primary px-3 py-1 font-heading text-xs uppercase tracking-wide text-primary-foreground shadow-md">
             Today's Deal
           </span>
         </div>
         <div className="p-5 sm:p-6">
-          <h3 className="font-heading text-2xl uppercase leading-tight text-foreground">{deal.name}</h3>
-          {deal.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{deal.description}</p>}
+          <h3 className="font-heading text-2xl uppercase leading-tight text-foreground">
+            {deal.name}
+          </h3>
+          {deal.description && (
+            <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{deal.description}</p>
+          )}
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="font-price text-2xl font-bold text-primary-text">{formatRs(deal.price)}</span>
-            <Button variant="pill" size="lg" onClick={addToCart} className="min-h-12 font-bold px-6 active:scale-95">
+            <span className="font-price text-2xl font-bold text-primary-text">
+              {formatRs(deal.price)}
+            </span>
+            <Button
+              variant="pill"
+              size="lg"
+              onClick={addToCart}
+              className="min-h-12 font-bold px-6 active:scale-95"
+            >
               <ShoppingCart className="h-4 w-4" /> Add to Cart
             </Button>
           </div>

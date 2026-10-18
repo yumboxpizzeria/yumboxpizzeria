@@ -28,7 +28,7 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await expect(cashierPage.getByText(/Search results for/i)).toBeVisible();
 
     // Verify burger items are displayed
-    const items = cashierPage.locator('button:has(p.font-heading)');
+    const items = cashierPage.locator("button:has(p.font-heading)");
     expect(await items.count()).toBeGreaterThan(0);
 
     // Clear search
@@ -43,7 +43,7 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     if (await pizzaCatBtn.isVisible()) {
       await pizzaCatBtn.click();
       // Should show pizza items
-      await expect(cashierPage.locator('button:has(p.font-heading)').first()).toBeVisible();
+      await expect(cashierPage.locator("button:has(p.font-heading)").first()).toBeVisible();
     }
   });
 
@@ -56,7 +56,7 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await pizzaCatBtn.click();
 
     // Find a pizza product with variants
-    const pizzaCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const pizzaCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(pizzaCard).toBeVisible();
     await pizzaCard.click();
 
@@ -84,7 +84,9 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
 
     // Dialog should close and item appears in cart panel
     await expect(dialog).not.toBeVisible();
-    const cartSummary = cashierPage.locator('aside, section:has-text("Cart"), section:has-text("Total")');
+    const cartSummary = cashierPage.locator(
+      'aside, section:has-text("Cart"), section:has-text("Total")',
+    );
     await expect(cartSummary.locator('text="Medium"').first()).toBeVisible();
   });
 
@@ -92,7 +94,7 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     cashierPage,
   }) => {
     // Find an item card
-    const itemCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
@@ -104,17 +106,22 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await itemCard.click();
 
     // Quantity should now be 2
-    await expect(cashierPage.locator('span.w-6.text-center:has-text("2"), span:has-text("2")').first()).toBeVisible();
+    await expect(
+      cashierPage.locator('span.w-6.text-center:has-text("2"), span:has-text("2")').first(),
+    ).toBeVisible();
   });
 
   test("Cart subtotal, delivery fee, and grand total calculations", async ({ cashierPage }) => {
     // Add an item to cart
-    const itemCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
     // Verify subtotal is calculated
-    const subtotalText = await cashierPage.locator('span:has-text("Subtotal") + span, div:has-text("Subtotal")').first().innerText();
+    const subtotalText = await cashierPage
+      .locator('span:has-text("Subtotal") + span, div:has-text("Subtotal")')
+      .first()
+      .innerText();
     expect(subtotalText).toMatch(/Rs\.\s*\d+/);
 
     // Switch to Phone order
@@ -128,7 +135,9 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
         await deliveryBtn.click();
 
         // Enter delivery fee: 150
-        const feeInput = cashierPage.locator('input[placeholder*="fee" i], input[type="number"]').first();
+        const feeInput = cashierPage
+          .locator('input[placeholder*="fee" i], input[type="number"]')
+          .first();
         if (await feeInput.isVisible()) {
           await feeInput.fill("150");
           // Grand total must reflect subtotal + 150
@@ -138,11 +147,9 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     }
   });
 
-  test("Payment method selection and Cash tendered change calculation", async ({
-    cashierPage,
-  }) => {
+  test("Payment method selection and Cash tendered change calculation", async ({ cashierPage }) => {
     // Add item
-    const itemCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
@@ -170,18 +177,18 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     cashierPage,
   }) => {
     // Add item
-    const itemCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
     // Submit order
-    const submitBtn = cashierPage.locator('button:has-text("Save & Print"), button:has-text("Place Order")').first();
+    const submitBtn = cashierPage
+      .locator('button:has-text("Save & Print"), button:has-text("Place Order")')
+      .first();
     await expect(submitBtn).toBeEnabled();
     await submitBtn.click();
 
     // Success feedback should be toasted
-    await expect(
-      cashierPage.getByText(/saved|POS-9901/i).first()
-    ).toBeVisible({ timeout: 7000 });
+    await expect(cashierPage.getByText(/saved|POS-9901/i).first()).toBeVisible({ timeout: 7000 });
   });
 });

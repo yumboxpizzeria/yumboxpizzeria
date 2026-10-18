@@ -73,8 +73,18 @@ function Track() {
               placeholder="03XX-XXXXXXX"
             />
           </div>
-          <Button type="submit" variant="pill" className="min-h-11 font-semibold px-6" disabled={q.isFetching}>
-            {q.isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Track
+          <Button
+            type="submit"
+            variant="pill"
+            className="min-h-11 font-semibold px-6"
+            disabled={q.isFetching}
+          >
+            {q.isFetching ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Search className="h-4 w-4" />
+            )}{" "}
+            Track
           </Button>
         </form>
 
@@ -86,12 +96,17 @@ function Track() {
             </p>
           ) : !q.data ? (
             <p className="mt-8 rounded-xl border border-border bg-surface p-4 text-sm text-muted-foreground">
-              We couldn't find an active order with order number <strong className="text-foreground">{lookup.n}</strong> and phone number <strong className="text-foreground">{lookup.p}</strong>. Please ensure the phone number matches the one entered at checkout.
+              We couldn't find an active order with order number{" "}
+              <strong className="text-foreground">{lookup.n}</strong> and phone number{" "}
+              <strong className="text-foreground">{lookup.p}</strong>. Please ensure the phone
+              number matches the one entered at checkout.
             </p>
           ) : (
             <div className="mt-10 space-y-6">
               <div className="flex items-baseline justify-between border-b border-border pb-3">
-                <p className="font-price text-2xl font-bold text-primary-text">{q.data.order_number}</p>
+                <p className="font-price text-2xl font-bold text-primary-text">
+                  {q.data.order_number}
+                </p>
                 <p className="text-sm font-bold text-foreground">{statusLabel[q.data.status]}</p>
               </div>
               <OrderProgress order={q.data} />

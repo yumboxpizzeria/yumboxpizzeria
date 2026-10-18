@@ -4,8 +4,19 @@ import wordmark from "@/assets/yumbox-wordmark-dark.webp";
 export function PizzaLoader() {
   return (
     <div className="yumbox-loader__inner">
-      <img src={wordmark} alt="YUMBOX" className="yumbox-loader__wordmark" width={774} height={137} />
-      <svg className="yumbox-loader__pizza" viewBox="0 0 200 215" aria-hidden="true" focusable="false">
+      <img
+        src={wordmark}
+        alt="YUMBOX"
+        className="yumbox-loader__wordmark"
+        width={774}
+        height={137}
+      />
+      <svg
+        className="yumbox-loader__pizza"
+        viewBox="0 0 200 215"
+        aria-hidden="true"
+        focusable="false"
+      >
         <defs>
           <clipPath id="yb-base-clip">
             <path d="M60 30.718 A80 80 0 1 0 140 30.718 L100 100 Z" />
@@ -50,7 +61,9 @@ export function PizzaLoader() {
           </g>
         </g>
       </svg>
-      <p className="yumbox-loader__tagline">Fresh <span>&amp; Hot</span></p>
+      <p className="yumbox-loader__tagline">
+        Fresh <span>&amp; Hot</span>
+      </p>
     </div>
   );
 }

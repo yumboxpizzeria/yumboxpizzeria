@@ -14,18 +14,24 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     await expect(itemCard).toBeVisible();
 
     // Click customize or add button
-    const actionBtn = itemCard.locator('button:has-text("Add"), button:has-text("Select"), button:has-text("Customize")').first();
+    const actionBtn = itemCard
+      .locator('button:has-text("Add"), button:has-text("Select"), button:has-text("Customize")')
+      .first();
     await actionBtn.click();
 
     // If options modal opened, choose variant and add
     const modal = guestPage.locator('[role="dialog"]');
     if (await modal.isVisible()) {
-      const confirmAdd = modal.locator('button:has-text("Add to order"), button:has-text("Add to Cart")').first();
+      const confirmAdd = modal
+        .locator('button:has-text("Add to order"), button:has-text("Add to Cart")')
+        .first();
       await confirmAdd.click();
     }
 
     // Verify cart badge or drawer shows count
-    const cartButton = guestPage.locator('button:has-text("Cart"), a:has-text("Cart"), [aria-label*="cart" i]').first();
+    const cartButton = guestPage
+      .locator('button:has-text("Cart"), a:has-text("Cart"), [aria-label*="cart" i]')
+      .first();
     await expect(cartButton).toBeVisible();
   });
 
@@ -71,7 +77,9 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     await expect(guestPage.getByText("Rs. 2,100").first()).toBeVisible();
 
     // Decrease quantity back to 1
-    const minusBtn = guestPage.locator('button:has(svg.lucide-minus), button:has-text("-")').first();
+    const minusBtn = guestPage
+      .locator('button:has(svg.lucide-minus), button:has-text("-")')
+      .first();
     await minusBtn.click();
     await expect(guestPage.getByText("Rs. 1,050").first()).toBeVisible();
   });
@@ -134,7 +142,7 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     if (await addressInput.isVisible()) await addressInput.fill("House 12, Street 4, Test Town");
 
     // Click confirm order
-    if (await submitBtn.isVisible() && (await submitBtn.isEnabled())) {
+    if ((await submitBtn.isVisible()) && (await submitBtn.isEnabled())) {
       await submitBtn.click();
       // Should redirect to order confirmation with tracking token
       await expect(guestPage).toHaveURL(/order-confirmation/, { timeout: 8000 });

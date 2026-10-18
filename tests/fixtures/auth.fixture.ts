@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/rules-of-hooks */
 import { test as base, type Page } from "@playwright/test";
 
 export interface MockUserSession {
@@ -23,7 +24,7 @@ export async function setupMockStaffSession(page: Page, sessionConfig: MockUserS
       role: "authenticated",
       aud: "authenticated",
       exp: Math.floor(Date.now() / 1000) + 3600,
-    })
+    }),
   ).toString("base64url");
   const fakeJwt = `${jwtHeader}.${jwtPayload}.fakeSignatureBase64Url`;
 
@@ -52,7 +53,7 @@ export async function setupMockStaffSession(page: Page, sessionConfig: MockUserS
     ({ key, value }) => {
       window.localStorage.setItem(key, JSON.stringify(value));
     },
-    { key: storageKey, value: fakeSessionData }
+    { key: storageKey, value: fakeSessionData },
   );
 
   let sessionActive = true;

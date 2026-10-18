@@ -51,6 +51,7 @@ const addDays = (d: Date, n: number) => {
 export function reportQuery(from: Date, to: Date) {
   return {
     queryKey: ["report", from.toISOString(), to.toISOString()],
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("sales_report", {
         _from: from.toISOString(),

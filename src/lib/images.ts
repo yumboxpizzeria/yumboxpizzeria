@@ -37,14 +37,40 @@ export function categoryFoodImage(slug?: string, name?: string): string {
 
   if (s === "burgers" || n.includes("burger")) return burgers;
   if (s === "wraps" || n.includes("wrap") || n.includes("shawarma")) return wraps;
-  if (s === "chicken" || n.includes("chicken") || n.includes("wing") || n.includes("strip")) return chicken;
+  if (s === "chicken" || n.includes("chicken") || n.includes("wing") || n.includes("strip"))
+    return chicken;
   if (s === "fries" || n.includes("fries")) return fries;
   if (s === "pasta" || n.includes("pasta")) return pasta;
   if (s === "sandwich" || n.includes("sandwich")) return sandwich;
-  if (s === "sides" || n.includes("side") || n.includes("snack") || n.includes("appetizer")) return sides;
-  if (s === "drinks" || s === "beverages" || n.includes("drink") || n.includes("beverage") || n.includes("can") || n.includes("bottle")) return drinks;
-  if (s === "combos" || s === "deals" || n.includes("combo") || n.includes("deal") || n.includes("feast")) return combos;
-  if (s === "pizzas" || n.includes("pizza") || n.includes("crust") || n.includes("pan") || n.includes("crown") || n.includes("edge") || n.includes("decker")) return pizzas;
+  if (s === "sides" || n.includes("side") || n.includes("snack") || n.includes("appetizer"))
+    return sides;
+  if (
+    s === "drinks" ||
+    s === "beverages" ||
+    n.includes("drink") ||
+    n.includes("beverage") ||
+    n.includes("can") ||
+    n.includes("bottle")
+  )
+    return drinks;
+  if (
+    s === "combos" ||
+    s === "deals" ||
+    n.includes("combo") ||
+    n.includes("deal") ||
+    n.includes("feast")
+  )
+    return combos;
+  if (
+    s === "pizzas" ||
+    n.includes("pizza") ||
+    n.includes("crust") ||
+    n.includes("pan") ||
+    n.includes("crown") ||
+    n.includes("edge") ||
+    n.includes("decker")
+  )
+    return pizzas;
 
   return byCategory[s] || pizzas;
 }

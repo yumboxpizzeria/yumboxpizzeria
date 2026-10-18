@@ -30,17 +30,28 @@ export type QueueOrder = {
   delivery_fee_confirmed?: boolean;
   total: number;
   created_at: string;
-  order_items: { item_name: string; variant_name: string | null; quantity: number; line_total: number; order_item_modifiers: { name: string }[] }[];
+  order_items: {
+    item_name: string;
+    variant_name: string | null;
+    quantity: number;
+    line_total: number;
+    order_item_modifiers: { name: string }[];
+  }[];
   payments: { method: string; status: string; amount: number; amount_tendered: number | null }[];
 };
 
 export const queueQuery = queryOptions({
   queryKey: ["pos-queue"],
+  refetchOnWindowFocus: true, // Always refresh orders when staff returns to browser tab
+  refetchInterval: 20_000, // Safety background poll if WebSocket drops or device wakes from sleep
+  staleTime: 5_000,
   queryFn: async () => {
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
     const { data, error } = await supabase
       .from("orders")
-      .select("id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,subtotal,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)")
+      .select(
+        "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,subtotal,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)",
+      )
       .or(`status.not.in.(completed,cancelled),created_at.gte.${since}`)
       .order("created_at", { ascending: false })
       .limit(200);
@@ -52,15 +63,39 @@ export const queueQuery = queryOptions({
 /** Kitchen-only queue: no customer contact or payment data (enforced in the database). */
 export const kitchenQueueQuery = queryOptions({
   queryKey: ["pos-queue", "kitchen"],
-  refetchInterval: 15_000,
+  refetchOnWindowFocus: true, // Always refresh kitchen queue on tab focus
+  refetchInterval: 15_000, // Regular polling for kitchen stations
+  staleTime: 5_000,
   queryFn: async () => {
     const { data, error } = await supabase.rpc("kitchen_queue");
     if (error) throw error;
-    type Row = Pick<QueueOrder, "id" | "order_number" | "source" | "order_type" | "status" | "area_name" | "instructions" | "created_at"> & {
-      order_items: { item_name: string; variant_name: string | null; quantity: number; order_item_modifiers: { name: string }[] }[];
+    type Row = Pick<
+      QueueOrder,
+      | "id"
+      | "order_number"
+      | "source"
+      | "order_type"
+      | "status"
+      | "area_name"
+      | "instructions"
+      | "created_at"
+    > & {
+      order_items: {
+        item_name: string;
+        variant_name: string | null;
+        quantity: number;
+        order_item_modifiers: { name: string }[];
+      }[];
     };
     return ((data ?? []) as unknown as Row[]).map((o): QueueOrder => ({
-      ...o, customer_name: "", customer_phone: "", address: null, subtotal: 0, delivery_fee: 0, total: 0, payments: [],
+      ...o,
+      customer_name: "",
+      customer_phone: "",
+      address: null,
+      subtotal: 0,
+      delivery_fee: 0,
+      total: 0,
+      payments: [],
       order_items: o.order_items.map((i) => ({ ...i, line_total: 0 })),
     }));
   },
@@ -75,8 +110,19 @@ export function nextStatus(o: Pick<QueueOrder, "status" | "order_type">): OrderS
 }
 
 export const nextLabel: Partial<Record<OrderStatus, string>> = {
-  accepted: "Confirm Order", completed: "Complete Order",
+  accepted: "Confirm Order",
+  completed: "Complete Order",
 };
 
-export const sourceLabel: Record<string, string> = { walk_in: "Walk-in", phone: "Phone", website: "Website", online: "Website", pos: "Walk-in" };
-export const typeLabel: Record<string, string> = { walk_in: "Walk-in", collection: "Collection", delivery: "Delivery" };
+export const sourceLabel: Record<string, string> = {
+  walk_in: "Walk-in",
+  phone: "Phone",
+  website: "Website",
+  online: "Website",
+  pos: "Walk-in",
+};
+export const typeLabel: Record<string, string> = {
+  walk_in: "Walk-in",
+  collection: "Collection",
+  delivery: "Delivery",
+};

@@ -44,40 +44,61 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (raw) setLines(JSON.parse(raw));
       const savedType = localStorage.getItem(TYPE_STORAGE);
       if (savedType === "delivery" || savedType === "collection") setOrderTypeState(savedType);
-    } catch { /* ignore corrupt storage */ }
+    } catch {
+      /* ignore corrupt storage */
+    }
     setLoaded(true);
   }, []);
 
   const setOrderType = (t: "delivery" | "collection") => {
     setOrderTypeState(t);
-    try { localStorage.setItem(TYPE_STORAGE, t); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(TYPE_STORAGE, t);
+    } catch {
+      /* ignore */
+    }
   };
 
   useEffect(() => {
     if (loaded) localStorage.setItem(STORAGE, JSON.stringify(lines));
   }, [lines, loaded]);
 
-  const value = useMemo<CartCtx>(() => ({
-    lines,
-    count: lines.reduce((s, l) => s + l.quantity, 0),
-    subtotal: lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0),
-    open,
-    orderType,
-    setOrderType,
-    setOpen,
-    add: (line, qty = 1) => {
-      const key = [line.kind, line.id, line.variantId ?? "", [...line.optionIds].sort().join(",")].join("|");
-      setLines((prev) => {
-        const ex = prev.find((l) => l.key === key);
-        if (ex) return prev.map((l) => (l.key === key ? { ...l, quantity: Math.min(50, l.quantity + qty) } : l));
-        return [...prev, { ...line, key, quantity: qty }];
-      });
-    },
-    setQty: (key, qty) =>
-      setLines((prev) => (qty <= 0 ? prev.filter((l) => l.key !== key) : prev.map((l) => (l.key === key ? { ...l, quantity: Math.min(50, qty) } : l)))),
-    remove: (key) => setLines((prev) => prev.filter((l) => l.key !== key)),
-    clear: () => setLines([]),
-  }), [lines, open, orderType]);
+  const value = useMemo<CartCtx>(
+    () => ({
+      lines,
+      count: lines.reduce((s, l) => s + l.quantity, 0),
+      subtotal: lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0),
+      open,
+      orderType,
+      setOrderType,
+      setOpen,
+      add: (line, qty = 1) => {
+        const key = [
+          line.kind,
+          line.id,
+          line.variantId ?? "",
+          [...line.optionIds].sort().join(","),
+        ].join("|");
+        setLines((prev) => {
+          const ex = prev.find((l) => l.key === key);
+          if (ex)
+            return prev.map((l) =>
+              l.key === key ? { ...l, quantity: Math.min(50, l.quantity + qty) } : l,
+            );
+          return [...prev, { ...line, key, quantity: qty }];
+        });
+      },
+      setQty: (key, qty) =>
+        setLines((prev) =>
+          qty <= 0
+            ? prev.filter((l) => l.key !== key)
+            : prev.map((l) => (l.key === key ? { ...l, quantity: Math.min(50, qty) } : l)),
+        ),
+      remove: (key) => setLines((prev) => prev.filter((l) => l.key !== key)),
+      clear: () => setLines([]),
+    }),
+    [lines, open, orderType],
+  );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

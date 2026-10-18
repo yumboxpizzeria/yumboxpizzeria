@@ -45,6 +45,7 @@ export function Staff({ myId }: { myId: string }) {
       grant ? `${roleLabel[role]} permission granted.` : `${roleLabel[role]} permission removed.`,
     );
     qc.invalidateQueries({ queryKey: ["admin-staff"] });
+    qc.invalidateQueries({ queryKey: ["user_roles"] });
   };
 
   const users = q.data ?? [];

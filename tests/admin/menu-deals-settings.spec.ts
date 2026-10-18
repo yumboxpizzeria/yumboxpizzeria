@@ -10,9 +10,7 @@ test.describe("Admin Menu, Deals, Delivery Areas & Shop Settings", () => {
     await expect(managerPage.getByRole("button", { name: /add item/i })).toBeVisible();
   });
 
-  test("Deals management renders active deals with prices and toggles", async ({
-    managerPage,
-  }) => {
+  test("Deals management renders active deals with prices and toggles", async ({ managerPage }) => {
     await managerPage.goto("/admin?tab=deals");
 
     // Verify Deals heading & Add Deal button
@@ -21,7 +19,7 @@ test.describe("Admin Menu, Deals, Delivery Areas & Shop Settings", () => {
 
     // Verify presence of deal card
     await expect(managerPage.getByRole("heading", { name: /wow deal 1/i })).toBeVisible();
-    await expect(managerPage.locator('text=/Rs\\.\\s*\\d+/').first()).toBeVisible();
+    await expect(managerPage.locator("text=/Rs\\.\\s*\\d+/").first()).toBeVisible();
   });
 
   test("Delivery areas module loads and displays fee configuration", async ({ managerPage }) => {

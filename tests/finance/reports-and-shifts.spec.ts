@@ -90,18 +90,24 @@ test.describe("Financial Safety, Reports & Shift Reconciliation", () => {
     await expect(managerPage.getByText(/expenses/i).first()).toBeVisible();
 
     // Look for amount input
-    const amountInput = managerPage.locator('input[type="number"], input[placeholder*="amount" i]').first();
+    const amountInput = managerPage
+      .locator('input[type="number"], input[placeholder*="amount" i]')
+      .first();
     if (await amountInput.isVisible()) {
       await amountInput.fill("-500");
       // Find submit/add button
-      const addBtn = managerPage.locator('button:has-text("Add Expense"), button:has-text("Save")').first();
+      const addBtn = managerPage
+        .locator('button:has-text("Add Expense"), button:has-text("Save")')
+        .first();
       await addBtn.click();
       // Should not submit negative expense
-      await expect(managerPage.getByText(/greater than 0|invalid|required/i).first()).toBeVisible({
-        timeout: 3000,
-      }).catch(() => {
-        // If HTML5 input validation prevents submission, this is also valid
-      });
+      await expect(managerPage.getByText(/greater than 0|invalid|required/i).first())
+        .toBeVisible({
+          timeout: 3000,
+        })
+        .catch(() => {
+          // If HTML5 input validation prevents submission, this is also valid
+        });
     }
   });
 });

@@ -1,7 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Category = { id: string; name: string; slug: string; icon: string | null; sort_order: number };
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  sort_order: number;
+};
 export type Variant = { id: string; name: string; price: number; sort_order: number };
 export type ModOption = { id: string; name: string; price: number; sort_order: number };
 export type Modifier = { id: string; name: string; max_select: number; options: ModOption[] };
@@ -17,11 +23,24 @@ export type Product = {
   variants: Variant[];
   modifiers: Modifier[];
 };
-export type Deal = { id: string; name: string; slug: string; description: string; price: number; image_url: string | null };
+export type Deal = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  price: number;
+  image_url: string | null;
+};
 export type Area = { id: string; name: string; fee: number };
 export type Announcement = { enabled: boolean; text: string; subtext?: string };
 export type ShopInfo = {
-  name: string; address: string; phones: string[]; email: string; hours: string; whatsapp: string; accepting_orders: boolean;
+  name: string;
+  address: string;
+  phones: string[];
+  email: string;
+  hours: string;
+  whatsapp: string;
+  accepting_orders: boolean;
 };
 
 const PUBLIC_STALE_TIME = 5 * 60_000;
@@ -33,13 +52,22 @@ export const menuQuery = queryOptions({
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
     const [cats, prods, mods] = await Promise.all([
-      supabase.from("categories").select("id,name,slug,icon,sort_order").eq("is_active", true).order("sort_order"),
       supabase
-        .from("products")
-        .select("id,category_id,name,slug,description,image_url,base_price,sort_order,product_variants(id,name,price,sort_order),product_modifiers(modifier_id)")
+        .from("categories")
+        .select("id,name,slug,icon,sort_order")
         .eq("is_active", true)
         .order("sort_order"),
-      supabase.from("modifiers").select("id,name,max_select,modifier_options(id,name,price,sort_order)").eq("is_active", true),
+      supabase
+        .from("products")
+        .select(
+          "id,category_id,name,slug,description,image_url,base_price,sort_order,product_variants(id,name,price,sort_order),product_modifiers(modifier_id)",
+        )
+        .eq("is_active", true)
+        .order("sort_order"),
+      supabase
+        .from("modifiers")
+        .select("id,name,max_select,modifier_options(id,name,price,sort_order)")
+        .eq("is_active", true),
     ]);
     if (cats.error) throw cats.error;
     if (prods.error) throw prods.error;
@@ -48,16 +76,26 @@ export const menuQuery = queryOptions({
       mods.data.map((m) => [
         m.id,
         {
-          id: m.id, name: m.name, max_select: m.max_select,
+          id: m.id,
+          name: m.name,
+          max_select: m.max_select,
           options: [...m.modifier_options].sort((a, b) => a.sort_order - b.sort_order),
         },
       ]),
     );
     const products: Product[] = prods.data.map((p) => ({
-      id: p.id, category_id: p.category_id, name: p.name, slug: p.slug, description: p.description,
-      image_url: p.image_url, base_price: p.base_price, sort_order: p.sort_order,
+      id: p.id,
+      category_id: p.category_id,
+      name: p.name,
+      slug: p.slug,
+      description: p.description,
+      image_url: p.image_url,
+      base_price: p.base_price,
+      sort_order: p.sort_order,
       variants: [...p.product_variants].sort((a, b) => a.sort_order - b.sort_order),
-      modifiers: p.product_modifiers.map((pm) => modMap.get(pm.modifier_id)).filter((m): m is Modifier => !!m),
+      modifiers: p.product_modifiers
+        .map((pm) => modMap.get(pm.modifier_id))
+        .filter((m): m is Modifier => !!m),
     }));
     return { categories: cats.data as Category[], products };
   },
@@ -68,7 +106,11 @@ export const dealsQuery = queryOptions({
   staleTime: PUBLIC_STALE_TIME,
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
-    const { data, error } = await supabase.from("deals").select("id,name,slug,description,price,image_url").eq("is_active", true).order("sort_order");
+    const { data, error } = await supabase
+      .from("deals")
+      .select("id,name,slug,description,price,image_url")
+      .eq("is_active", true)
+      .order("sort_order");
     if (error) throw error;
     return data as Deal[];
   },
@@ -79,7 +121,12 @@ export const areasQuery = queryOptions({
   staleTime: PUBLIC_STALE_TIME,
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
-    const { data, error } = await supabase.from("delivery_areas").select("id,name,fee").eq("is_active", true).order("sort_order").order("name");
+    const { data, error } = await supabase
+      .from("delivery_areas")
+      .select("id,name,fee")
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("name");
     if (error) throw error;
     return data as Area[];
   },
@@ -90,7 +137,10 @@ export const settingsQuery = queryOptions({
   staleTime: PUBLIC_STALE_TIME,
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
-    const { data, error } = await supabase.from("settings").select("key,value").in("key", ["announcement", "shop"]);
+    const { data, error } = await supabase
+      .from("settings")
+      .select("key,value")
+      .in("key", ["announcement", "shop"]);
     if (error) throw error;
     const get = (k: string) => data.find((r) => r.key === k)?.value;
     return {

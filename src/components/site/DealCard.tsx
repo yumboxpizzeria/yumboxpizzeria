@@ -54,6 +54,12 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
             decoding="async"
             width={640}
             height={477}
+            onError={(e) => {
+              const fallback = dealImage(null);
+              if (e.currentTarget.src !== fallback) {
+                e.currentTarget.src = fallback;
+              }
+            }}
             className="relative z-10 h-full w-full object-contain p-2.5 transition-transform duration-300 ease-out group-hover:scale-[1.08] drop-shadow-sm"
           />
         </div>

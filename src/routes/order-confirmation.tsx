@@ -34,12 +34,18 @@ function Confirmation() {
     <SiteLayout>
       <div className="mx-auto max-w-2xl px-4 sm:px-6 py-14">
         {isLoading ? (
-          <div className="flex justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+          <div className="flex justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
         ) : !data || isError ? (
           <div className="text-center">
             <h1 className="text-3xl font-bold">Order not found</h1>
-            <p className="mt-2 text-muted-foreground">Track your order with your order number and phone.</p>
-            <Button asChild className="mt-6"><Link to="/track-order">Track order</Link></Button>
+            <p className="mt-2 text-muted-foreground">
+              Track your order with your order number and phone.
+            </p>
+            <Button asChild className="mt-6">
+              <Link to="/track-order">Track order</Link>
+            </Button>
           </div>
         ) : (
           <div className="space-y-8">
@@ -49,7 +55,9 @@ function Confirmation() {
                 Thank you, {data.customer_name.split(" ")[0]}!
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">Your order number is</p>
-              <p className="font-price mt-1 text-4xl font-extrabold text-primary-text">{data.order_number}</p>
+              <p className="font-price mt-1 text-4xl font-extrabold text-primary-text">
+                {data.order_number}
+              </p>
               <p className="mt-3 text-sm text-muted-foreground">
                 Save this number with your phone to track your order. We may call you to confirm.
               </p>

@@ -21,7 +21,9 @@ test.describe("Admin Navigation & Tab State Management", () => {
 
     for (const tab of tabs) {
       // Find tab button in top navigation bar
-      const tabButton = managerPage.locator("nav").getByRole("button", { name: tab.label, exact: true });
+      const tabButton = managerPage
+        .locator("nav")
+        .getByRole("button", { name: tab.label, exact: true });
       await expect(tabButton).toBeVisible();
 
       // Click tab

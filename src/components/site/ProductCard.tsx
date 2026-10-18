@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCart } from "@/lib/cart";
 import { formatRs, productFromPrice, type Product, type Variant } from "@/lib/menu";
-import { imageFor } from "@/lib/images";
+import { imageFor, categoryFoodImage } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
 const foodIngredients: Record<string, string> = {
@@ -241,6 +241,12 @@ export function ProductCard({
             decoding="async"
             width={640}
             height={477}
+            onError={(e) => {
+              const fallback = categoryFoodImage(categorySlug, product.name);
+              if (e.currentTarget.src !== fallback) {
+                e.currentTarget.src = fallback;
+              }
+            }}
             className="relative z-10 h-full w-full object-contain p-2.5 transition-transform duration-300 ease-out group-hover:scale-[1.08] drop-shadow-sm"
           />
 

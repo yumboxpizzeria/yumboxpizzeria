@@ -16,17 +16,25 @@ export function CartSheet() {
         </SheetHeader>
         {cart.lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-surface"><ShoppingBag className="h-12 w-12 text-border" strokeWidth={1.5} /></span>
+            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-surface">
+              <ShoppingBag className="h-12 w-12 text-border" strokeWidth={1.5} />
+            </span>
             <div>
               <p className="text-lg font-semibold">Your cart is empty</p>
-              <p className="mt-1 text-sm text-muted-foreground">Looks like you haven't added any delicious food yet.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Looks like you haven't added any delicious food yet.
+              </p>
             </div>
-            <Button asChild size="lg" className="min-h-11" onClick={() => cart.setOpen(false)}><Link to="/menu">Explore Menu</Link></Button>
+            <Button asChild size="lg" className="min-h-11" onClick={() => cart.setOpen(false)}>
+              <Link to="/menu">Explore Menu</Link>
+            </Button>
           </div>
         ) : (
           <>
             <ul className="flex-1 divide-y divide-border overflow-y-auto px-5">
-              {cart.lines.map((l) => <CartItem key={l.key} line={l} />)}
+              {cart.lines.map((l) => (
+                <CartItem key={l.key} line={l} />
+              ))}
             </ul>
             <div className="space-y-3 border-t border-border p-5">
               <div className="flex justify-between text-sm font-medium text-foreground">
@@ -43,9 +51,7 @@ export function CartSheet() {
                 className="w-full font-bold min-h-12 text-base"
                 onClick={() => cart.setOpen(false)}
               >
-                <Link to="/checkout">
-                  Checkout · {formatRs(cart.subtotal)}
-                </Link>
+                <Link to="/checkout">Checkout · {formatRs(cart.subtotal)}</Link>
               </Button>
             </div>
           </>

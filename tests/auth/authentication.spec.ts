@@ -19,7 +19,9 @@ test.describe("Authentication and Role-Based Authorization", () => {
     const forgotBtn = guestPage.getByRole("button", { name: /forgot password/i });
     if (await forgotBtn.isVisible()) {
       await forgotBtn.click();
-      await expect(guestPage.getByRole("button", { name: /send reset instructions/i })).toBeVisible();
+      await expect(
+        guestPage.getByRole("button", { name: /send reset instructions/i }),
+      ).toBeVisible();
     }
   });
 
@@ -43,11 +45,15 @@ test.describe("Authentication and Role-Based Authorization", () => {
     await guestPage.getByRole("button", { name: /sign in/i }).click();
 
     // Verify user-facing error message translated by formatAuthError
-    const errorBox = guestPage.getByRole("alert").or(guestPage.getByText(/incorrect email or password/i));
+    const errorBox = guestPage
+      .getByRole("alert")
+      .or(guestPage.getByText(/incorrect email or password/i));
     await expect(errorBox.first()).toBeVisible({ timeout: 7000 });
   });
 
-  test("Unauthenticated user cannot access protected /admin route directly", async ({ guestPage }) => {
+  test("Unauthenticated user cannot access protected /admin route directly", async ({
+    guestPage,
+  }) => {
     // Clear any local storage
     await guestPage.addInitScript(() => window.localStorage.clear());
     await guestPage.goto("/admin");
@@ -60,7 +66,9 @@ test.describe("Authentication and Role-Based Authorization", () => {
     await expect(guestPage).toHaveURL(/\/staff/);
   });
 
-  test("Unauthenticated user cannot access protected /pos route directly", async ({ guestPage }) => {
+  test("Unauthenticated user cannot access protected /pos route directly", async ({
+    guestPage,
+  }) => {
     await guestPage.addInitScript(() => window.localStorage.clear());
     await guestPage.goto("/pos");
 
@@ -79,11 +87,13 @@ test.describe("Authentication and Role-Based Authorization", () => {
     await page.goto("/admin");
     await expect(page.getByText("Restricted Access")).toBeVisible();
     await expect(
-      page.getByText("The admin panel is reserved for store owners and managers.")
+      page.getByText("The admin panel is reserved for store owners and managers."),
     ).toBeVisible();
   });
 
-  test("Authorized manager successfully accesses /admin and can view dashboard", async ({ managerPage }) => {
+  test("Authorized manager successfully accesses /admin and can view dashboard", async ({
+    managerPage,
+  }) => {
     await managerPage.goto("/admin");
     // Verify that the restricted notice does NOT show
     await expect(managerPage.getByText("Restricted Access")).not.toBeVisible();

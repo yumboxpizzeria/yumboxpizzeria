@@ -17,6 +17,7 @@ import {
   X,
   Filter,
   Save,
+  Trash2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatRs } from "@/lib/menu";
@@ -902,6 +903,7 @@ function ProductDialog({
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((v) => ({ ...v, priceS: String(v.price) })),
   );
+  const [deletedVariantIds, setDeletedVariantIds] = useState<string[]>([]);
 
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -915,6 +917,10 @@ function ProductDialog({
     }
     if (!variants.length && f.base_price === "") {
       toast.error("Please enter a base price.");
+      return;
+    }
+    if (variants.some((v) => !v.name.trim())) {
+      toast.error("Every size must have a name.");
       return;
     }
     if (variants.some((v) => v.priceS === "")) {
@@ -958,11 +964,25 @@ function ProductDialog({
       id = data.id;
     }
 
+    if (deletedVariantIds.length) {
+      const { error: delError } = await supabase
+        .from("product_variants")
+        .delete()
+        .in("id", deletedVariantIds);
+      if (delError) {
+        // Fallback for variants referenced by previous orders
+        await supabase
+          .from("product_variants")
+          .update({ is_available: false })
+          .in("id", deletedVariantIds);
+      }
+    }
+
     for (const v of variants) {
       if ((v as { isNew?: boolean }).isNew) {
         const { error } = await supabase.from("product_variants").insert({
           product_id: id,
-          name: v.name,
+          name: v.name.trim() || "Regular",
           price: Number(v.priceS),
           sort_order: v.sort_order,
         });
@@ -971,10 +991,14 @@ function ProductDialog({
           toast.error(`Unable to add ${v.name} size.`);
           return;
         }
-      } else if (v.price !== Number(v.priceS) || !product) {
+      } else if (
+        v.price !== Number(v.priceS) ||
+        v.name !== product?.product_variants?.find((pv) => pv.id === v.id)?.name ||
+        !product
+      ) {
         const { error } = await supabase
           .from("product_variants")
-          .update({ price: Number(v.priceS) })
+          .update({ price: Number(v.priceS), name: v.name.trim() })
           .eq("id", v.id);
         if (error) {
           setBusy(false);
@@ -1079,9 +1103,20 @@ function ProductDialog({
                 {variants.map((v) => (
                   <div
                     key={v.id}
-                    className="flex items-center justify-between gap-3 p-2 rounded-lg bg-card border border-border/80"
+                    className="flex items-center justify-between gap-2.5 p-2 rounded-lg bg-card border border-border/80"
                   >
-                    <span className="text-sm font-semibold text-foreground min-w-28">{v.name}</span>
+                    <div className="flex-1">
+                      <Input
+                        value={v.name}
+                        onChange={(e) =>
+                          setVariants((vs) =>
+                            vs.map((x) => (x.id === v.id ? { ...x, name: e.target.value } : x)),
+                          )
+                        }
+                        placeholder="Size name (e.g. Small, Medium, Large, Extra Large)"
+                        className="text-xs font-semibold h-9"
+                      />
+                    </div>
                     <div className="relative">
                       <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
                         Rs.
@@ -1095,19 +1130,37 @@ function ProductDialog({
                             ),
                           )
                         }
+                        placeholder="Price"
                         inputMode="numeric"
-                        className="w-32 pl-8 text-xs font-price font-bold h-9"
+                        className="w-28 sm:w-32 pl-8 text-xs font-price font-bold h-9"
                       />
                     </div>
+                    {(v.isNew || variants.length > 1) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+                        onClick={() => {
+                          if (!v.isNew) {
+                            setDeletedVariantIds((ids) => [...ids, v.id]);
+                          }
+                          setVariants((vs) => vs.filter((x) => x.id !== v.id));
+                        }}
+                        title="Remove size"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
 
-              {/* Extra Large Variant adder */}
-              {!variants.some(
-                (v) => v.name.toLowerCase().includes("extra") || v.name.toLowerCase() === "xl",
-              ) && (
-                <div className="pt-1">
+              {/* Variant Adder Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                {!variants.some(
+                  (v) => v.name.toLowerCase().includes("extra") || v.name.toLowerCase() === "xl",
+                ) && (
                   <Button
                     type="button"
                     variant="outline"
@@ -1129,12 +1182,72 @@ function ProductDialog({
                   >
                     <Plus className="mr-1 h-3.5 w-3.5" /> Add Extra Large (XL)
                   </Button>
-                </div>
-              )}
+                )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-8.5 font-semibold hover:bg-surface border-border"
+                  onClick={() =>
+                    setVariants((vs) => [
+                      ...vs,
+                      {
+                        id: crypto.randomUUID(),
+                        name: "",
+                        price: 0,
+                        priceS: "",
+                        sort_order: vs.length + 1,
+                        isNew: true,
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" /> Add Custom Size
+                </Button>
+              </div>
             </div>
           ) : (
-            <div className="space-y-1.5 rounded-xl border border-border p-3.5 bg-surface/30">
-              <Label className="text-xs font-semibold">Standard Item Price (Rs.)</Label>
+            <div className="space-y-2 rounded-xl border border-border p-3.5 bg-surface/30">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs font-semibold">Standard Item Price (Rs.)</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs h-7 font-semibold text-primary hover:bg-primary/10"
+                  onClick={() =>
+                    setVariants([
+                      {
+                        id: crypto.randomUUID(),
+                        name: "Small",
+                        price: Number(f.base_price) || 550,
+                        priceS: f.base_price || "550",
+                        sort_order: 1,
+                        isNew: true,
+                      },
+                      {
+                        id: crypto.randomUUID(),
+                        name: "Medium",
+                        price: 1050,
+                        priceS: "1050",
+                        sort_order: 2,
+                        isNew: true,
+                      },
+                      {
+                        id: crypto.randomUUID(),
+                        name: "Large",
+                        price: 1550,
+                        priceS: "1550",
+                        sort_order: 3,
+                        isNew: true,
+                      },
+                    ])
+                  }
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" /> Convert to Multi-Size
+                </Button>
+              </div>
               <div className="relative max-w-xs">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
                   Rs.

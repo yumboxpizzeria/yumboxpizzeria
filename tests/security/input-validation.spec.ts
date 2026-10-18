@@ -9,10 +9,14 @@ test.describe("Security, Edge Cases & Robust Input Validation", () => {
     if (await phoneBtn.isVisible()) {
       await phoneBtn.click();
 
-      const phoneInput = cashierPage.locator('input[placeholder*="03" i], input[placeholder*="phone" i]').first();
+      const phoneInput = cashierPage
+        .locator('input[placeholder*="03" i], input[placeholder*="phone" i]')
+        .first();
       await phoneInput.fill("12345"); // Invalid phone number
 
-      const findBtn = cashierPage.locator('button:has-text("Find"), button:has-text("Lookup")').first();
+      const findBtn = cashierPage
+        .locator('button:has-text("Find"), button:has-text("Lookup")')
+        .first();
       if (await findBtn.isVisible()) {
         await findBtn.click();
         await expect(cashierPage.getByText(/valid 11-digit mobile number/i)).toBeVisible();
@@ -31,20 +35,27 @@ test.describe("Security, Edge Cases & Robust Input Validation", () => {
     await cashierPage.goto("/pos");
 
     // Add item to cart
-    const itemCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
     // Submit order
-    const submitBtn = cashierPage.locator('button:has-text("Save & Print"), button:has-text("Place Order")').first();
+    const submitBtn = cashierPage
+      .locator('button:has-text("Save & Print"), button:has-text("Place Order")')
+      .first();
     await submitBtn.click();
 
     // Verify error toast or feedback
-    const toast = cashierPage.locator('[data-sonner-toast]').or(cashierPage.getByRole("status")).or(cashierPage.getByText(/failed|error/i));
+    const toast = cashierPage
+      .locator("[data-sonner-toast]")
+      .or(cashierPage.getByRole("status"))
+      .or(cashierPage.getByText(/failed|error/i));
     await expect(toast.first()).toBeVisible({ timeout: 7000 });
 
     // Verify item remains in cart so cashier does not lose data
-    await expect(cashierPage.locator('span.w-6.text-center, span:has-text("1")').first()).toBeVisible();
+    await expect(
+      cashierPage.locator('span.w-6.text-center, span:has-text("1")').first(),
+    ).toBeVisible();
   });
 
   test("Missing product images gracefully fall back without broken image icons", async ({

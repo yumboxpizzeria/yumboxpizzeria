@@ -17,6 +17,7 @@ import {
   LogOut,
   User,
 } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -24,14 +25,29 @@ import { Logo } from "@/components/site/SiteLayout";
 import { useStaffSession } from "@/lib/staff";
 import { useQueueRealtime } from "@/components/pos/OrderQueue";
 import { Dashboard } from "@/components/admin/Dashboard";
-import { Orders, Customers } from "@/components/admin/Orders";
-import { Menu } from "@/components/admin/Menu";
-import { Deals } from "@/components/admin/Deals";
-import { Areas, ShopSettings } from "@/components/admin/Settings";
-import { Staff, Shifts, Audit } from "@/components/admin/Staff";
-import { Reports } from "@/components/admin/Reports";
-import { Expenses } from "@/components/admin/Expenses";
+import { Loading } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
+
+// Lazy-load secondary admin tabs on demand to drastically reduce initial bundle size
+const Orders = lazy(() => import("@/components/admin/Orders").then((m) => ({ default: m.Orders })));
+const Customers = lazy(() =>
+  import("@/components/admin/Orders").then((m) => ({ default: m.Customers })),
+);
+const Menu = lazy(() => import("@/components/admin/Menu").then((m) => ({ default: m.Menu })));
+const Deals = lazy(() => import("@/components/admin/Deals").then((m) => ({ default: m.Deals })));
+const Areas = lazy(() => import("@/components/admin/Settings").then((m) => ({ default: m.Areas })));
+const ShopSettings = lazy(() =>
+  import("@/components/admin/Settings").then((m) => ({ default: m.ShopSettings })),
+);
+const Reports = lazy(() =>
+  import("@/components/admin/Reports").then((m) => ({ default: m.Reports })),
+);
+const Expenses = lazy(() =>
+  import("@/components/admin/Expenses").then((m) => ({ default: m.Expenses })),
+);
+const Shifts = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Shifts })));
+const Staff = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Staff })));
+const Audit = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Audit })));
 
 const TABS = [
   { k: "dashboard", l: "Dashboard", icon: LayoutDashboard },
@@ -203,18 +219,20 @@ function Shell({
 
       {/* Main Content Area */}
       <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-        {tab === "dashboard" && <Dashboard />}
-        {tab === "orders" && <Orders canCash={canCash} />}
-        {tab === "menu" && <Menu />}
-        {tab === "deals" && <Deals />}
-        {tab === "areas" && <Areas />}
-        {tab === "settings" && <ShopSettings />}
-        {tab === "reports" && <Reports />}
-        {tab === "expenses" && <Expenses />}
-        {tab === "shifts" && <Shifts />}
-        {tab === "customers" && <Customers />}
-        {tab === "staff" && isAdmin && <Staff myId={myId} />}
-        {tab === "audit" && <Audit />}
+        <Suspense fallback={<Loading text="Loading section..." />}>
+          {tab === "dashboard" && <Dashboard />}
+          {tab === "orders" && <Orders canCash={canCash} />}
+          {tab === "menu" && <Menu />}
+          {tab === "deals" && <Deals />}
+          {tab === "areas" && <Areas />}
+          {tab === "settings" && <ShopSettings />}
+          {tab === "reports" && <Reports />}
+          {tab === "expenses" && <Expenses />}
+          {tab === "shifts" && <Shifts />}
+          {tab === "customers" && <Customers />}
+          {tab === "staff" && isAdmin && <Staff myId={myId} />}
+          {tab === "audit" && <Audit />}
+        </Suspense>
       </main>
     </div>
   );

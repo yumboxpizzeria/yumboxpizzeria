@@ -38,9 +38,7 @@ const schema = z.object({
       if (digits.length === 10 && digits.startsWith("3")) return "0" + digits;
       return digits;
     })
-    .pipe(
-      z.string().regex(/^03\d{9}$/, "Enter a valid mobile number, e.g. 0321-2719719"),
-    ),
+    .pipe(z.string().regex(/^03\d{9}$/, "Enter a valid mobile number, e.g. 0321-2719719")),
   email: z.union([z.literal(""), z.string().trim().email("Enter a valid email").max(255)]),
   address: z.string().trim().max(300),
   area_id: z.string(),
@@ -87,7 +85,9 @@ function Checkout() {
       <SiteLayout>
         <div className="mx-auto max-w-md px-4 py-24 text-center">
           <h1 className="text-3xl font-bold">Your cart is empty.</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Add items from the menu before checking out.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Add items from the menu before checking out.
+          </p>
           <Button asChild size="lg" variant="pill" className="mt-6 min-h-12 font-bold px-7">
             <Link to="/menu">Browse Menu</Link>
           </Button>
@@ -156,19 +156,21 @@ function Checkout() {
 
   return (
     <SiteLayout>
-      <form onSubmit={submit} noValidate className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1fr_400px]">
+      <form
+        onSubmit={submit}
+        noValidate
+        className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1fr_400px]"
+      >
         <div className="space-y-6">
           <h1 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] text-foreground">
             Checkout
           </h1>
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="mb-3 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">Fulfillment Type</h2>
-            <div
-              role="radiogroup"
-              aria-label="Fulfillment Type"
-              className="grid grid-cols-2 gap-3"
-            >
+            <h2 className="mb-3 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">
+              Fulfillment Type
+            </h2>
+            <div role="radiogroup" aria-label="Fulfillment Type" className="grid grid-cols-2 gap-3">
               {(["delivery", "collection"] as const).map((t) => (
                 <button
                   type="button"
@@ -203,7 +205,9 @@ function Checkout() {
           </section>
 
           <section className="grid gap-4.5 sm:grid-cols-2 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground sm:col-span-2">Contact & Details</h2>
+            <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground sm:col-span-2">
+              Contact & Details
+            </h2>
 
             {type === "collection" && (
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm sm:col-span-2">
@@ -214,7 +218,9 @@ function Checkout() {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Near Dean's Complex, Afridi Market Tajabad, Peshawar
                     </p>
-                    <p className="text-xs text-primary font-semibold mt-1">Open 12:00 PM – 4:00 AM Daily</p>
+                    <p className="text-xs text-primary font-semibold mt-1">
+                      Open 12:00 PM – 4:00 AM Daily
+                    </p>
                   </div>
                 </div>
               </div>
@@ -245,7 +251,12 @@ function Checkout() {
               />
             </Field>
 
-            <Field id="field-email" label="Email Address (Optional)" error={errors["email"]} className="sm:col-span-2">
+            <Field
+              id="field-email"
+              label="Email Address (Optional)"
+              error={errors["email"]}
+              className="sm:col-span-2"
+            >
               <Input
                 id="field-email"
                 type="email"
@@ -259,7 +270,12 @@ function Checkout() {
             </Field>
 
             {type === "delivery" && (
-              <Field id="field-address" label="Delivery Address *" error={errors["address"]} className="sm:col-span-2">
+              <Field
+                id="field-address"
+                label="Delivery Address *"
+                error={errors["address"]}
+                className="sm:col-span-2"
+              >
                 <Input
                   id="field-address"
                   value={form.address}
@@ -272,7 +288,11 @@ function Checkout() {
               </Field>
             )}
 
-            <Field id="field-instructions" label="Order Instructions (Optional)" className="sm:col-span-2">
+            <Field
+              id="field-instructions"
+              label="Order Instructions (Optional)"
+              className="sm:col-span-2"
+            >
               <Textarea
                 id="field-instructions"
                 value={form.instructions}
@@ -285,7 +305,9 @@ function Checkout() {
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="mb-1 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">Payment Method</h2>
+            <h2 className="mb-1 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">
+              Payment Method
+            </h2>
             <p className="mb-3.5 text-xs text-muted-foreground">
               You pay when you receive your food. No online card details required now.
             </p>
@@ -311,7 +333,9 @@ function Checkout() {
         </div>
 
         <aside className="h-fit rounded-2xl border border-border bg-card p-5 shadow-card lg:sticky lg:top-24">
-          <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">Order Summary</h2>
+          <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">
+            Order Summary
+          </h2>
           <ul className="divide-y divide-border">
             {cart.lines.map((l) => (
               <CartItem key={l.key} line={l} />
@@ -335,11 +359,15 @@ function Checkout() {
           </dl>
           {type === "delivery" && (
             <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted-foreground">
-              Delivery charges (from Rs. 100) are confirmed by phone according to your exact location.
+              Delivery charges (from Rs. 100) are confirmed by phone according to your exact
+              location.
             </p>
           )}
           {serverError && (
-            <p role="alert" className="mt-4 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+            <p
+              role="alert"
+              className="mt-4 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+            >
               {serverError}
             </p>
           )}
@@ -387,7 +415,11 @@ function Field({
       </label>
       {children}
       {error && (
-        <p id={`err-${id.replace(/^field-/, "")}`} role="alert" className="text-xs font-semibold text-destructive">
+        <p
+          id={`err-${id.replace(/^field-/, "")}`}
+          role="alert"
+          className="text-xs font-semibold text-destructive"
+        >
           {error}
         </p>
       )}

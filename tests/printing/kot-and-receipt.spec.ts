@@ -123,20 +123,24 @@ test.describe("KOT and Customer Receipt Printing (Mocked Safety Suite)", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          ...mockOrder,
-          order_number: "YB-5502",
-        }),
+        body: JSON.stringify([
+          {
+            ...mockOrder,
+            order_number: "YB-5502",
+          },
+        ]),
       });
     });
 
     await cashierPage.goto("/pos");
     // Wait for catalog and click first food product/deal card
-    const itemCard = cashierPage.locator('button:has(p.font-heading)').first();
+    const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
-    const saveBtn = cashierPage.locator('button:has-text("Save & Print"), button:has-text("Place Order")').first();
+    const saveBtn = cashierPage
+      .locator('button:has-text("Save & Print"), button:has-text("Place Order")')
+      .first();
     await expect(saveBtn).toBeVisible();
     await saveBtn.click();
 

@@ -2,7 +2,19 @@ import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Menu as MenuIcon, Search, ShoppingBag, X, Phone, MapPin, Clock, Mail, Tag, Bike, Store } from "lucide-react";
+import {
+  Menu as MenuIcon,
+  Search,
+  ShoppingBag,
+  X,
+  Phone,
+  MapPin,
+  Clock,
+  Mail,
+  Tag,
+  Bike,
+  Store,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCart } from "@/lib/cart";
@@ -36,14 +48,23 @@ export function Logo({ size = "md" }: { size?: LogoSize }) {
   return (
     <span className={`inline-flex items-center ${s.gap}`}>
       <img src={yumboxIcon} alt="YUMBOX" className={`${s.icon} w-auto`} width={396} height={452} />
-      <img src={yumboxWordmark} alt="" aria-hidden className={`${s.word} w-auto`} width={774} height={137} />
+      <img
+        src={yumboxWordmark}
+        alt=""
+        aria-hidden
+        className={`${s.word} w-auto`}
+        width={774}
+        height={137}
+      />
     </span>
   );
 }
 
 /** Stacked logo: icon above the YUMBOX wordmark, as on the brand artwork. */
 export function LogoStacked({ className = "h-40" }: { className?: string | undefined }) {
-  return <img src={yumboxLogo} alt="YUMBOX" className={`w-auto ${className}`} width={782} height={625} />;
+  return (
+    <img src={yumboxLogo} alt="YUMBOX" className={`w-auto ${className}`} width={782} height={625} />
+  );
 }
 
 function isOpenNow() {
@@ -77,7 +98,13 @@ function AnnouncementBar() {
         </Link>
         <div className="flex shrink-0 items-center gap-3 text-xs sm:text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/15 px-2.5 py-0.5 text-xs font-semibold">
-            <span className={cn("h-2 w-2 rounded-full", open ? "bg-emerald-400 animate-pulse" : "bg-amber-300")} aria-hidden />
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full",
+                open ? "bg-emerald-400 animate-pulse" : "bg-amber-300",
+              )}
+              aria-hidden
+            />
             {open ? "Open Now (until 4 AM)" : "Closed • Opens 12 PM"}
           </span>
           {a.subtext && (
@@ -365,7 +392,10 @@ function MobileShopInfo() {
   if (!s) return null;
   return (
     <div className="mt-8 space-y-3 rounded-2xl bg-surface p-4 text-sm">
-      <a href={`tel:${s.phones[0]?.replace(/-/g, "")}`} className="flex items-center gap-3 font-semibold">
+      <a
+        href={`tel:${s.phones[0]?.replace(/-/g, "")}`}
+        className="flex items-center gap-3 font-semibold"
+      >
         <Phone className="h-4 w-4 text-primary" />
         {s.phones[0]}
       </a>
@@ -391,11 +421,19 @@ function Footer() {
     <footer className="mt-20 bg-secondary text-secondary-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:px-8 py-12 md:grid-cols-[1.2fr_1fr_1.5fr]">
         <div>
-          <img src={yumboxLogoLight} alt="YUMBOX" className="h-28 w-auto" width={782} height={625} />
+          <img
+            src={yumboxLogoLight}
+            alt="YUMBOX"
+            className="h-28 w-auto"
+            width={782}
+            height={625}
+          />
           <p className="mt-3 text-sm text-secondary-foreground/80">Fresh Food. Great Mood.</p>
         </div>
         <div>
-          <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-secondary-foreground">Quick Links</p>
+          <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-secondary-foreground">
+            Quick Links
+          </p>
           <div className="flex flex-col gap-2.5 text-sm">
             {nav.map((n) => (
               <Link
@@ -416,7 +454,9 @@ function Footer() {
         </div>
         {s && (
           <div>
-            <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-secondary-foreground">Visit or Call</p>
+            <p className="mb-4 font-display text-sm font-bold uppercase tracking-wider text-secondary-foreground">
+              Visit or Call
+            </p>
             <ul className="space-y-3 text-sm text-secondary-foreground/85">
               <li className="flex gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -468,19 +508,33 @@ function Footer() {
           <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
             <div>
               <p className="font-semibold text-foreground">1. Delivery & Collection</p>
-              <p>We deliver across Peshawar from 12:00 PM to 4:00 AM daily. Standard delivery starts from Rs. 100 with a minimum order requirement of Rs. 500. Specific delivery fees depend on delivery distance and are confirmed prior to order dispatch.</p>
+              <p>
+                We deliver across Peshawar from 12:00 PM to 4:00 AM daily. Standard delivery starts
+                from Rs. 100 with a minimum order requirement of Rs. 500. Specific delivery fees
+                depend on delivery distance and are confirmed prior to order dispatch.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">2. Preparation & Modifications</p>
-              <p>Every pizza, burger, and side is cooked fresh upon order confirmation. If you need to modify or cancel an order, please contact our support hotline immediately before kitchen preparation commences.</p>
+              <p>
+                Every pizza, burger, and side is cooked fresh upon order confirmation. If you need
+                to modify or cancel an order, please contact our support hotline immediately before
+                kitchen preparation commences.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">3. Payment Methods</p>
-              <p>We accept Cash on Delivery (COD), JazzCash, EasyPaisa, and Direct Card payment upon arrival or in-store collection.</p>
+              <p>
+                We accept Cash on Delivery (COD), JazzCash, EasyPaisa, and Direct Card payment upon
+                arrival or in-store collection.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">4. Halal Guarantee</p>
-              <p>All meat, poultry, and ingredients used in our dishes are 100% Halal certified and prepared under strict hygiene guidelines.</p>
+              <p>
+                All meat, poultry, and ingredients used in our dishes are 100% Halal certified and
+                prepared under strict hygiene guidelines.
+              </p>
             </div>
           </div>
         </DialogContent>
@@ -495,19 +549,33 @@ function Footer() {
           <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
             <div>
               <p className="font-semibold text-foreground">1. Customer Information We Collect</p>
-              <p>When you place an order on YUMBOX, we collect your name, phone number, and delivery address. This information is strictly required to fulfill your food order and dispatch our rider to your location.</p>
+              <p>
+                When you place an order on YUMBOX, we collect your name, phone number, and delivery
+                address. This information is strictly required to fulfill your food order and
+                dispatch our rider to your location.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">2. Usage & Communication</p>
-              <p>Your contact phone number is used exclusively for order status updates, delivery address confirmation, and rider contact during dispatch.</p>
+              <p>
+                Your contact phone number is used exclusively for order status updates, delivery
+                address confirmation, and rider contact during dispatch.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">3. Data Protection & Sharing</p>
-              <p>We respect your privacy. We never sell, rent, or distribute customer details to third-party marketing services or unauthorized external parties.</p>
+              <p>
+                We respect your privacy. We never sell, rent, or distribute customer details to
+                third-party marketing services or unauthorized external parties.
+              </p>
             </div>
             <div>
               <p className="font-semibold text-foreground">4. Questions & Inquiries</p>
-              <p>For any inquiries regarding your order information or data privacy, please contact us directly at {s?.email || "info@yumboxpizzeria.com"} or call {s?.phones[0] || "0310-9799292"}.</p>
+              <p>
+                For any inquiries regarding your order information or data privacy, please contact
+                us directly at {s?.email || "info@yumboxpizzeria.com"} or call{" "}
+                {s?.phones[0] || "0310-9799292"}.
+              </p>
             </div>
           </div>
         </DialogContent>
@@ -530,12 +598,22 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 }
 
 /** Section heading: short orange rule above an uppercase Anton title, optional action on the right. */
-export function SectionTitle({ title, tagline, action }: { title: string; tagline?: string | undefined; action?: ReactNode }) {
+export function SectionTitle({
+  title,
+  tagline,
+  action,
+}: {
+  title: string;
+  tagline?: string | undefined;
+  action?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex items-end justify-between gap-4">
       <div className="min-w-0">
         <span className="mb-2 block h-[3px] w-9 rounded-full bg-primary" aria-hidden />
-        <h2 className="text-2xl sm:text-[28px] font-extrabold uppercase leading-tight tracking-[0.01em] text-foreground">{title}</h2>
+        <h2 className="text-2xl sm:text-[28px] font-extrabold uppercase leading-tight tracking-[0.01em] text-foreground">
+          {title}
+        </h2>
         {tagline && <p className="mt-1 text-sm text-muted-foreground">{tagline}</p>}
       </div>
       {action}

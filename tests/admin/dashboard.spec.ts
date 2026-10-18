@@ -29,14 +29,12 @@ test.describe("Admin Dashboard and Metric Rendering", () => {
 
     // Filter out expected benign network/telemetry logs if any, but ensure no React runtime crashes
     const fatalErrors = consoleErrors.filter(
-      (err) => err.includes("Uncaught") || err.includes("TypeError")
+      (err) => err.includes("Uncaught") || err.includes("TypeError"),
     );
     expect(fatalErrors).toHaveLength(0);
   });
 
-  test("Dashboard action buttons navigate to correct destinations", async ({
-    managerPage,
-  }) => {
+  test("Dashboard action buttons navigate to correct destinations", async ({ managerPage }) => {
     await managerPage.goto("/admin?tab=dashboard");
 
     // Quick action: POS Terminal shortcut

@@ -28,18 +28,18 @@ test.describe("UI/UX & Responsive Viewport Adaptability", () => {
 
       expect(
         overflow.hasOverflow,
-        `Detected horizontal overflow on ${vp.name}: scrollWidth (${overflow.scrollWidth}) > clientWidth (${overflow.clientWidth})`
+        `Detected horizontal overflow on ${vp.name}: scrollWidth (${overflow.scrollWidth}) > clientWidth (${overflow.clientWidth})`,
       ).toBe(false);
     });
 
-    test(`Menu page product cards and categories adapt cleanly on ${vp.name}`, async ({
-      page,
-    }) => {
+    test(`Menu page product cards and categories adapt cleanly on ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto("/menu");
 
       // Verify category navigation or filter
-      const categoryBar = page.locator('nav, div[role="tablist"], button:has-text("Pizza")').first();
+      const categoryBar = page
+        .locator('nav, div[role="tablist"], button:has-text("Pizza")')
+        .first();
       await expect(categoryBar).toBeVisible();
 
       // Ensure no horizontal scroll blowout on menu page
