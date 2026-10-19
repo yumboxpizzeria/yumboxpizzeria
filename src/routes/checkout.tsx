@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { Loader2, MapPin, Bike, Store } from "lucide-react";
+import { Loader2, MapPin, Bike, Store, Clock } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { CartItem } from "@/components/site/CartSheet";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/lib/cart";
 import { formatRs } from "@/lib/menu";
+import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, isOpenNow, SHOP_ADDRESS } from "@/lib/config";
+import { trackEvent } from "@/lib/analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -46,10 +48,10 @@ const schema = z.object({
 });
 
 const methods = [
-  { v: "cash", l: "Cash on Delivery" },
-  { v: "jazzcash", l: "JazzCash" },
-  { v: "easypaisa", l: "EasyPaisa" },
-  { v: "card", l: "Card on Delivery" },
+  { v: "cash", l: "Cash on Delivery", urdu: "کیش آن ڈلیوری" },
+  { v: "jazzcash", l: "JazzCash", urdu: "جاز کیش" },
+  { v: "easypaisa", l: "EasyPaisa", urdu: "ایزی پیسہ" },
+  { v: "card", l: "Card on Delivery", urdu: "کارڈ" },
 ] as const;
 
 function Checkout() {
@@ -96,9 +98,19 @@ function Checkout() {
     );
   }
 
+  const openNow = isOpenNow();
+  const isBelowMin = type === "delivery" && cart.subtotal < MIN_ORDER_DELIVERY;
+  const diffMin = MIN_ORDER_DELIVERY - cart.subtotal;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+
+    if (type === "delivery" && cart.subtotal < MIN_ORDER_DELIVERY) {
+      setServerError(`Minimum delivery order is Rs. ${MIN_ORDER_DELIVERY}. Please add more items or choose pickup.`);
+      return;
+    }
+
     setServerError(null);
     const parsed = schema.safeParse(form);
     const errs: Record<string, string> = {};
@@ -150,6 +162,13 @@ function Checkout() {
       return;
     }
     const res = data as { tracking_token: string };
+    trackEvent("purchase", {
+      transaction_id: res.tracking_token,
+      value: cart.subtotal,
+      order_type: type,
+      payment_method: method,
+      items_count: cart.count,
+    });
     cart.clear();
     navigate({ to: "/order-confirmation", search: { t: res.tracking_token }, replace: true });
   };
@@ -162,6 +181,18 @@ function Checkout() {
         className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1fr_400px]"
       >
         <div className="space-y-6">
+          {!openNow && (
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-3">
+              <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" aria-hidden />
+              <div>
+                <p className="font-bold">We are closed right now</p>
+                <p className="text-xs mt-0.5 leading-relaxed">
+                  Orders placed now will be prepared when we open at 12:00 PM.
+                </p>
+              </div>
+            </div>
+          )}
+
           <h1 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] text-foreground">
             Checkout
           </h1>
@@ -216,7 +247,10 @@ function Checkout() {
                   <div>
                     <p className="font-semibold text-foreground">Pickup Location</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Near Dean's Complex, Afridi Market Tajabad, Peshawar
+                      {SHOP_ADDRESS}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Service: Takeaway / Store Pickup (Cash only)
                     </p>
                     <p className="text-xs text-primary font-semibold mt-1">
                       Open 12:00 PM – 4:00 AM Daily
@@ -309,7 +343,11 @@ function Checkout() {
               Payment Method
             </h2>
             <p className="mb-3.5 text-xs text-muted-foreground">
-              You pay when you receive your food. No online card details required now.
+              {method === "cash"
+                ? "Pay cash directly to the rider at your door or at the pickup counter."
+                : method === "card"
+                  ? "Pay with card upon rider arrival or at the store counter."
+                  : "Pay digitally upon delivery via mobile wallet. No advance payment needed."}
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {methods.map((m) => (
@@ -319,16 +357,33 @@ function Checkout() {
                   onClick={() => setMethod(m.v)}
                   aria-pressed={method === m.v}
                   className={cn(
-                    "rounded-xl border p-3 text-sm font-semibold transition-all focus-visible:ring-2 focus-visible:ring-primary",
+                    "rounded-xl border p-3 text-center transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-primary min-h-12",
                     method === m.v
-                      ? "border-primary bg-primary/10 text-primary shadow-xs font-bold"
+                      ? "border-primary bg-primary/10 text-primary-text shadow-xs font-bold"
                       : "border-border bg-surface text-foreground hover:border-foreground/30",
                   )}
                 >
-                  {m.l}
+                  <span className="block text-sm font-bold">{m.l}</span>
+                  <span
+                    dir="rtl"
+                    className="block text-[11px] font-normal font-['Noto_Sans_Arabic'] text-muted-foreground mt-0.5"
+                  >
+                    ({m.urdu})
+                  </span>
                 </button>
               ))}
             </div>
+
+            {(method === "jazzcash" || method === "easypaisa") && (
+              <div className="mt-3.5 rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-xs text-foreground leading-relaxed">
+                <p className="font-semibold text-primary-text">
+                  Pay on delivery via {method === "jazzcash" ? "JazzCash" : "EasyPaisa"}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  Pay on delivery via JazzCash/EasyPaisa. Our rider will share the Till ID / QR at your door, or we will send the account number when we confirm your order by phone. No advance payment needed.
+                </p>
+              </div>
+            )}
           </section>
         </div>
 
@@ -349,7 +404,7 @@ function Checkout() {
             {type === "delivery" && (
               <div className="flex justify-between text-subtle">
                 <dt>Delivery</dt>
-                <dd className="font-semibold text-foreground">From Rs. 100</dd>
+                <dd className="font-semibold text-foreground">From Rs. {DELIVERY_FEE_FROM}</dd>
               </div>
             )}
             <div className="flex justify-between text-lg pt-2 border-t border-border/60">
@@ -359,10 +414,28 @@ function Checkout() {
           </dl>
           {type === "delivery" && (
             <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted-foreground">
-              Delivery charges (from Rs. 100) are confirmed by phone according to your exact
+              Delivery charges (from Rs. {DELIVERY_FEE_FROM}) are confirmed by phone according to your exact
               location.
             </p>
           )}
+
+          {isBelowMin && (
+            <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+              <p className="font-semibold">Minimum delivery order is Rs. {MIN_ORDER_DELIVERY}.</p>
+              <p className="mt-1">
+                Add Rs. {diffMin} more to reach minimum order, or{" "}
+                <button
+                  type="button"
+                  onClick={() => handleTypeChange("collection")}
+                  className="font-bold text-primary-text underline hover:text-primary cursor-pointer"
+                >
+                  switch to store pickup (no minimum)
+                </button>
+                .
+              </p>
+            </div>
+          )}
+
           {serverError && (
             <p
               role="alert"
@@ -375,13 +448,17 @@ function Checkout() {
             type="submit"
             variant="pill"
             size="lg"
-            className="mt-5 w-full min-h-12 font-bold text-base"
-            disabled={submitting}
+            className="mt-5 w-full min-h-12 font-bold text-base shadow-card"
+            disabled={submitting || isBelowMin}
           >
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" /> Placing Order…
               </>
+            ) : isBelowMin ? (
+              `Add Rs. ${diffMin} more for delivery (min Rs. ${MIN_ORDER_DELIVERY})`
+            ) : !openNow ? (
+              "Pre-order for 12:00 PM"
             ) : (
               "Place Order"
             )}

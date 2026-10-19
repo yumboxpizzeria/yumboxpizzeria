@@ -1,9 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { MapPin, Phone, Mail, Clock, MessageCircle, Navigation } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  MessageCircle,
+  Navigation,
+  ShieldCheck,
+  Star,
+  ExternalLink,
+  Banknote,
+} from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { settingsQuery } from "@/lib/menu";
+import {
+  SHOP_ADDRESS,
+  SHOP_PHONE,
+  SHOP_PHONE_FORMATTED,
+  GOOGLE_REVIEWS_URL,
+  GOOGLE_MAPS_URL,
+} from "@/lib/config";
 import sides from "@/assets/cat-combos.webp";
 
 export const Route = createFileRoute("/contact")({
@@ -12,8 +30,7 @@ export const Route = createFileRoute("/contact")({
       { title: "Contact — YUMBOX Peshawar" },
       {
         name: "description",
-        content:
-          "Call 0331-2211795, WhatsApp us, or visit us near Dean's Complex, Afridi Market Tajabad, Peshawar.",
+        content: `Call ${SHOP_PHONE_FORMATTED}, WhatsApp us, or visit us at ${SHOP_ADDRESS}.`,
       },
       { property: "og:title", content: "Contact YUMBOX" },
       {
@@ -31,33 +48,54 @@ export const Route = createFileRoute("/contact")({
 });
 
 function Contact() {
-  const { data } = useSuspenseQuery(settingsQuery);
-  const s = data.shop;
-  if (!s) return null;
-  const tel = (p: string) => `tel:${p.replace(/-/g, "")}`;
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`YUMBOX ${s.address}`)}`;
+  const { data } = useQuery(settingsQuery);
+  const s = data?.shop;
+  const tel = (p: string) => `tel:${p.replace(/[\s-]/g, "")}`;
+  const address = s?.address || SHOP_ADDRESS;
+  const phone = s?.phones?.[0] || SHOP_PHONE;
+  const whatsappUrl = s?.whatsapp || `https://wa.me/923312211795`;
 
   return (
     <SiteLayout>
       <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:px-8 pt-12 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-16">
         <div>
-          <p className="eyebrow">Contact</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="eyebrow text-primary-text font-bold">Contact</p>
+            <span className="text-muted-foreground text-xs" aria-hidden>•</span>
+            <span className="text-xs font-semibold text-muted-foreground">Fast food restaurant</span>
+          </div>
+
           <h1 className="mt-3 text-4xl sm:text-5xl lg:text-[56px] font-extrabold uppercase leading-[1.04] tracking-[0.01em] text-foreground">
             Hungry?
             <br />
-            <span className="font-script inline-block pb-1 text-primary">Call us.</span>
+            <span className="font-script inline-block pb-1 text-primary-text">Call us.</span>
           </h1>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            {s.phones[0] && (
-              <Button asChild variant="pill" size="lg" className="min-h-12 font-bold px-7">
-                <a href={tel(s.phones[0])}>
-                  <Phone className="h-4 w-4" /> {s.phones[0]}
-                </a>
-              </Button>
-            )}
+          {/* 5.0 Google Reviews Badge */}
+          <div className="mt-4">
+            <a
+              href={GOOGLE_REVIEWS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200 transition-all hover:bg-amber-500/20 shadow-2xs"
+            >
+              <div className="flex items-center text-amber-500">
+                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              </div>
+              <span className="font-bold text-foreground">5.0</span>
+              <span className="text-muted-foreground">8 Google reviews</span>
+              <ExternalLink className="h-3 w-3 text-muted-foreground ml-0.5" />
+            </a>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button asChild variant="pill" size="lg" className="min-h-12 font-bold px-7">
+              <a href={tel(phone)}>
+                <Phone className="h-4 w-4" /> {phone}
+              </a>
+            </Button>
             <Button asChild variant="outline" size="lg" className="min-h-12 font-bold px-7">
-              <a href={s.whatsapp} target="_blank" rel="noreferrer">
+              <a href={whatsappUrl} target="_blank" rel="noreferrer">
                 <MessageCircle className="h-4 w-4" /> WhatsApp
               </a>
             </Button>
@@ -65,32 +103,55 @@ function Contact() {
 
           <dl className="mt-10 divide-y divide-border border-y border-border">
             <Row icon={MapPin} label="Address">
-              {s.address}
-              <a
-                href={maps}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1.5 flex w-fit items-center gap-1.5 text-sm font-semibold text-primary-link hover:underline"
-              >
-                <Navigation className="h-3.5 w-3.5" /> Get directions
-              </a>
+              <div>
+                <p className="font-medium text-foreground">{address}</p>
+                <a
+                  href={GOOGLE_MAPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-link hover:underline"
+                >
+                  <Navigation className="h-3.5 w-3.5" /> Directions on Google Maps
+                </a>
+              </div>
             </Row>
             <Row icon={Clock} label="Hours">
-              12:00 PM – 4:00 AM Daily
+              <div>
+                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
+                  Open · Closes 4:00 AM
+                </span>
+                <p className="text-xs text-muted-foreground mt-0.5">12:00 PM – 4:00 AM Daily</p>
+              </div>
             </Row>
             <Row icon={Phone} label="Phone">
-              {s.phones.map((p) => (
-                <a key={p} href={tel(p)} className="block hover:text-primary">
-                  {p}
-                </a>
-              ))}
+              <a href={tel(phone)} className="block hover:text-primary font-medium">
+                {phone}
+              </a>
+            </Row>
+            <Row icon={Banknote} label="Service">
+              <p className="text-foreground">Cash only (Takeaway & Delivery)</p>
             </Row>
             <Row icon={Mail} label="Email">
-              <a href={`mailto:${s.email}`} className="hover:text-primary">
-                {s.email}
+              <a href={`mailto:${s?.email || "info@yumboxpizzeria.com"}`} className="hover:text-primary">
+                {s?.email || "info@yumboxpizzeria.com"}
               </a>
             </Row>
           </dl>
+
+          {/* Quality Guarantee & Replacement */}
+          <div className="mt-8 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="h-5 w-5 text-primary-text shrink-0 mt-0.5" aria-hidden />
+              <div>
+                <h2 className="font-bold text-sm text-foreground">Quality Guarantee & Replacement</h2>
+                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                  We guarantee fresh, hot food delivered to your door. If you ever receive an incorrect,
+                  damaged, or spilled item, contact our helpline on phone or WhatsApp within 30 minutes
+                  of delivery with a photo, and we will promptly send a fresh replacement.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
         <img
           src={sides}

@@ -17,7 +17,9 @@ import { CategoryTabs } from "@/components/site/CategoryTabs";
 import { DealCard, DealCompact } from "@/components/site/DealCard";
 import { HomeHero } from "@/components/site/HomeHero";
 import { PromoBanner } from "@/components/site/PromoBanner";
+import { FadeInOnScroll } from "@/components/motion/FadeInOnScroll";
 import { dealsQuery, menuQuery } from "@/lib/menu";
+import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
 import heroBanner from "@/assets/hero-banner.png";
 
 export const Route = createFileRoute("/")({
@@ -75,8 +77,8 @@ const reasons = [
   },
   {
     icon: ShieldCheck,
-    title: "Free Delivery Today",
-    text: "Enjoy free doorstep delivery across Peshawar today. No hidden charges.",
+    title: `Delivery from Rs. ${DELIVERY_FEE_FROM}`,
+    text: `Doorstep delivery across Peshawar in ~30–45 min ETA. Min. order Rs. ${MIN_ORDER_DELIVERY}.`,
   },
 ];
 
@@ -106,59 +108,67 @@ function Home() {
         <CategoryTabs categories={menu.categories} showAll={false} />
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16">
-        <SectionTitle
-          title="Featured Deals"
-          tagline="More food. Better price."
-          action={<ViewAll to="/deals" label="View All Offers" />}
-        />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {deals.slice(0, 3).map((d) => (
-            <DealCard key={d.id} deal={d} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16">
-        <SectionTitle
-          title="Popular Picks"
-          tagline="Peshawar's favourites."
-          action={<ViewAll to="/menu" label="View Full Menu" />}
-        />
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-          {featured.map((p) => (
-            <ProductCard
-              key={p.id}
-              product={p}
-              categorySlug={catMap.get(p.category_id)?.slug}
-              categoryName={catMap.get(p.category_id)?.name}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-20 bg-secondary text-secondary-foreground">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 md:py-16">
-          <h2 className="max-w-xl text-[28px] sm:text-4xl lg:text-[42px] font-extrabold uppercase leading-tight tracking-[0.01em] text-secondary-foreground">
-            Fast food, done <span className="font-script text-primary">properly.</span>
-          </h2>
-          <div className="mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-secondary-foreground/15">
-            {reasons.map((r) => (
-              <div key={r.title} className="lg:px-6 lg:first:pl-0">
-                <r.icon className="h-6 w-6 text-primary" aria-hidden />
-                <p className="mt-3 font-display text-base font-bold text-secondary-foreground">
-                  {r.title}
-                </p>
-                <p className="mt-1.5 max-w-[30ch] text-sm leading-relaxed text-secondary-foreground/80">
-                  {r.text}
-                </p>
-              </div>
+      <FadeInOnScroll>
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16">
+          <SectionTitle
+            title="Featured Deals"
+            tagline="More food. Better price."
+            action={<ViewAll to="/deals" label="View All Offers" />}
+          />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {deals.slice(0, 3).map((d) => (
+              <DealCard key={d.id} deal={d} />
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </FadeInOnScroll>
 
-      <PromoBanner />
+      <FadeInOnScroll delay={0.1}>
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16">
+          <SectionTitle
+            title="Popular Picks"
+            tagline="Peshawar's favourites."
+            action={<ViewAll to="/menu" label="View Full Menu" />}
+          />
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {featured.map((p) => (
+              <ProductCard
+                key={p.id}
+                product={p}
+                categorySlug={catMap.get(p.category_id)?.slug}
+                categoryName={catMap.get(p.category_id)?.name}
+              />
+            ))}
+          </div>
+        </section>
+      </FadeInOnScroll>
+
+      <FadeInOnScroll>
+        <section className="mt-20 bg-secondary text-secondary-foreground">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 md:py-16">
+            <h2 className="max-w-xl text-[28px] sm:text-4xl lg:text-[42px] font-extrabold uppercase leading-tight tracking-[0.01em] text-secondary-foreground">
+              Fast food, done <span className="font-script text-primary">properly.</span>
+            </h2>
+            <div className="mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-secondary-foreground/15">
+              {reasons.map((r) => (
+                <div key={r.title} className="lg:px-6 lg:first:pl-0">
+                  <r.icon className="h-6 w-6 text-primary" aria-hidden />
+                  <p className="mt-3 font-display text-base font-bold text-secondary-foreground">
+                    {r.title}
+                  </p>
+                  <p className="mt-1.5 max-w-[30ch] text-sm leading-relaxed text-secondary-foreground/80">
+                    {r.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </FadeInOnScroll>
+
+      <FadeInOnScroll>
+        <PromoBanner />
+      </FadeInOnScroll>
     </SiteLayout>
   );
 }

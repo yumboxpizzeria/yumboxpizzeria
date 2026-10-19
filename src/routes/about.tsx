@@ -4,6 +4,7 @@ import { ArrowRight, Clock, MapPin, Phone } from "lucide-react";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { settingsQuery } from "@/lib/menu";
+import { SHOP_ADDRESS, SHOP_PHONE } from "@/lib/config";
 import pizza from "@/assets/cat-pizzas.webp";
 import burgers from "@/assets/cat-burgers.webp";
 import wraps from "@/assets/cat-wraps.webp";
@@ -81,11 +82,13 @@ function About() {
               className="aspect-[4/5] sm:aspect-[3/4] md:aspect-[4/5] w-full object-cover object-center transition-transform duration-500 hover:scale-[1.02]"
             />
           </div>
-          <div className="absolute -bottom-3 -left-3 sm:-bottom-4 sm:-left-4 rounded-2xl bg-white p-3.5 sm:p-4 shadow-lg border border-border/60 backdrop-blur-xs">
+          <div className="absolute -bottom-3 -left-3 sm:-bottom-4 sm:-left-4 rounded-2xl bg-white p-3.5 sm:p-4 shadow-lg border border-border/60 backdrop-blur-xs max-w-[280px]">
             <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
               Visit Our Pizzeria
             </p>
-            <p className="text-sm font-bold text-foreground">Tajabad, Peshawar</p>
+            <p className="text-xs sm:text-sm font-bold text-foreground">
+              near dean's complex, Afridi Market Tajabad, Peshawar, 24840
+            </p>
           </div>
         </div>
       </section>
@@ -117,15 +120,13 @@ function About() {
         </div>
       </section>
 
-      {s && (
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-16">
-          <div className="grid gap-6 border-y border-border py-8 sm:grid-cols-3">
-            <Fact icon={MapPin} label="Find us" value={s.address} />
-            <Fact icon={Clock} label="Open" value="12:00 PM – 4:00 AM Daily" />
-            <Fact icon={Phone} label="Call" value={s.phones.join(" · ")} />
-          </div>
-        </section>
-      )}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-16">
+        <div className="grid gap-6 border-y border-border py-8 sm:grid-cols-3">
+          <Fact icon={MapPin} label="Find us" value={s?.address || SHOP_ADDRESS} />
+          <Fact icon={Clock} label="Open" value="12:00 PM – 4:00 AM Daily" />
+          <Fact icon={Phone} label="Call" value={s?.phones?.length ? s.phones.join(" · ") : SHOP_PHONE} />
+        </div>
+      </section>
     </SiteLayout>
   );
 }

@@ -365,7 +365,7 @@ export function ShopSettings() {
               <Input
                 value={ann.text}
                 onChange={(e) => setAnn({ ...ann, text: e.target.value })}
-                placeholder="e.g. Free Delivery on all Large Pizzas this weekend!"
+                placeholder="e.g. 20% Off on all Large Pizzas this weekend!"
                 maxLength={120}
               />
             </div>

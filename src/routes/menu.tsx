@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { z } from "zod";
-import { ArrowRight, Bike, Clock } from "lucide-react";
+import { ArrowRight, Bike, Clock, Store } from "lucide-react";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { ProductCard } from "@/components/site/ProductCard";
 import { CategoryTabs } from "@/components/site/CategoryTabs";
@@ -9,6 +9,9 @@ import { PageHero } from "@/components/site/PageHero";
 import { PromoBanner } from "@/components/site/PromoBanner";
 import { menuQuery } from "@/lib/menu";
 import { categoryTagline } from "@/lib/images";
+import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
+import { useCart } from "@/lib/cart";
+import { cn } from "@/lib/utils";
 import hero from "@/assets/hero.webp";
 
 const search = z.object({ category: z.string().optional(), q: z.string().optional() });
@@ -64,6 +67,7 @@ function MenuSkeleton() {
 function MenuPage() {
   const { data } = useSuspenseQuery(menuQuery);
   const { category, q } = Route.useSearch();
+  const cart = useCart();
   const term = q?.toLowerCase().trim();
 
   // Sort categories with pizzas first
@@ -99,9 +103,49 @@ function MenuPage() {
         text="From juicy burgers to crispy fries, we serve fresh, high quality food with passion. Only at YUMBOX."
       />
 
-      <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur lg:top-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3">
+      <div className="category-tabs-sticky sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur transition-all duration-300 lg:top-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-2.5">
           <CategoryTabs categories={data.categories} active={category} />
+
+          {/* Mobile compact fulfillment toggle */}
+          <div className="mt-2 flex items-center justify-center sm:hidden">
+            <div
+              role="radiogroup"
+              aria-label="Order fulfillment mode"
+              className="inline-flex items-center rounded-full border border-border bg-surface p-0.5 text-xs font-semibold shadow-2xs"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cart.orderType === "delivery"}
+                onClick={() => cart.setOrderType("delivery")}
+                className={cn(
+                  "flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 transition-all cursor-pointer",
+                  cart.orderType === "delivery"
+                    ? "bg-card text-primary-text shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Bike className="h-3.5 w-3.5" aria-hidden />
+                <span>Delivery</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={cart.orderType === "collection"}
+                onClick={() => cart.setOrderType("collection")}
+                className={cn(
+                  "flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 transition-all cursor-pointer",
+                  cart.orderType === "collection"
+                    ? "bg-card text-primary-text shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Store className="h-3.5 w-3.5" aria-hidden />
+                <span>Pickup</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -109,14 +153,14 @@ function MenuPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-surface/80 px-4 py-2.5 text-xs sm:text-sm font-semibold text-foreground">
           <span className="flex items-center gap-1.5">
-            <Bike className="h-4 w-4 text-primary shrink-0" aria-hidden />
-            <span>Standard Delivery: from Rs. 100</span>
+            <Bike className="h-4 w-4 text-primary-text shrink-0" aria-hidden />
+            <span>Standard Delivery: from Rs. {DELIVERY_FEE_FROM}</span>
             <span className="text-muted-foreground font-normal sm:font-semibold">
-              • Min. order Rs. 500
+              • Min. order Rs. {MIN_ORDER_DELIVERY}
             </span>
           </span>
           <span className="flex items-center gap-1.5 text-muted-foreground font-normal sm:font-semibold">
-            <Clock className="h-4 w-4 text-primary shrink-0" aria-hidden />
+            <Clock className="h-4 w-4 text-primary-text shrink-0" aria-hidden />
             <span>Average delivery time: 30–45 mins in Peshawar</span>
           </span>
         </div>

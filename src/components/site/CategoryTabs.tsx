@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { Utensils } from "lucide-react";
 import type { Category } from "@/lib/menu";
 import { categoryFoodImage } from "@/lib/images";
@@ -15,6 +16,19 @@ export function CategoryTabs({
   active?: string | undefined;
   showAll?: boolean;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  const activeTabRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (activeTabRef.current && navRef.current) {
+      activeTabRef.current.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+  }, [active]);
+
   // Ensure Pizza categories are prioritized first in the order
   const sorted = [...categories].sort((a, b) => {
     if (a.slug === "pizzas" || a.name.toLowerCase().includes("pizza")) return -1;
@@ -23,20 +37,22 @@ export function CategoryTabs({
   });
 
   return (
-    <div className="relative">
+    <div className="relative [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:[mask-image:none]">
       <nav
+        ref={navRef}
         aria-label="Menu categories"
         className="no-scrollbar -mx-4 sm:-mx-6 lg:-mx-8 flex gap-2.5 sm:gap-3.5 snap-x snap-mandatory overflow-x-auto px-4 sm:px-6 lg:px-8 py-2 scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-8"
       >
         {/* "All" Category Tile */}
         {showAll && (
           <Link
+            ref={!active ? activeTabRef : undefined}
             to="/menu"
             search={{}}
             className={cn(
               "group relative flex w-[100px] sm:w-[112px] md:w-[120px] shrink-0 snap-start flex-col items-center justify-between rounded-xl border p-2.5 sm:p-3 text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
               !active
-                ? "border-primary bg-primary/5 text-primary font-bold shadow-xs"
+                ? "border-primary bg-primary/5 text-primary-text font-bold shadow-xs"
                 : "border-border/80 bg-card text-foreground hover:border-primary/40 hover:bg-surface/50",
             )}
           >
@@ -65,13 +81,14 @@ export function CategoryTabs({
 
           return (
             <Link
+              ref={isSelected ? activeTabRef : undefined}
               key={c.id}
               to="/menu"
               search={{ category: c.slug }}
               className={cn(
                 "group relative flex w-[100px] sm:w-[112px] md:w-[120px] shrink-0 snap-start flex-col items-center justify-between rounded-xl border p-2.5 sm:p-3 text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 isSelected
-                  ? "border-primary bg-primary/5 text-primary font-bold shadow-xs"
+                  ? "border-primary bg-primary/5 text-primary-text font-bold shadow-xs"
                   : "border-border/80 bg-card text-foreground hover:border-primary/40 hover:bg-surface/50",
               )}
             >

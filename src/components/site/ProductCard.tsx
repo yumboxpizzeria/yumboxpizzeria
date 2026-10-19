@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Minus, Check, Star, Clock, Flame, Sparkles, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,9 @@ import {
 import { useCart } from "@/lib/cart";
 import { formatRs, productFromPrice, type Product, type Variant } from "@/lib/menu";
 import { imageFor, categoryFoodImage } from "@/lib/images";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { useCartFly } from "@/components/motion/useCartFly";
 
 const foodIngredients: Record<string, string> = {
   "chicken-tikka-pizza": "Tikka chicken, onion, capsicum, spiced sauce & mozzarella",
@@ -141,6 +144,7 @@ export function ProductCard({
   categoryName?: string | undefined;
 }) {
   const cart = useCart();
+  const { triggerFly, FlyingParticles } = useCartFly();
   const [open, setOpen] = useState(false);
   const [addedVariantId, setAddedVariantId] = useState<string | null>(null);
   const [addedSingle, setAddedSingle] = useState(false);
@@ -162,7 +166,11 @@ export function ProductCard({
   const isBestseller = bestsellers.has(product.slug);
   const isNew = newItems.has(product.slug);
 
-  const handleAddVariant = (v: Variant) => {
+  const handleAddVariant = (v: Variant, targetEl?: HTMLElement | null) => {
+    if (targetEl) {
+      triggerFly(targetEl, img);
+    }
+
     cart.add({
       kind: "product",
       id: product.id,
@@ -173,6 +181,12 @@ export function ProductCard({
       name: product.name,
       unitPrice: v.price,
       image: img,
+    });
+
+    trackEvent("add_to_cart", {
+      item_name: product.name,
+      variant: v.name,
+      value: v.price,
     });
 
     toast.success(`${product.name} (${v.name}) added to cart`, {
@@ -186,8 +200,12 @@ export function ProductCard({
     setTimeout(() => setAddedVariantId(null), 1500);
   };
 
-  const handleAddSingle = () => {
+  const handleAddSingle = (targetEl?: HTMLElement | null) => {
     if (!available) return;
+    if (targetEl) {
+      triggerFly(targetEl, img);
+    }
+
     const v = product.variants[0];
     const unitPrice = v?.price ?? product.base_price ?? 0;
 
@@ -201,6 +219,11 @@ export function ProductCard({
       name: product.name,
       unitPrice,
       image: img,
+    });
+
+    trackEvent("add_to_cart", {
+      item_name: product.name,
+      value: unitPrice,
     });
 
     toast.success(`${product.name} added to cart`, {
@@ -217,90 +240,78 @@ export function ProductCard({
   return (
     <article className="group flex flex-col justify-between rounded-t-full rounded-b-[28px] sm:rounded-b-[32px] bg-white p-3.5 sm:p-4 pt-3.5 sm:pt-4.5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl h-full relative">
       <div>
-        {/* Arch-Top Food Image Vessel: Smooth semicircular arch at the top and straight vertical sides extending downward */}
-        <div
-          onClick={() => setOpen(true)}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setOpen(true);
-            }
+        {/* Single Accessible Clickable Target for Product Details/Customization */}
+        <button
+          type="button"
+          onClick={() => {
+            trackEvent("view_item", { item_name: product.name, id: product.id });
+            setOpen(true);
           }}
-          className="relative block aspect-[4/3.4] w-full overflow-hidden rounded-t-full rounded-b-2xl bg-gradient-to-b from-orange-50/80 via-surface/60 to-surface/30 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 group-hover:from-orange-100/70 group-hover:to-orange-50/40 transition-all duration-300"
+          className="w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-t-full transition-all"
           aria-label={`View details and customize ${product.name}`}
         >
-          {/* Subtle Organic Dish Backdrop */}
-          <div className="absolute inset-x-4 bottom-2 top-8 rounded-full bg-white/80 shadow-xs pointer-events-none transition-transform duration-300 group-hover:scale-105" />
+          {/* Arch-Top Food Image Vessel */}
+          <div className="relative block aspect-[4/3.4] w-full overflow-hidden rounded-t-full rounded-b-2xl bg-gradient-to-b from-orange-50/80 via-surface/60 to-surface/30 group-hover:from-orange-100/70 group-hover:to-orange-50/40 transition-all duration-300">
+            {/* Subtle Organic Dish Backdrop */}
+            <div className="absolute inset-x-4 bottom-2 top-8 rounded-full bg-white/80 shadow-xs pointer-events-none transition-transform duration-300 group-hover:scale-105" />
 
-          <img
-            src={img}
-            alt={product.name}
-            loading="lazy"
-            decoding="async"
-            width={640}
-            height={477}
-            onError={(e) => {
-              const fallback = categoryFoodImage(categorySlug, product.name);
-              if (e.currentTarget.src !== fallback) {
-                e.currentTarget.src = fallback;
-              }
-            }}
-            className="relative z-10 h-full w-full object-contain p-2.5 transition-transform duration-300 ease-out group-hover:scale-[1.08] drop-shadow-sm"
-          />
+            <img
+              src={img}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              width={640}
+              height={477}
+              onError={(e) => {
+                const fallback = categoryFoodImage(categorySlug, product.name);
+                if (e.currentTarget.src !== fallback) {
+                  e.currentTarget.src = fallback;
+                }
+              }}
+              className="relative z-10 h-full w-full object-contain p-2.5 transition-transform duration-300 ease-out group-hover:scale-[1.08] drop-shadow-sm"
+            />
 
-          {/* Badges: Bestseller / New centered at the crown of the arch */}
-          {isBestseller && (
-            <span className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-primary/95 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
-              <Flame className="h-3 w-3 fill-white" /> Bestseller
-            </span>
-          )}
-          {isNew && !isBestseller && (
-            <span className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
-              <Sparkles className="h-3 w-3 fill-white" /> New
-            </span>
-          )}
-        </div>
-
-        {/* Product Information */}
-        <div className="pt-3 sm:pt-3.5 px-0.5">
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
-            {categoryTag}
-          </span>
-
-          <h3
-            onClick={() => setOpen(true)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                setOpen(true);
-              }
-            }}
-            className="mt-0.5 font-heading text-lg sm:text-[19px] font-bold uppercase tracking-wide text-foreground hover:text-primary transition-colors cursor-pointer leading-tight focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
-          >
-            {product.name}
-          </h3>
-
-          <p className="mt-1 text-xs leading-normal text-muted-foreground min-h-[2.6rem]">
-            {infoText}
-          </p>
-
-          {/* Useful Micro-info Row (Rating & Prep time) */}
-          <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground pt-1.5">
-            <span className="flex items-center gap-1 font-semibold text-foreground">
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden />
-              <span>4.8</span>
-              <span className="text-muted-foreground font-normal">(120+)</span>
-            </span>
-            <span className="flex items-center gap-1 font-medium">
-              <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-              <span>20–25 min</span>
-            </span>
+            {/* Badges: Bestseller / New centered at the crown of the arch */}
+            {isBestseller && (
+              <span className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-primary/95 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
+                <Flame className="h-3 w-3 fill-white" /> Bestseller
+              </span>
+            )}
+            {isNew && !isBestseller && (
+              <span className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-1 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-white shadow-xs backdrop-blur-xs">
+                <Sparkles className="h-3 w-3 fill-white" /> New
+              </span>
+            )}
           </div>
-        </div>
+
+          {/* Product Information */}
+          <div className="pt-3 sm:pt-3.5 px-0.5">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-primary-text block h-4 truncate">
+              {categoryTag}
+            </span>
+
+            <h3 className="mt-0.5 font-heading text-base sm:text-[18px] font-bold uppercase tracking-wide text-foreground group-hover:text-primary-text transition-colors leading-tight line-clamp-2 h-[2.75rem] overflow-hidden flex items-start">
+              {product.name}
+            </h3>
+
+            <p className="mt-1 text-xs leading-normal text-muted-foreground line-clamp-2 h-[2.5rem] overflow-hidden">
+              {infoText}
+            </p>
+
+            {/* Useful Micro-info Row (Rating & Prep time) */}
+            <div className="mt-2.5 flex items-center justify-between text-[11px] text-muted-foreground pt-1.5 h-5">
+              <span className="flex items-center gap-1 font-semibold text-foreground">
+                <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" aria-hidden />
+                <span>4.8</span>
+                <span className="text-muted-foreground font-normal">(120+)</span>
+              </span>
+              <span className="flex items-center gap-1 font-medium">
+                <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                <span>20–25 min</span>
+              </span>
+            </div>
+          </div>
+        </button>
       </div>
 
       {/* Action Row & S|M|L Inline Size Selector */}
@@ -308,64 +319,69 @@ export function ProductCard({
         {hasMultipleVariants ? (
           <div>
             {/* "Build Your Slice" Inline Size Selector */}
-            <div
-              className={cn(
-                "grid gap-1",
-                product.variants.length === 4
-                  ? "grid-cols-4"
-                  : product.variants.length === 3
-                    ? "grid-cols-3 gap-1.5"
-                    : "grid-cols-2 gap-1.5",
-              )}
-              role="group"
-              aria-label={`Select size for ${product.name}`}
-            >
-              {product.variants.map((v) => {
-                const isSelected = v.id === currentVariant?.id;
-                const lower = v.name.toLowerCase();
-                const shortName =
-                  lower.includes("extra") || lower === "xl" || lower.startsWith("xl")
-                    ? "XL"
-                    : lower.startsWith("small")
-                      ? "S"
-                      : lower.startsWith("medium")
-                        ? "M"
-                        : lower.startsWith("large")
-                          ? "L"
-                          : v.name;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => setSelectedVariantId(v.id)}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      "flex flex-col items-center justify-center rounded-lg border py-1 px-0.5 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
-                      isSelected
-                        ? "border-primary bg-primary/10 text-primary font-bold shadow-2xs"
-                        : "border-border bg-surface/50 text-muted-foreground hover:text-foreground hover:border-foreground/30",
-                    )}
-                  >
-                    <span className="text-[11px] font-bold">{shortName}</span>
-                    <span className="text-[10px] sm:text-[11px] font-price font-bold mt-0.5 whitespace-nowrap">
-                      {formatRs(v.price)}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="min-h-[50px] flex items-center">
+              <div
+                className={cn(
+                  "grid gap-1.5 w-full",
+                  product.variants.length === 4
+                    ? "grid-cols-2 min-[400px]:grid-cols-4"
+                    : product.variants.length === 3
+                      ? "grid-cols-3"
+                      : "grid-cols-2",
+                )}
+                role="group"
+                aria-label={`Select size for ${product.name}`}
+              >
+                {product.variants.map((v) => {
+                  const isSelected = v.id === currentVariant?.id;
+                  const lower = v.name.toLowerCase();
+                  const shortName =
+                    lower.includes("extra") || lower === "xl" || lower.startsWith("xl")
+                      ? "XL"
+                      : lower.startsWith("small")
+                        ? "S"
+                        : lower.startsWith("medium")
+                          ? "M"
+                          : lower.startsWith("large")
+                            ? "L"
+                            : v.name;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setSelectedVariantId(v.id)}
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "flex flex-col items-center justify-center rounded-xl border py-1.5 px-1 text-center transition-all cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                        isSelected
+                          ? "border-primary bg-primary/10 text-primary-text font-bold shadow-2xs"
+                          : "border-border bg-surface/50 text-muted-foreground hover:text-foreground hover:border-foreground/30",
+                      )}
+                    >
+                      <span className="text-xs font-bold leading-tight">{shortName}</span>
+                      <span className="text-[11px] font-price font-bold mt-0.5 whitespace-nowrap text-foreground">
+                        {formatRs(v.price)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Bada High-contrast Add Button */}
-            <button
+            <motion.button
               type="button"
-              onClick={() => currentVariant && handleAddVariant(currentVariant)}
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              onClick={(e) => currentVariant && handleAddVariant(currentVariant, e.currentTarget)}
               className={cn(
-                "mt-2 w-full rounded-full h-11 sm:h-12 px-4 text-center transition-all cursor-pointer font-bold shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                "mt-2 w-full rounded-full h-11 sm:h-12 px-4 text-center transition-colors cursor-pointer font-bold shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
                 addedVariantId === currentVariant?.id
                   ? "bg-emerald-600 text-white"
                   : "bg-primary hover:bg-primary-hover text-white",
               )}
-              aria-label={`Add ${product.name} ${currentVariant?.name} to cart for ${currentVariant ? formatRs(currentVariant.price) : ""}`}
+              aria-label={`Add ${product.name}, ${currentVariant?.name}, to cart for ${currentVariant ? formatRs(currentVariant.price) : ""}`}
             >
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold">
@@ -373,25 +389,37 @@ export function ProductCard({
                     <>Added ✓</>
                   ) : (
                     <>
-                      <Plus className="h-4 w-4" /> Add to Cart
+                      <Plus className="h-4 w-4 shrink-0" /> Add to Cart
                     </>
                   )}
                 </span>
-                <span className="text-sm sm:text-base font-price font-bold">
+                <span className="text-sm sm:text-base font-price font-bold shrink-0">
                   {currentVariant ? formatRs(currentVariant.price) : ""}
                 </span>
               </div>
-            </button>
+            </motion.button>
           </div>
         ) : (
           <div>
+            {/* Standard Portion Header for Single-price products to align buttons */}
+            <div className="min-h-[50px] flex items-center">
+              <div className="w-full flex items-center justify-between rounded-xl border border-dashed border-border/80 bg-surface/40 px-3 py-2 text-xs text-muted-foreground">
+                <span className="font-semibold">Regular Serving</span>
+                <span className="font-price font-bold text-foreground">
+                  {formatRs(product.variants[0]?.price ?? product.base_price ?? 0)}
+                </span>
+              </div>
+            </div>
+
             {/* Single Price Product Card Button */}
-            <button
+            <motion.button
               type="button"
               disabled={!available}
-              onClick={handleAddSingle}
+              {...(available ? { whileHover: { scale: 1.015 }, whileTap: { scale: 0.96 } } : {})}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              onClick={(e) => handleAddSingle(e.currentTarget)}
               className={cn(
-                "w-full rounded-full h-11 sm:h-12 px-4 text-center transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+                "mt-2 w-full rounded-full h-11 sm:h-12 px-4 text-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
                 addedSingle
                   ? "bg-emerald-600 text-white"
                   : "bg-primary hover:bg-primary-hover text-white",
@@ -404,36 +432,44 @@ export function ProductCard({
                     <>Added ✓</>
                   ) : (
                     <>
-                      <Plus className="h-4 w-4" /> Add to Cart
+                      <Plus className="h-4 w-4 shrink-0" /> Add to Cart
                     </>
                   )}
                 </span>
-                <span className="text-sm sm:text-base font-price font-bold">
+                <span className="text-sm sm:text-base font-price font-bold shrink-0">
                   {formatRs(product.variants[0]?.price ?? product.base_price ?? 0)}
                 </span>
               </div>
-            </button>
+            </motion.button>
           </div>
         )}
 
-        {/* Customization link when extras/modifiers exist */}
-        {hasModifiers && (
-          <div className="mt-2 text-center">
+        {/* Customization link with fixed height so cards stay 100% aligned */}
+        <div className="mt-2 h-7 flex items-center justify-center">
+          {hasModifiers ? (
             <button
               type="button"
-              onClick={() => setOpen(true)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
+              onClick={() => {
+                trackEvent("view_item", { item_name: product.name, id: product.id });
+                setOpen(true);
+              }}
+              className="inline-flex min-h-7 items-center gap-1 text-[11px] font-semibold text-primary-text hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
               aria-label={`Customize extras for ${product.name}`}
             >
               <SlidersHorizontal className="h-3 w-3" />
               <span>Customize extras</span>
             </button>
-          </div>
-        )}
+          ) : (
+            <span className="inline-block h-3" aria-hidden />
+          )}
+        </div>
       </div>
 
       {/* Full Product Customization Dialog */}
       {open && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
+
+      {/* Flying Food Particle Animation */}
+      <FlyingParticles />
     </article>
   );
 }
@@ -450,6 +486,7 @@ export function ProductDialog({
   onOpenChange: (v: boolean) => void;
 }) {
   const cart = useCart();
+  const { triggerFly, FlyingParticles } = useCartFly();
   const variants = product.variants;
   const [variantId, setVariantId] = useState<string | undefined>(variants[0]?.id);
   const [opts, setOpts] = useState<string[]>([]);
@@ -482,7 +519,11 @@ export function ProductDialog({
     });
   };
 
-  const add = () => {
+  const add = (targetEl?: HTMLElement | null) => {
+    if (targetEl) {
+      triggerFly(targetEl, img);
+    }
+
     cart.add(
       {
         kind: "product",
@@ -508,7 +549,7 @@ export function ProductDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg p-0">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden sm:max-w-lg p-0 overscroll-contain">
         <div className="relative aspect-[16/9] w-full bg-surface">
           <img src={img} alt={product.name} className="h-full w-full object-contain p-4" />
         </div>
@@ -614,12 +655,17 @@ export function ProductDialog({
                 <Plus className="h-4 w-4" />
               </button>
             </div>
-            <Button size="lg" className="min-h-12 font-bold px-6" onClick={add}>
+            <Button
+              size="lg"
+              className="min-h-12 font-bold px-6 active:scale-95 transition-transform"
+              onClick={(e) => add(e.currentTarget)}
+            >
               Add to Cart · {formatRs(unit * qty)}
             </Button>
           </div>
         </div>
       </DialogContent>
+      <FlyingParticles />
     </Dialog>
   );
 }

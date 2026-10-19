@@ -96,7 +96,7 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
         optionIds: [],
         name: "Zinger Burger",
         optionNames: [],
-        unitPrice: 399,
+        unitPrice: 650,
         quantity: 1,
         image: "",
       },
@@ -114,7 +114,7 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
         body: JSON.stringify({
           tracking_token: "mock-tracking-token-12345",
           order_number: "WEB-7788",
-          total: 399,
+          total: 650,
         }),
       });
     });
@@ -125,7 +125,7 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     await expect(guestPage.getByRole("heading", { name: /checkout/i })).toBeVisible();
 
     // Attempt to submit without filling required customer name and phone
-    const submitBtn = guestPage.getByRole("button", { name: /confirm order|place order/i });
+    const submitBtn = guestPage.getByRole("button", { name: /confirm order|place order|pre-order/i });
     if (await submitBtn.isVisible()) {
       await submitBtn.click();
       // Form validation error should prevent submission
@@ -133,7 +133,7 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     }
 
     // Fill valid phone and details
-    const nameInput = guestPage.locator("#field-name");
+    const nameInput = guestPage.locator("#field-full_name, #field-name").first();
     const phoneInput = guestPage.locator("#field-phone");
     const addressInput = guestPage.locator("#field-address");
 

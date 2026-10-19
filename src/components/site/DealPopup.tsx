@@ -28,6 +28,17 @@ export function DealPopup() {
     return () => clearTimeout(t);
   }, [deal]);
 
+  useEffect(() => {
+    if (open) {
+      const orig = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = orig;
+      };
+    }
+    return undefined;
+  }, [open]);
+
   if (!open || !deal) return null;
 
   const dismiss = () => {
@@ -61,7 +72,7 @@ export function DealPopup() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-label="Today's deal"
@@ -74,7 +85,7 @@ export function DealPopup() {
       />
       <div
         className={cn(
-          "relative w-full overflow-hidden bg-card shadow-lift animate-enter",
+          "relative w-full max-h-[90dvh] overflow-y-auto overflow-x-hidden bg-card shadow-lift animate-enter overscroll-contain",
           "rounded-t-3xl sm:mx-4 sm:max-w-md sm:rounded-3xl",
         )}
       >

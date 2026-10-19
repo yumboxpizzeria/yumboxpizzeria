@@ -1,16 +1,24 @@
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 import { useCart } from "@/lib/cart";
 import { formatRs, type Deal } from "@/lib/menu";
 import { dealImage } from "@/lib/images";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
+import { useCartFly } from "@/components/motion/useCartFly";
 
 /** Simple, clean food-catalogue deal card matching reference aesthetic */
 export function DealCard({ deal, feature = false }: { deal: Deal; feature?: boolean }) {
   const cart = useCart();
+  const { triggerFly, FlyingParticles } = useCartFly();
   const img = dealImage(deal.image_url, deal.name, deal.description);
 
-  const add = () => {
+  const add = (targetEl?: HTMLElement | null) => {
+    if (targetEl) {
+      triggerFly(targetEl, img);
+    }
+
     cart.add({
       kind: "deal",
       id: deal.id,
@@ -20,6 +28,11 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
       variantName: deal.description,
       unitPrice: deal.price,
       image: img,
+    });
+    trackEvent("add_to_cart", {
+      item_name: deal.name,
+      id: deal.id,
+      value: deal.price,
     });
     toast.success(`${deal.name} added to cart`, {
       action: {
@@ -66,13 +79,13 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
 
         {/* Product Information */}
         <div className={cn("pt-3 sm:pt-3.5 px-0.5", feature && "md:p-2")}>
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-primary">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-primary-text block h-4 truncate">
             SPECIAL DEAL
           </span>
-          <h3 className="mt-0.5 font-heading text-lg sm:text-[19px] font-bold uppercase tracking-wide text-foreground leading-tight">
+          <h3 className="mt-0.5 font-heading text-lg sm:text-[19px] font-bold uppercase tracking-wide text-foreground leading-tight line-clamp-2 h-[2.75rem] overflow-hidden flex items-start">
             {deal.name}
           </h3>
-          <p className="mt-1 text-xs leading-normal text-muted-foreground min-h-[2.6rem]">
+          <p className="mt-1 text-xs leading-normal text-muted-foreground line-clamp-2 h-[2.5rem] overflow-hidden">
             {deal.description}
           </p>
         </div>
@@ -80,22 +93,28 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
 
       {/* Action Row with Rounded-Full Pill Button */}
       <div className="mt-auto pt-3">
-        <button
+        <motion.button
           type="button"
-          onClick={add}
-          className="w-full rounded-full h-11 sm:h-12 px-4 text-center bg-primary hover:bg-primary-hover text-white transition-all cursor-pointer font-bold shadow-2xs active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          whileHover={{ scale: 1.015 }}
+          whileTap={{ scale: 0.96 }}
+          transition={{ type: "spring", stiffness: 400, damping: 25 }}
+          onClick={(e) => add(e.currentTarget)}
+          className="w-full rounded-full h-11 sm:h-12 px-4 text-center bg-primary hover:bg-primary-hover text-white transition-colors cursor-pointer font-bold shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
           aria-label={`Order ${deal.name} for ${formatRs(deal.price)}`}
         >
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold">
-              <Plus className="h-4 w-4" /> Add to Cart
+              <Plus className="h-4 w-4 shrink-0" /> Add to Cart
             </span>
-            <span className="text-sm sm:text-base font-price font-bold">
+            <span className="text-sm sm:text-base font-price font-bold shrink-0">
               {formatRs(deal.price)}
             </span>
           </div>
-        </button>
+        </motion.button>
       </div>
+
+      {/* Flying Food Particle Animation */}
+      <FlyingParticles />
     </article>
   );
 }
@@ -103,9 +122,14 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
 /** Secondary offer: photo on the left, details on the right */
 export function DealCompact({ deal }: { deal: Deal }) {
   const cart = useCart();
+  const { triggerFly, FlyingParticles } = useCartFly();
   const img = dealImage(deal.image_url, deal.name, deal.description);
 
-  const add = () => {
+  const add = (targetEl?: HTMLElement | null) => {
+    if (targetEl) {
+      triggerFly(targetEl, img);
+    }
+
     cart.add({
       kind: "deal",
       id: deal.id,
@@ -116,6 +140,11 @@ export function DealCompact({ deal }: { deal: Deal }) {
       unitPrice: deal.price,
       image: img,
     });
+    trackEvent("add_to_cart", {
+      item_name: deal.name,
+      id: deal.id,
+      value: deal.price,
+    });
     toast.success(`${deal.name} added to cart`, {
       action: {
         label: "View Cart",
@@ -125,7 +154,7 @@ export function DealCompact({ deal }: { deal: Deal }) {
   };
 
   return (
-    <article className="group grid grid-cols-[38%_1fr] rounded-lg border border-border/70 bg-card p-3 shadow-none transition-colors">
+    <article className="group grid grid-cols-[38%_1fr] rounded-lg border border-border/70 bg-card p-3 shadow-none transition-colors relative">
       <div className="relative overflow-hidden rounded-md bg-white">
         <img
           src={img}
@@ -139,7 +168,7 @@ export function DealCompact({ deal }: { deal: Deal }) {
       </div>
       <div className="flex flex-col justify-between pl-3.5">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary-text">
             SPECIAL DEAL
           </span>
           <p className="mt-0.5 font-heading text-base font-bold uppercase leading-tight line-clamp-1">
@@ -148,19 +177,25 @@ export function DealCompact({ deal }: { deal: Deal }) {
           <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">{deal.description}</p>
         </div>
         <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between gap-2">
-          <span className="font-price text-sm sm:text-base font-bold text-foreground">
+          <span className="font-price text-sm sm:text-base font-bold text-foreground shrink-0">
             {formatRs(deal.price)}
           </span>
-          <button
+          <motion.button
             type="button"
-            onClick={add}
-            className="flex items-center gap-1 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            onClick={(e) => add(e.currentTarget)}
+            className="flex min-h-10 items-center gap-1 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0"
             aria-label={`Order ${deal.name}`}
           >
-            <Plus className="h-3 w-3" /> Order Now
-          </button>
+            <Plus className="h-3.5 w-3.5" /> Order Now
+          </motion.button>
         </div>
       </div>
+
+      {/* Flying Food Particle Animation */}
+      <FlyingParticles />
     </article>
   );
 }
