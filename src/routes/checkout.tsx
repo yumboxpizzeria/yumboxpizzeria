@@ -107,7 +107,9 @@ function Checkout() {
     if (submitting) return;
 
     if (type === "delivery" && cart.subtotal < MIN_ORDER_DELIVERY) {
-      setServerError(`Minimum delivery order is Rs. ${MIN_ORDER_DELIVERY}. Please add more items or choose pickup.`);
+      setServerError(
+        `Minimum delivery order is Rs. ${MIN_ORDER_DELIVERY}. Please add more items or choose pickup.`,
+      );
       return;
     }
 
@@ -246,9 +248,7 @@ function Checkout() {
                   <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-foreground">Pickup Location</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {SHOP_ADDRESS}
-                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{SHOP_ADDRESS}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Service: Takeaway / Store Pickup (Cash only)
                     </p>
@@ -380,7 +380,9 @@ function Checkout() {
                   Pay on delivery via {method === "jazzcash" ? "JazzCash" : "EasyPaisa"}
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  Pay on delivery via JazzCash/EasyPaisa. Our rider will share the Till ID / QR at your door, or we will send the account number when we confirm your order by phone. No advance payment needed.
+                  Pay on delivery via JazzCash/EasyPaisa. Our rider will share the Till ID / QR at
+                  your door, or we will send the account number when we confirm your order by phone.
+                  No advance payment needed.
                 </p>
               </div>
             )}
@@ -414,8 +416,8 @@ function Checkout() {
           </dl>
           {type === "delivery" && (
             <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted-foreground">
-              Delivery charges (from Rs. {DELIVERY_FEE_FROM}) are confirmed by phone according to your exact
-              location.
+              Delivery charges (from Rs. {DELIVERY_FEE_FROM}) are confirmed by phone according to
+              your exact location.
             </p>
           )}
 

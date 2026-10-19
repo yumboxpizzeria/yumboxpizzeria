@@ -34,11 +34,7 @@ export function imageFor(
   return categoryFoodImage(categorySlug, productName);
 }
 
-export const dealImage = (
-  url?: string | null,
-  name?: string,
-  description?: string,
-): string => {
+export const dealImage = (url?: string | null, name?: string, description?: string): string => {
   if (url) return url;
   const text = `${name || ""} ${description || ""}`.toLowerCase();
 
@@ -74,12 +70,14 @@ export function categoryFoodImage(slug?: string, name?: string): string {
   if (s) {
     if (s.includes("burger")) return burgers;
     if (s.includes("wrap") || s.includes("shawarma") || s.includes("roll")) return wraps;
-    if (s.includes("wing") || s.includes("crispy") || s.includes("chicken") || s.includes("piece")) return chicken;
+    if (s.includes("wing") || s.includes("crispy") || s.includes("chicken") || s.includes("piece"))
+      return chicken;
     if (s.includes("fries") || s.includes("fry")) return fries;
     if (s.includes("pasta") || s.includes("macaroni")) return pasta;
     if (s.includes("sandwich") || s.includes("panini")) return sandwich;
     if (s.includes("drink") || s.includes("beverage")) return drinks;
-    if (s.includes("side") || s.includes("dip") || s.includes("sauce") || s.includes("extra")) return sides;
+    if (s.includes("side") || s.includes("dip") || s.includes("sauce") || s.includes("extra"))
+      return sides;
     if (
       s.includes("pan") ||
       s.includes("crust") ||
@@ -152,4 +150,15 @@ export const categoryTagline: Record<string, string> = {
   pasta: "Rich, creamy, Italian flavour.",
   sandwich: "Grilled to perfection.",
   fries: "Crispy golden perfection.",
+  "the-ultimate-pan": "Pan pizza. Loaded and baked hot.",
+  "the-thin-edge": "Stuffed crust, sauce-filled edge.",
+  "crown-crust": "Sauce-ring crown, extra loaded bite.",
+  "yum-thin-crust": "Crisp thin crust, big flavour.",
+  "double-decker-series": "Two layers. Double the pizza.",
+  "yum-wraps": "Fresh wraps. Big flavour.",
+  "yum-burgers": "Crispy fillets, toasted buns.",
+  wings: "Crispy, saucy, seriously good.",
+  "side-line": "The perfect add-ons to your meal.",
+  "crispy-fried-piece": "Crispy fried chicken, made to share.",
+  shawarma: "Rolled hot, garlic and spice.",
 };

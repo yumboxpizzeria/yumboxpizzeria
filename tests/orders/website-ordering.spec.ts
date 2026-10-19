@@ -125,7 +125,9 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     await expect(guestPage.getByRole("heading", { name: /checkout/i })).toBeVisible();
 
     // Attempt to submit without filling required customer name and phone
-    const submitBtn = guestPage.getByRole("button", { name: /confirm order|place order|pre-order/i });
+    const submitBtn = guestPage.getByRole("button", {
+      name: /confirm order|place order|pre-order/i,
+    });
     if (await submitBtn.isVisible()) {
       await submitBtn.click();
       // Form validation error should prevent submission

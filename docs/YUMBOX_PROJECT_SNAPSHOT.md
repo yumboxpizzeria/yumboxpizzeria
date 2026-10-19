@@ -1,6 +1,7 @@
 # YUMBOX Project Snapshot
 
 ## Snapshot Date
+
 - **Date**: 2026-10-04
 - **Local Time**: 17:50 PKT (UTC+5)
 - **Status**: Read-only engineering audit baseline. No code modified.
@@ -8,6 +9,7 @@
 ---
 
 ## Git State
+
 - **Repository Detection**: Connected to GitHub repository `masimkhan-dev/yumboxpizzeria` on branch `main`.
 - **Origin / Context**: The workspace represents the standalone YUMBOX project codebase.
 - **Git Branch / HEAD**: `main`.
@@ -17,6 +19,7 @@
 ---
 
 ## Tech Stack
+
 - **Framework & SSR**: TanStack Start (`@tanstack/react-start` 1.168.60) with Nitro (`nitro` 3.0.260603-beta, Cloudflare preset).
 - **Client Routing**: TanStack Router (`@tanstack/react-router` 1.170.41, file-based routing via `src/routeTree.gen.ts`).
 - **Data Fetching & State**: TanStack Query (`@tanstack/react-query` ^5.101.1).
@@ -145,6 +148,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Public Website
+
 1. **Homepage (`/`)**:
    - Branded Hero with CTA buttons ("Order Now", "See Deals") using `src/assets/hero.jpg`.
    - Category navigation tabs (`CategoryTabs.tsx`).
@@ -169,7 +173,7 @@ PostgreSQL Database (Supabase)
 6. **Checkout Flow (`src/routes/checkout.tsx`)**:
    - Choice of order type: **Delivery** or **Collection**.
    - Delivery validation: full name (2–100 chars), Pakistani mobile number (`03XXXXXXXXX`), address (minimum 5 chars).
-   - Website Delivery Fee Behavior: `area_id` is sent as `null`. Order is placed with `delivery_fee = 0` and `delivery_fee_confirmed = false`. User is informed in UI: *"Confirmed by phone. You pay when you receive your order."*
+   - Website Delivery Fee Behavior: `area_id` is sent as `null`. Order is placed with `delivery_fee = 0` and `delivery_fee_confirmed = false`. User is informed in UI: _"Confirmed by phone. You pay when you receive your order."_
    - Payment method selection (`cash`, `jazzcash`, `easypaisa`, `card`). All orders start as `pending` payment.
    - Idempotency key generated per form lifecycle via `crypto.randomUUID()`.
    - Calls Supabase database function `place_order(p)`.
@@ -182,6 +186,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## POS (Point of Sale)
+
 - **Path**: `/pos` (SSR disabled; client-side only).
 - **Access Control**: Validates session and `user_roles`. Requires `admin`, `manager`, or `cashier` for billing functions. Users with only the `kitchen` role get a restricted read-only queue.
 - **Header**:
@@ -223,6 +228,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Kitchen
+
 - **KDS Status**: Explicitly excluded per roadmap; YUMBOX operations run on paper tickets (KOT) rather than interactive kitchen screens.
 - **Kitchen Staff Role**:
   - If a staff member with only the `kitchen` role logs into `/pos`, the interface switches to `kitchenQueueQuery` calling RPC `kitchen_queue()`.
@@ -235,6 +241,7 @@ PostgreSQL Database (Supabase)
 ## Database
 
 ### Tables
+
 1. **`orders`**:
    - Columns: `id`, `order_number` (e.g. `YB-1001`), `source` (`online`, `pos`, `walk_in`, `phone`, `website`), `order_type` (`delivery`, `collection`, `walk_in`), `status` (`pending`, `accepted`, `preparing`, `ready`, `out_for_delivery`, `completed`, `cancelled`), `customer_id`, `customer_name`, `customer_phone`, `customer_email`, `address`, `area_id`, `area_name`, `instructions`, `subtotal`, `delivery_fee`, `delivery_fee_confirmed` (boolean, default true), `total`, `tracking_token` (UUID), `idempotency_key`, `created_by`, `cancel_reason`, `created_at`, `updated_at`.
 2. **`order_items`**:
@@ -277,6 +284,7 @@ PostgreSQL Database (Supabase)
     - Columns: `id`, `actor_id`, `action`, `entity`, `entity_id`, `details` (JSONB), `created_at`.
 
 ### Core Database Functions (RPC)
+
 - `_create_order(p jsonb, _source order_source, _status order_status)`: Core atomic transaction. Re-calculates and validates every price against active catalog tables. Rejects inactive items/deals. Inserts order, items, modifiers, pending payment, and status history.
 - `place_order(p jsonb)`: Public wrapper for website. Enforces delivery/collection, rate-limits pending orders per phone (max 3 in 2 hours), calls `_create_order` with status `pending`, strips internal IDs from return payload.
 - `pos_place_order(p jsonb)`: Staff wrapper for POS. Requires `cashier+`. Accepts manual delivery fee, creates order as `accepted`, handles immediate payment recording if tendered.
@@ -357,6 +365,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Payment Flow
+
 1. **Creation**: When an order is placed (`place_order` or `pos_place_order`), a corresponding row is created in `public.payments` with `status = 'pending'` and `amount = total`.
 2. **Immediate POS Payment**: If the walk-in customer pays immediately at the counter, `pos_place_order` accepts `payment: { paid: true, amount_tendered: X }` and marks the payment `status = 'paid'`, recording `recorded_by = auth.uid()`.
 3. **Deferred / COD Payment**: If payment is pending (website delivery, collection, or unpaid phone order), the cashier opens the `PayDialog` in the POS queue upon receiving cash or receiving digital transfer, calling `record_payment`.
@@ -366,6 +375,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Delivery Flow
+
 1. **Customer Checkout**: Customer selects "Delivery", enters their address and mobile number. No delivery area selection is required. Order is created with `delivery_fee = 0` and `delivery_fee_confirmed = false`.
 2. **POS Alert**: Incoming delivery order appears in the "New website" queue tab with an orange border and plays a two-tone chime.
 3. **Staff Confirmation**: Cashier contacts the customer by phone, agrees on the delivery charges, and enters the fee in the inline `FeeEditor`.
@@ -375,6 +385,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Receipt
+
 - **File**: `src/lib/print.ts` (`receiptHtml`).
 - **Target Hardware**: Standard 80mm ESC/POS thermal receipt printers.
 - **Content**:
@@ -392,6 +403,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## KOT (Kitchen Order Ticket)
+
 - **File**: `src/lib/print.ts` (`kotHtml`).
 - **Target Hardware**: 80mm thermal printers in kitchen/preparation stations.
 - **Content**:
@@ -406,6 +418,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## New Order Alerts
+
 - **File**: `src/lib/order-alerts.ts` (`useNewOrderAlerts`, `playBeep`).
 - **Mechanism**:
   - Uses the Web Audio API with procedural dual-frequency sine wave oscillators (880 Hz followed by 1320 Hz) with an exponential gain envelope.
@@ -422,6 +435,7 @@ PostgreSQL Database (Supabase)
 ## Security
 
 ### Strengths
+
 - **Server-Side Pricing**: No client-side price tampering is possible. All computations occur within `_create_order` inside PostgreSQL.
 - **Strict Table RLS**: `orders`, `order_items`, `order_item_modifiers`, and `payments` allow **zero** direct client-side insertions or mutations.
 - **Role Isolation**:
@@ -433,6 +447,7 @@ PostgreSQL Database (Supabase)
 - **Input Sanitization**: Extensive regex validation on phone numbers (`03XXXXXXXXX`), character length limits on text fields, and range checks on financial inputs (e.g., cash tendered up to 10,000,000 PKR).
 
 ### Weaknesses / Risks
+
 - See Known Issues below (notably P1 and P2 items).
 
 ---
@@ -440,6 +455,7 @@ PostgreSQL Database (Supabase)
 ## Performance
 
 ### Observations
+
 1. **Public Image Formats**: Category fallback images in `src/assets/` (`cat-pizzas.jpg`, `hero.jpg`, etc.) are uncompressed JPEGs ranging from 100 KB to 156 KB. `public/favicon.png` is 123 KB. Converting these to WebP or AVIF would reduce initial mobile load weights significantly on Pakistani mobile networks.
 2. **Query Caching**: `menuQuery`, `dealsQuery`, and `settingsQuery` have `staleTime: 60_000` (1 minute), preventing redundant Supabase round-trips while browsing between pages.
 3. **Unused Component Libraries**: Multiple Radix UI primitives and shadcn components (`recharts`, `react-day-picker`, `cmdk`, `react-resizable-panels`, `input-otp`, `vaul`) are installed and packaged in `components/ui/`, though not utilized by YUMBOX routes. Tree-shaking removes most from public bundles, but their dependencies remain in `node_modules`.
@@ -450,6 +466,7 @@ PostgreSQL Database (Supabase)
 ## SEO
 
 ### Current State
+
 - **Title & Description Tags**: Each public route (`/`, `/menu`, `/deals`, `/about`, `/contact`) sets custom descriptive titles and meta descriptions tailored to Peshawar search intent.
 - **Internal / Private Routes**: `/checkout`, `/order-confirmation`, `/track-order`, `/staff`, `/pos`, and `/admin` have `robots: noindex` meta tags.
 - **Robots.txt**: Exists in `public/robots.txt`, allowing major search engine bots.
@@ -463,6 +480,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Dependencies
+
 - **Core Production Dependencies**:
   - Framework: `@tanstack/react-start`, `@tanstack/react-router`, `@tanstack/router-plugin`, `nitro`
   - Core: `react`, `react-dom`, `vite`, `typescript`
@@ -484,6 +502,7 @@ PostgreSQL Database (Supabase)
 ---
 
 ## Environment Variables
+
 The application references the following environment variable names (values must remain confidential):
 
 - `SUPABASE_PROJECT_ID` (Required)
@@ -499,9 +518,11 @@ The application references the following environment variable names (values must
 ## Known Issues
 
 ### P0 (Critical)
-*None detected.* Order pricing, payment handling, database RLS, and status transitions operate with strict server-side safeguards.
+
+_None detected._ Order pricing, payment handling, database RLS, and status transitions operate with strict server-side safeguards.
 
 ### P1 (High)
+
 1. **Web Audio Autoplay Suspension on POS Startup**:
    - **What**: Modern browsers block Web Audio playback until explicit user interaction on the page.
    - **Why it matters**: If a cashier reloads the POS screen and leaves the terminal idle on the counter without tapping the screen, incoming web order chimes will not play until the first screen interaction.
@@ -509,6 +530,7 @@ The application references the following environment variable names (values must
    - **Safest Recommended Fix**: Render a prominent visual alert banner or modal ("Tap to enable live order chime") when `ctx.state !== 'running'`.
 
 ### P2 (Medium)
+
 1. **Activity Log (`Audit`) RPC Permission Failure for Non-Admin Managers**:
    - **What**: In `src/components/admin/Staff.tsx` (line 94), the `Audit()` component attempts to call `supabase.rpc("admin_list_staff")` to resolve staff emails for actor IDs. However, `admin_list_staff` strictly requires `has_role(auth.uid(), 'admin')`.
    - **Why it matters**: A staff member with the `manager` role has RLS permission to view the activity log, but their query will crash or display an error because `admin_list_staff()` throws an authorization exception for non-admins.
@@ -521,6 +543,7 @@ The application references the following environment variable names (values must
    - **Safest Recommended Fix**: Run `npm run format` or adjust prettier rules in `eslint.config.js` when editing is authorized.
 
 ### P3 (Low)
+
 1. **Missing Sitemap & Structured Data**:
    - **What**: No `sitemap.xml` file exists, and no JSON-LD LocalBusiness / Restaurant structured schema is injected on the public pages.
    - **Why it matters**: Sub-optimal search engine crawling and missed rich-snippet opportunities on Google search results.
@@ -535,6 +558,7 @@ The application references the following environment variable names (values must
 ---
 
 ## Current Strengths
+
 1. **Ironclad Server-Side Financials**: Orders, line totals, and payment amounts cannot be manipulated by client-side tampering. The database recalculates every price from active catalog rows.
 2. **Zero Direct Client Inserts to Core Tables**: RLS completely blocks client-side direct writes to `orders`, `order_items`, `order_item_modifiers`, and `payments`. Everything flows through vetted `SECURITY DEFINER` stored procedures.
 3. **Role-Based Least Privilege**: Cashier, Manager, and Admin roles are enforced in database logic. The Kitchen role is isolated and strictly barred from viewing customer PII or financial metrics.
@@ -545,6 +569,7 @@ The application references the following environment variable names (values must
 ---
 
 ## Recommended Next Steps (When Development Resumes)
+
 1. **Resolve Manager Audit Query**: Allow managers to resolve staff emails in the activity log or add fallback handling.
 2. **Add Visual Audio Unlock Prompt**: Ensure cashiers are prompted to tap once on initial POS load so Web Audio chime is never silently suppressed.
 3. **Convert Static Assets to WebP**: Compress category images and favicon to optimize initial page loading for mobile data.
@@ -559,16 +584,16 @@ Any modification to the following files directly affects financial accuracy, dat
 
 1. **`supabase/migrations/20261004022205_*.sql` & `20261004055957_*.sql`**:
    - Contains `_create_order`, `place_order`, `pos_place_order`, `set_delivery_fee`, and `update_order_status`.
-   - *Risk*: Any syntax change or pricing logic tweak could cause payment discrepancies, failed order placement, or security vulnerabilities.
+   - _Risk_: Any syntax change or pricing logic tweak could cause payment discrepancies, failed order placement, or security vulnerabilities.
 2. **`supabase/migrations/20261002053534_*.sql` & `20261003160738_*.sql`**:
    - Contains `shifts`, `expenses`, `current_shift`, `open_shift`, `close_shift`, and `sales_report`.
-   - *Risk*: Core cash drawer and shift ledger calculation logic. Never alter without reconciling expected cash formulas.
+   - _Risk_: Core cash drawer and shift ledger calculation logic. Never alter without reconciling expected cash formulas.
 3. **`src/lib/pos.ts` & `src/lib/orders.ts`**:
    - Contains order status labels and state transition rules (`nextStatus`, `statusLabel`).
-   - *Risk*: Must remain strictly aligned with database stored procedures (`update_order_status`).
+   - _Risk_: Must remain strictly aligned with database stored procedures (`update_order_status`).
 4. **`src/lib/print.ts`**:
    - Contains 80mm thermal receipt and kitchen ticket layout.
-   - *Risk*: Print formatting breakage on real 80mm thermal receipt hardware.
+   - _Risk_: Print formatting breakage on real 80mm thermal receipt hardware.
 5. **`src/integrations/supabase/types.ts`**:
    - Generated database contract.
-   - *Risk*: Manual edits will be overwritten on generation or cause TypeScript compiler divergence.
+   - _Risk_: Manual edits will be overwritten on generation or cause TypeScript compiler divergence.

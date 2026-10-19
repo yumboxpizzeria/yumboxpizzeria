@@ -38,5 +38,8 @@ dist-ssr
 # Playwright
 test-results/
 playwright-report/
+
+# Supabase CLI temp
+supabase/.temp/
 blob-report/
 playwright/.cache/

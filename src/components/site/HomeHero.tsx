@@ -1,6 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ShoppingBag, ChevronRight, MapPin, Check, Plus, ShieldCheck, Sparkles, Star } from "lucide-react";
+import {
+  ShoppingBag,
+  ChevronRight,
+  MapPin,
+  Check,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import { toast } from "sonner";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -203,7 +212,8 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
           >
             <MapPin className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden />
             <span>
-              Delivery from Rs. {DELIVERY_FEE_FROM} • ~30–45 min ETA • Min. order Rs. {MIN_ORDER_DELIVERY}
+              Delivery from Rs. {DELIVERY_FEE_FROM} • ~30–45 min ETA • Min. order Rs.{" "}
+              {MIN_ORDER_DELIVERY}
             </span>
           </motion.p>
         </motion.div>
@@ -251,7 +261,11 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
       {selectedProduct && (
         <ProductDialog
           product={selectedProduct}
-          img={imageFor(selectedProduct.image_url, catSlug.get(selectedProduct.category_id), selectedProduct.name)}
+          img={imageFor(
+            selectedProduct.image_url,
+            catSlug.get(selectedProduct.category_id),
+            selectedProduct.name,
+          )}
           open={!!selectedProduct}
           onOpenChange={(open) => !open && setSelectedProduct(null)}
         />
@@ -297,7 +311,11 @@ function HeroFeaturedCard({
       unitPrice: product.base_price!,
       image: img,
     });
-    trackEvent("add_to_cart", { item_name: product.name, id: product.id, value: product.base_price! });
+    trackEvent("add_to_cart", {
+      item_name: product.name,
+      id: product.id,
+      value: product.base_price!,
+    });
     toast.success(`${product.name} added to cart`, {
       action: {
         label: "View Cart",

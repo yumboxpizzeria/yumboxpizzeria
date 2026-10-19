@@ -11,11 +11,7 @@ declare global {
 }
 
 export type AnalyticsEventName =
-  | "view_item"
-  | "add_to_cart"
-  | "begin_checkout"
-  | "purchase"
-  | string;
+  "view_item" | "add_to_cart" | "begin_checkout" | "purchase" | string;
 
 export function trackEvent(name: AnalyticsEventName, payload?: Record<string, unknown>): void {
   if (typeof window === "undefined") return;

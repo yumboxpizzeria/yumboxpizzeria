@@ -61,8 +61,12 @@ function Contact() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <p className="eyebrow text-primary-text font-bold">Contact</p>
-            <span className="text-muted-foreground text-xs" aria-hidden>•</span>
-            <span className="text-xs font-semibold text-muted-foreground">Fast food restaurant</span>
+            <span className="text-muted-foreground text-xs" aria-hidden>
+              •
+            </span>
+            <span className="text-xs font-semibold text-muted-foreground">
+              Fast food restaurant
+            </span>
           </div>
 
           <h1 className="mt-3 text-4xl sm:text-5xl lg:text-[56px] font-extrabold uppercase leading-[1.04] tracking-[0.01em] text-foreground">
@@ -132,7 +136,10 @@ function Contact() {
               <p className="text-foreground">Cash only (Takeaway & Delivery)</p>
             </Row>
             <Row icon={Mail} label="Email">
-              <a href={`mailto:${s?.email || "info@yumboxpizzeria.com"}`} className="hover:text-primary">
+              <a
+                href={`mailto:${s?.email || "info@yumboxpizzeria.com"}`}
+                className="hover:text-primary"
+              >
                 {s?.email || "info@yumboxpizzeria.com"}
               </a>
             </Row>
@@ -143,11 +150,14 @@ function Contact() {
             <div className="flex items-start gap-3">
               <ShieldCheck className="h-5 w-5 text-primary-text shrink-0 mt-0.5" aria-hidden />
               <div>
-                <h2 className="font-bold text-sm text-foreground">Quality Guarantee & Replacement</h2>
+                <h2 className="font-bold text-sm text-foreground">
+                  Quality Guarantee & Replacement
+                </h2>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                  We guarantee fresh, hot food delivered to your door. If you ever receive an incorrect,
-                  damaged, or spilled item, contact our helpline on phone or WhatsApp within 30 minutes
-                  of delivery with a photo, and we will promptly send a fresh replacement.
+                  We guarantee fresh, hot food delivered to your door. If you ever receive an
+                  incorrect, damaged, or spilled item, contact our helpline on phone or WhatsApp
+                  within 30 minutes of delivery with a photo, and we will promptly send a fresh
+                  replacement.
                 </p>
               </div>
             </div>

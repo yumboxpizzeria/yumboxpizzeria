@@ -146,15 +146,15 @@ function Header() {
 
           if (currentY <= 60) {
             setHeaderVisible(true);
-            document.documentElement.dataset['headerHidden'] = "false";
+            document.documentElement.dataset["headerHidden"] = "false";
           } else if (currentY > lastScrollY.current + 12) {
             // Scrolling down
             setHeaderVisible(false);
-            document.documentElement.dataset['headerHidden'] = "true";
+            document.documentElement.dataset["headerHidden"] = "true";
           } else if (currentY < lastScrollY.current - 12) {
             // Scrolling up
             setHeaderVisible(true);
-            document.documentElement.dataset['headerHidden'] = "false";
+            document.documentElement.dataset["headerHidden"] = "false";
           }
           lastScrollY.current = currentY;
           ticking = false;
@@ -580,8 +580,9 @@ function Footer() {
               <p className="font-semibold text-foreground">1. Delivery & Collection</p>
               <p>
                 We deliver across Peshawar from 12:00 PM to 4:00 AM daily. Standard delivery starts
-                from Rs. {DELIVERY_FEE_FROM} with a minimum order requirement of Rs. {MIN_ORDER_DELIVERY} for delivery orders. Specific delivery fees
-                depend on delivery distance and are confirmed by phone prior to order dispatch.
+                from Rs. {DELIVERY_FEE_FROM} with a minimum order requirement of Rs.{" "}
+                {MIN_ORDER_DELIVERY} for delivery orders. Specific delivery fees depend on delivery
+                distance and are confirmed by phone prior to order dispatch.
               </p>
             </div>
             <div>
@@ -609,10 +610,11 @@ function Footer() {
             <div>
               <p className="font-semibold text-foreground">5. Quality Guarantee & Replacement</p>
               <p>
-                We take great pride in our food quality and packaging. In the rare event of an incorrect,
-                damaged, or spilled item, please contact our hotline on phone or WhatsApp (+92 331 2211795)
-                within 30 minutes of delivery with a photo of the food and receipt, and our team will
-                immediately arrange a fresh replacement or issue an order credit.
+                We take great pride in our food quality and packaging. In the rare event of an
+                incorrect, damaged, or spilled item, please contact our hotline on phone or WhatsApp
+                (+92 331 2211795) within 30 minutes of delivery with a photo of the food and
+                receipt, and our team will immediately arrange a fresh replacement or issue an order
+                credit.
               </p>
             </div>
           </div>
@@ -675,7 +677,11 @@ function StickyMobileCartBar() {
       <button
         type="button"
         onClick={() => {
-          trackEvent("begin_checkout", { step: "view_cart", count: cart.count, subtotal: cart.subtotal });
+          trackEvent("begin_checkout", {
+            step: "view_cart",
+            count: cart.count,
+            subtotal: cart.subtotal,
+          });
           cart.setOpen(true);
         }}
         aria-label={`View cart with ${cart.count} items, total ${formatRs(cart.subtotal)}`}
@@ -701,7 +707,9 @@ function StickyMobileCartBar() {
 export function SiteLayout({ children }: { children: ReactNode }) {
   const cart = useCart();
   return (
-    <div className={cn("flex min-h-screen flex-col bg-background", cart.count > 0 && "pb-24 lg:pb-0")}>
+    <div
+      className={cn("flex min-h-screen flex-col bg-background", cart.count > 0 && "pb-24 lg:pb-0")}
+    >
       <AnnouncementBar />
       <Header />
       <main className="flex-1">

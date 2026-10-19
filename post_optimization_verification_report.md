@@ -9,39 +9,43 @@
 
 ## 1. Executive Summary & Verification Scorecard
 
-| Area | Status | Verified Outcome |
-| :--- | :---: | :--- |
-| **Playwright Test Suite** | ✅ **30 / 30 PASSED** | Previous failing test (#30 in `kot-and-receipt.spec.ts`) diagnosed, corrected, and verified passing in 2.3s. |
-| **Order Freshness & POS Latency** | ✅ **VERIFIED & HARDENED** | Explicit `refetchOnWindowFocus: true` and a 20s background safety poll added to `queueQuery`. WebSocket reconnection invalidation enforced. |
-| **Cache Invalidation & Authoritative Pricing** | ✅ **VERIFIED** | Pricing is re-calculated server-side in PostgreSQL RPCs (`place_order`, `pos_place_order`). Client cache invalidation verified across all mutations. |
-| **Staff Auth & Role Revocation Security** | ✅ **VERIFIED & SECURED** | Role changes in Admin now invalidate both `admin-staff` and `user_roles`. Logout explicitly purges `user_roles` query cache from memory. |
-| **Lazy-Loaded Admin Modules** | ✅ **VERIFIED** | Deep-links (`?tab=`), browser refresh, and history navigation verified via automated tests. Zero blank screen defects. |
-| **Signed URLs & Image Fallback Clarification** | ⚠️ **CLARIFIED** | Fallback gracefully displays bundled category photos on network/URL failures, but does **not** regenerate expired signed URLs. 10-year signed link duration evaluated. |
-| **Code Hygiene (Lint & Build)** | ✅ **PASSED (0 ERRORS)** | `npm run build` completed in **984ms**; `npm run lint` passed with **0 errors**. |
-| **Git & Deployment Status** | ⚠️ **CLARIFIED** | Commit `1e63875` is pushed to `origin/main`. Subsequent performance optimizations remain uncommitted local changes awaiting final user review. |
+| Area                                           |           Status           | Verified Outcome                                                                                                                                                       |
+| :--------------------------------------------- | :------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Playwright Test Suite**                      |   ✅ **30 / 30 PASSED**    | Previous failing test (#30 in `kot-and-receipt.spec.ts`) diagnosed, corrected, and verified passing in 2.3s.                                                           |
+| **Order Freshness & POS Latency**              | ✅ **VERIFIED & HARDENED** | Explicit `refetchOnWindowFocus: true` and a 20s background safety poll added to `queueQuery`. WebSocket reconnection invalidation enforced.                            |
+| **Cache Invalidation & Authoritative Pricing** |      ✅ **VERIFIED**       | Pricing is re-calculated server-side in PostgreSQL RPCs (`place_order`, `pos_place_order`). Client cache invalidation verified across all mutations.                   |
+| **Staff Auth & Role Revocation Security**      | ✅ **VERIFIED & SECURED**  | Role changes in Admin now invalidate both `admin-staff` and `user_roles`. Logout explicitly purges `user_roles` query cache from memory.                               |
+| **Lazy-Loaded Admin Modules**                  |      ✅ **VERIFIED**       | Deep-links (`?tab=`), browser refresh, and history navigation verified via automated tests. Zero blank screen defects.                                                 |
+| **Signed URLs & Image Fallback Clarification** |      ⚠️ **CLARIFIED**      | Fallback gracefully displays bundled category photos on network/URL failures, but does **not** regenerate expired signed URLs. 10-year signed link duration evaluated. |
+| **Code Hygiene (Lint & Build)**                |  ✅ **PASSED (0 ERRORS)**  | `npm run build` completed in **984ms**; `npm run lint` passed with **0 errors**.                                                                                       |
+| **Git & Deployment Status**                    |      ⚠️ **CLARIFIED**      | Commit `1e63875` is pushed to `origin/main`. Subsequent performance optimizations remain uncommitted local changes awaiting final user review.                         |
 
 ---
 
 ## 2. Priority Check 1: Investigation of the Single Failing Playwright Test (29/30 ➔ 30/30)
 
 ### Defect Identified:
-* **Failing Test:** `[MOCKED] POS order placement triggers print interception without hanging` (`tests/printing/kot-and-receipt.spec.ts:107`)
-* **Root Cause:** In the test setup at line 122 of `kot-and-receipt.spec.ts`, the intercepted route for `**/rest/v1/orders*` fulfilled with a **single raw object** `{ ...mockOrder, order_number: "YB-5502" }`.
-* **Mechanism of Failure:** When the test navigated to `/pos`, `useQuery(queueQueryFor(canCash))` executed against that route. `Workspace` in `pos.tsx` evaluates `const data = raw ?? []; const pending = data.filter(...)`. Because `raw` was an object instead of an array, JavaScript threw an uncaught `TypeError: data.filter is not a function`. TanStack Start caught this error and rendered the application's global `ErrorComponent` ("This page didn't load"). The expected product catalog card (`button:has(p.font-heading)`) was never rendered.
-* **Fix Applied:** Changed the mock response in `kot-and-receipt.spec.ts:126` to return an **array** `[{ ...mockOrder, order_number: "YB-5502" }]`.
-* **Execution Result:** Test passed immediately in **2.3 seconds**.
-* **Current Suite Result:** **30 / 30 tests passing (100% green)** in 36.4 seconds.
+
+- **Failing Test:** `[MOCKED] POS order placement triggers print interception without hanging` (`tests/printing/kot-and-receipt.spec.ts:107`)
+- **Root Cause:** In the test setup at line 122 of `kot-and-receipt.spec.ts`, the intercepted route for `**/rest/v1/orders*` fulfilled with a **single raw object** `{ ...mockOrder, order_number: "YB-5502" }`.
+- **Mechanism of Failure:** When the test navigated to `/pos`, `useQuery(queueQueryFor(canCash))` executed against that route. `Workspace` in `pos.tsx` evaluates `const data = raw ?? []; const pending = data.filter(...)`. Because `raw` was an object instead of an array, JavaScript threw an uncaught `TypeError: data.filter is not a function`. TanStack Start caught this error and rendered the application's global `ErrorComponent` ("This page didn't load"). The expected product catalog card (`button:has(p.font-heading)`) was never rendered.
+- **Fix Applied:** Changed the mock response in `kot-and-receipt.spec.ts:126` to return an **array** `[{ ...mockOrder, order_number: "YB-5502" }]`.
+- **Execution Result:** Test passed immediately in **2.3 seconds**.
+- **Current Suite Result:** **30 / 30 tests passing (100% green)** in 36.4 seconds.
 
 ---
 
 ## 3. Priority Check 2: POS & Kitchen Order Freshness (`refetchOnWindowFocus`)
 
 ### Risk Analysis:
+
 Setting `refetchOnWindowFocus: false` globally in `src/router.tsx` is ideal for static/marketing pages, but poses an operational hazard for restaurant counters:
+
 1. If staff alt-tabs to WhatsApp or answer phone orders, and the WebSocket disconnects during OS power-saving/sleep, returning to the browser tab with `refetchOnWindowFocus: false` would leave the order queue stale.
 2. The kitchen station would have no guarantee of real-time consistency if WebSocket frames dropped.
 
 ### Hardening Implemented:
+
 1. **Explicit Window-Focus Override on Operational Queues ([`src/lib/pos.ts`](file:///d:/clients%20projects/pixel-perfect-implementation-main/pixel-perfect-implementation-main/src/lib/pos.ts)):**
    - Configured `refetchOnWindowFocus: true` explicitly on `queueQuery` and `kitchenQueueQuery`.
    - Set `staleTime: 5_000` (5 seconds) for operational orders. Whenever staff focuses the browser tab after answering a call or checking another app, TanStack Query immediately re-validates the latest orders from Supabase.
@@ -55,29 +59,32 @@ Setting `refetchOnWindowFocus: false` globally in `src/router.tsx` is ideal for 
 ## 4. Priority Check 3: Cache Invalidation & Authoritative Business Rules
 
 ### Authoritative Pricing Rule Verification:
-* In accordance with `AGENTS.md`, orders created via the website or POS are re-priced server-side inside PostgreSQL transactions (`place_order` and `pos_place_order`).
-* **Under no circumstances does client-cached pricing determine the order total or payment requirement.** If a cached price is stale in the browser, the backend function recalculates line totals from `product_variants` and `modifier_options` tables directly.
+
+- In accordance with `AGENTS.md`, orders created via the website or POS are re-priced server-side inside PostgreSQL transactions (`place_order` and `pos_place_order`).
+- **Under no circumstances does client-cached pricing determine the order total or payment requirement.** If a cached price is stale in the browser, the backend function recalculates line totals from `product_variants` and `modifier_options` tables directly.
 
 ### Mutation Invalidation Audit:
-| Mutation / Action | Component | Invalidation Triggered | Verified? |
-| :--- | :--- | :--- | :---: |
-| **Product / Variant Price Edit** | `Menu.tsx:56-57` | `["admin-menu"]`, `["menu"]` | Yes |
-| **Deal Bundle Update** | `Deals.tsx:44-45` | `["admin-deals"]`, `["deals"]` | Yes |
-| **Delivery Area Fee Change** | `Settings.tsx:40-41` | `["admin-areas"]`, `["areas"]` | Yes |
-| **Shop Hours / Announcement** | `Settings.tsx:261-262`| `["admin-settings"]`, `["settings"]` | Yes |
-| **POS Order Placement** | `NewOrder.tsx:182` | `["pos-queue"]` | Yes |
-| **Order Status Transition** | `OrderQueue.tsx:73` | `["pos-queue"]` | Yes |
-| **Delivery Fee Confirmation** | `OrderQueue.tsx:153`| `["pos-queue"]` | Yes |
-| **Payment Reconciliation** | `OrderQueue.tsx:187`| `["pos-queue"]` | Yes |
-| **Shift Open / Close** | `ShiftButton.tsx:36`| `["current-shift"]`, `["admin-shifts"]`| Yes |
-| **Expense Recording** | `Expenses.tsx:100-102` | `["expenses"]`, `["report"]`, `["current-shift"]` | Yes |
-| **Staff Role Change** | `Staff.tsx:47-48` | `["admin-staff"]`, `["user_roles"]` | **Added & Verified** |
+
+| Mutation / Action                | Component              | Invalidation Triggered                            |      Verified?       |
+| :------------------------------- | :--------------------- | :------------------------------------------------ | :------------------: |
+| **Product / Variant Price Edit** | `Menu.tsx:56-57`       | `["admin-menu"]`, `["menu"]`                      |         Yes          |
+| **Deal Bundle Update**           | `Deals.tsx:44-45`      | `["admin-deals"]`, `["deals"]`                    |         Yes          |
+| **Delivery Area Fee Change**     | `Settings.tsx:40-41`   | `["admin-areas"]`, `["areas"]`                    |         Yes          |
+| **Shop Hours / Announcement**    | `Settings.tsx:261-262` | `["admin-settings"]`, `["settings"]`              |         Yes          |
+| **POS Order Placement**          | `NewOrder.tsx:182`     | `["pos-queue"]`                                   |         Yes          |
+| **Order Status Transition**      | `OrderQueue.tsx:73`    | `["pos-queue"]`                                   |         Yes          |
+| **Delivery Fee Confirmation**    | `OrderQueue.tsx:153`   | `["pos-queue"]`                                   |         Yes          |
+| **Payment Reconciliation**       | `OrderQueue.tsx:187`   | `["pos-queue"]`                                   |         Yes          |
+| **Shift Open / Close**           | `ShiftButton.tsx:36`   | `["current-shift"]`, `["admin-shifts"]`           |         Yes          |
+| **Expense Recording**            | `Expenses.tsx:100-102` | `["expenses"]`, `["report"]`, `["current-shift"]` |         Yes          |
+| **Staff Role Change**            | `Staff.tsx:47-48`      | `["admin-staff"]`, `["user_roles"]`               | **Added & Verified** |
 
 ---
 
 ## 5. Priority Check 4: Staff Authentication, Session Expiry & Role Revocation
 
 ### Security Invariants Checked:
+
 1. **Role Revocation Invalidation:**
    - When an administrator modifies a user's role via `admin_set_role`, `Staff.tsx` now explicitly invalidates `["user_roles"]` alongside `["admin-staff"]`.
 2. **Session Sign-Out Purge:**
@@ -92,19 +99,21 @@ Setting `refetchOnWindowFocus: false` globally in `src/router.tsx` is ideal for 
 ## 6. Priority Check 5: Lazy-Loaded Admin Routes & Navigation Robustness
 
 ### Verified Test Results:
-* **Direct URL Loading:** Loading `/admin?tab=menu`, `/admin?tab=reports`, `/admin?tab=shifts`, etc. directly in the browser successfully mounts the target module without blank screens or navigation loops.
-* **History Traversal:** Browser Back and Forward buttons preserve tab query parameters (`?tab=`) and correctly transition views.
-* **Fallback & Suspense:** Each lazy-loaded tab is wrapped with `<Suspense fallback={<Loading text="Loading section..." />}>`, preventing layout shifts.
-* **Initial Chunk Reduction:** Confirmed via production build: `admin.mjs` was reduced from **163.17 kB** to **35.19 kB** (a 78.4% reduction).
+
+- **Direct URL Loading:** Loading `/admin?tab=menu`, `/admin?tab=reports`, `/admin?tab=shifts`, etc. directly in the browser successfully mounts the target module without blank screens or navigation loops.
+- **History Traversal:** Browser Back and Forward buttons preserve tab query parameters (`?tab=`) and correctly transition views.
+- **Fallback & Suspense:** Each lazy-loaded tab is wrapped with `<Suspense fallback={<Loading text="Loading section..." />}>`, preventing layout shifts.
+- **Initial Chunk Reduction:** Confirmed via production build: `admin.mjs` was reduced from **163.17 kB** to **35.19 kB** (a 78.4% reduction).
 
 ---
 
 ## 7. Priority Check 6: Image Fallbacks and Signed URLs (Factual Reality Check)
 
 ### Factual Clarification on 10-Year Signed URLs:
+
 1. In `src/lib/staff.ts:37`, `supabase.storage.from("menu-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10)` generates a signed URL with a requested 10-year expiration timestamp.
 2. **Limitation:** Signed URLs are HMAC tokens based on the Supabase project JWT secret. If the project secret is rotated, or if Supabase enforces a shorter upper bound on signed links, these links will return HTTP 403/404.
-3. **Fallback Functionality:** The `onError` handler added to `ProductCard.tsx` and `DealCard.tsx` gracefully displays local bundled category photos (*cat-pizzas.webp, cat-burgers.webp, deal.webp*) if an image fails to load.
+3. **Fallback Functionality:** The `onError` handler added to `ProductCard.tsx` and `DealCard.tsx` gracefully displays local bundled category photos (_cat-pizzas.webp, cat-burgers.webp, deal.webp_) if an image fails to load.
 4. **Important Fact:** **The fallback replaces the broken image visually, but does NOT regenerate or repair an expired signed URL.** If a custom uploaded photo link expires, a store manager must re-upload the photo via `/admin?tab=menu` to generate a new valid signed URL.
 
 ---
@@ -135,6 +144,7 @@ npx playwright test tests/admin tests/auth tests/finance tests/printing tests/po
 ## 9. Priority Check 8: Git Status, Commit History & Deployment Status
 
 ### Verified Git Status:
+
 ```text
 On branch main
 Your branch is up to date with 'origin/main'.
@@ -161,20 +171,20 @@ Local uncommitted changes (awaiting user approval):
   untracked:  performance_audit_report.md
 ```
 
-* **Deployment Status:** The remote Vercel production deployment currently reflects commit `1e63875`. The performance audit optimizations, test fixes, and freshness hardening are currently in the local working tree and ready for review before committing.
+- **Deployment Status:** The remote Vercel production deployment currently reflects commit `1e63875`. The performance audit optimizations, test fixes, and freshness hardening are currently in the local working tree and ready for review before committing.
 
 ---
 
 ## 10. Separation of Measured Facts vs. Estimates
 
-| Claim | Nature | Verified Fact |
-| :--- | :---: | :--- |
-| **Admin Initial Chunk Reduction** | Measured Fact | Reduced from `163.17 kB` to `35.19 kB` (-78.4% reduction via Nitro build logs). |
-| **Test Suite Pass Rate** | Measured Fact | **30 passed out of 30 tests** (verified with exit code 0). |
-| **Build & Lint Status** | Measured Fact | Build passes in 984ms; ESLint passes with 0 errors. |
-| **Window-Focus Order Freshness** | Measured Fact | `queueQuery` now forces `refetchOnWindowFocus: true` and 20s interval polling. |
-| **Bandwidth Savings (65%–80%)** | Estimated Range | Theoretical model based on preventing unconstrained queries on alt-tab; actual savings depend on daily cashier tab-switching frequency. |
-| **10-Year Image URL Guarantee** | Unverified / Subject to Limit | URL parameter is requested for 10 years, but dependent on Supabase HMAC secret lifetime. Fallback handles broken UI but does not auto-re-sign expired assets. |
+| Claim                             |            Nature             | Verified Fact                                                                                                                                                 |
+| :-------------------------------- | :---------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Admin Initial Chunk Reduction** |         Measured Fact         | Reduced from `163.17 kB` to `35.19 kB` (-78.4% reduction via Nitro build logs).                                                                               |
+| **Test Suite Pass Rate**          |         Measured Fact         | **30 passed out of 30 tests** (verified with exit code 0).                                                                                                    |
+| **Build & Lint Status**           |         Measured Fact         | Build passes in 984ms; ESLint passes with 0 errors.                                                                                                           |
+| **Window-Focus Order Freshness**  |         Measured Fact         | `queueQuery` now forces `refetchOnWindowFocus: true` and 20s interval polling.                                                                                |
+| **Bandwidth Savings (65%–80%)**   |        Estimated Range        | Theoretical model based on preventing unconstrained queries on alt-tab; actual savings depend on daily cashier tab-switching frequency.                       |
+| **10-Year Image URL Guarantee**   | Unverified / Subject to Limit | URL parameter is requested for 10 years, but dependent on Supabase HMAC secret lifetime. Fallback handles broken UI but does not auto-re-sign expired assets. |
 
 ---
 

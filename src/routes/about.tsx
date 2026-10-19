@@ -124,7 +124,11 @@ function About() {
         <div className="grid gap-6 border-y border-border py-8 sm:grid-cols-3">
           <Fact icon={MapPin} label="Find us" value={s?.address || SHOP_ADDRESS} />
           <Fact icon={Clock} label="Open" value="12:00 PM – 4:00 AM Daily" />
-          <Fact icon={Phone} label="Call" value={s?.phones?.length ? s.phones.join(" · ") : SHOP_PHONE} />
+          <Fact
+            icon={Phone}
+            label="Call"
+            value={s?.phones?.length ? s.phones.join(" · ") : SHOP_PHONE}
+          />
         </div>
       </section>
     </SiteLayout>

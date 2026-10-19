@@ -238,7 +238,7 @@ export function ProductCard({
   };
 
   return (
-    <article className="group flex flex-col justify-between rounded-t-full rounded-b-[28px] sm:rounded-b-[32px] bg-white p-3.5 sm:p-4 pt-3.5 sm:pt-4.5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl h-full relative">
+    <article className="@container group flex flex-col justify-between rounded-t-full rounded-b-[28px] sm:rounded-b-[32px] bg-white p-3.5 sm:p-4 pt-3.5 sm:pt-4.5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl h-full relative">
       <div>
         {/* Single Accessible Clickable Target for Product Details/Customization */}
         <button
@@ -323,8 +323,8 @@ export function ProductCard({
               <div
                 className={cn(
                   "grid gap-1.5 w-full",
-                  product.variants.length === 4
-                    ? "grid-cols-2 min-[400px]:grid-cols-4"
+                  product.variants.length >= 4
+                    ? "grid-cols-2 @[22rem]:grid-cols-4"
                     : product.variants.length === 3
                       ? "grid-cols-3"
                       : "grid-cols-2",
@@ -352,15 +352,22 @@ export function ProductCard({
                       onClick={() => setSelectedVariantId(v.id)}
                       aria-pressed={isSelected}
                       className={cn(
-                        "flex flex-col items-center justify-center rounded-xl border py-1.5 px-1 text-center transition-all cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                        "flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl border py-1.5 px-0.5 text-center transition-all cursor-pointer min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                         isSelected
                           ? "border-primary bg-primary/10 text-primary-text font-bold shadow-2xs"
                           : "border-border bg-surface/50 text-muted-foreground hover:text-foreground hover:border-foreground/30",
                       )}
                     >
                       <span className="text-xs font-bold leading-tight">{shortName}</span>
-                      <span className="text-[11px] font-price font-bold mt-0.5 whitespace-nowrap text-foreground">
-                        {formatRs(v.price)}
+                      <span className="mt-0.5 text-[10px] sm:text-[11px] font-price font-bold leading-tight tabular-nums text-foreground">
+                        {product.variants.length === 3 ? (
+                          <>
+                            <span className="block @[18rem]:inline">Rs. </span>
+                            {v.price.toLocaleString("en-PK")}
+                          </>
+                        ) : (
+                          formatRs(v.price)
+                        )}
                       </span>
                     </button>
                   );

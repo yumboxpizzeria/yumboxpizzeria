@@ -43,7 +43,9 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await expect(allTab).toBeVisible();
 
     // Click on Pizza category
-    const pizzaCatBtn = cashierPage.locator('button:has-text("PAN"), button:has-text("Pizza")').first();
+    const pizzaCatBtn = cashierPage
+      .locator('button:has-text("PAN"), button:has-text("Pizza")')
+      .first();
     if (await pizzaCatBtn.isVisible()) {
       await pizzaCatBtn.click();
       // Should show pizza items
@@ -55,7 +57,9 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     cashierPage,
   }) => {
     // Switch to Pizza category first to display pizza products
-    const pizzaCatBtn = cashierPage.locator('button:has-text("PAN"), button:has-text("Pizza")').first();
+    const pizzaCatBtn = cashierPage
+      .locator('button:has-text("PAN"), button:has-text("Pizza")')
+      .first();
     await expect(pizzaCatBtn).toBeVisible();
     await pizzaCatBtn.click();
 

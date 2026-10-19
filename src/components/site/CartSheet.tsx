@@ -4,12 +4,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { formatRs } from "@/lib/menu";
-import {
-  DELIVERY_FEE_FROM,
-  MIN_ORDER_DELIVERY,
-  WHATSAPP_NUMBER,
-  isOpenNow,
-} from "@/lib/config";
+import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, WHATSAPP_NUMBER, isOpenNow } from "@/lib/config";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
@@ -75,7 +70,12 @@ export function CartSheet() {
                 Looks like you haven't added any delicious food yet.
               </p>
             </div>
-            <Button asChild size="lg" className="min-h-12 font-bold px-6" onClick={() => cart.setOpen(false)}>
+            <Button
+              asChild
+              size="lg"
+              className="min-h-12 font-bold px-6"
+              onClick={() => cart.setOpen(false)}
+            >
               <Link to="/menu">Explore Menu</Link>
             </Button>
           </div>
@@ -139,7 +139,8 @@ export function CartSheet() {
               </div>
 
               <p className="text-xs text-muted-foreground">
-                Standard delivery from Rs. {DELIVERY_FEE_FROM} • Minimum delivery order Rs. {MIN_ORDER_DELIVERY} in Peshawar.
+                Standard delivery from Rs. {DELIVERY_FEE_FROM} • Minimum delivery order Rs.{" "}
+                {MIN_ORDER_DELIVERY} in Peshawar.
               </p>
 
               <div className="space-y-2 pt-1">
@@ -153,9 +154,7 @@ export function CartSheet() {
                     cart.setOpen(false);
                   }}
                 >
-                  <Link to="/checkout">
-                    Checkout · {formatRs(cart.subtotal)}
-                  </Link>
+                  <Link to="/checkout">Checkout · {formatRs(cart.subtotal)}</Link>
                 </Button>
 
                 {/* Secondary WhatsApp Ordering Button */}
