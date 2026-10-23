@@ -70,3 +70,140 @@ export function formatReceiptDateTime(iso: string | null | undefined): string {
   if (date === "—" || time === "—") return "—";
   return `${date} • ${time}`;
 }
+
+/**
+ * Helper to get current Date string (YYYY-MM-DD) in Pakistan Standard Time (Asia/Karachi).
+ */
+export function getPktDateString(d: Date = new Date()): string {
+  const f = new Intl.DateTimeFormat("en-CA", {
+    timeZone: PK_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  return f.format(d);
+}
+
+/**
+ * Helper to get current hour (0-23) in Pakistan Standard Time (Asia/Karachi).
+ */
+export function getPktHour(d: Date = new Date()): number {
+  const f = new Intl.DateTimeFormat("en-US", {
+    timeZone: PK_TIMEZONE,
+    hour: "numeric",
+    hour12: false,
+  });
+  return Number(f.format(d)) % 24;
+}
+
+/**
+ * Add or subtract days from an ISO date string (YYYY-MM-DD).
+ */
+export function addPktDays(isoDateStr: string, days: number): string {
+  const parts = isoDateStr.split("-").map(Number);
+  const y = parts[0] ?? 2026;
+  const m = parts[1] ?? 1;
+  const d = parts[2] ?? 1;
+  const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Computes the operational shift anchor date string (YYYY-MM-DD).
+ *
+ * Rules:
+ * - Restaurant operational hours: 12:00 PM (Noon) to 04:00 AM (Next calendar morning).
+ * - If current time is between 00:00 and 03:59 AM (post-midnight),
+ *   the ongoing shift belongs to yesterday's opening.
+ */
+export function getOperationalAnchorDate(now: Date = new Date()): string {
+  const todayStr = getPktDateString(now);
+  const hour = getPktHour(now);
+  if (hour < 4) {
+    // Post-midnight hours (00:00 - 03:59 AM) belong to yesterday's shift
+    return addPktDays(todayStr, -1);
+  }
+  return todayStr;
+}
+
+/**
+ * Computes the boundary timestamps for an operational shift starting on anchorDate (12:00 PM to 04:00 AM next day).
+ */
+export function getShiftBoundaries(anchorDateStr: string): { from: Date; to: Date } {
+  const nextDayStr = addPktDays(anchorDateStr, 1);
+  return {
+    from: new Date(`${anchorDateStr}T12:00:00+05:00`),
+    to: new Date(`${nextDayStr}T04:00:00+05:00`),
+  };
+}
+
+/**
+ * Formats a clean, readable badge for the active shift window, e.g.:
+ * "23 Oct 12:00 PM — 24 Oct 04:00 AM (PKT)"
+ */
+export function formatShiftBadge(from: Date, to: Date): string {
+  const fDate = new Intl.DateTimeFormat("en-GB", {
+    timeZone: PK_TIMEZONE,
+    day: "2-digit",
+    month: "short",
+  });
+  const fTime = new Intl.DateTimeFormat("en-US", {
+    timeZone: PK_TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${fDate.format(from)} ${fTime.format(from)} — ${fDate.format(to)} ${fTime.format(to)} (PKT)`;
+}
+
+export interface ShiftRangeResult {
+  from: Date;
+  to: Date;
+  badge: string;
+}
+
+/**
+ * Centralized Operational Shift Range Generator for Reports & Dashboards.
+ */
+export function getShiftRange(
+  preset: "today" | "yesterday" | "7" | "month" | "custom",
+  customFrom?: string,
+  customTo?: string,
+  now: Date = new Date(),
+): ShiftRangeResult {
+  const anchor = getOperationalAnchorDate(now);
+
+  if (preset === "yesterday") {
+    const yAnchor = addPktDays(anchor, -1);
+    const { from, to } = getShiftBoundaries(yAnchor);
+    return { from, to, badge: formatShiftBadge(from, to) };
+  }
+
+  if (preset === "7") {
+    const startAnchor = addPktDays(anchor, -6);
+    const from = new Date(`${startAnchor}T12:00:00+05:00`);
+    const { to } = getShiftBoundaries(anchor);
+    return { from, to, badge: formatShiftBadge(from, to) };
+  }
+
+  if (preset === "month") {
+    const startAnchor = `${anchor.slice(0, 8)}01`;
+    const from = new Date(`${startAnchor}T12:00:00+05:00`);
+    const { to } = getShiftBoundaries(anchor);
+    return { from, to, badge: formatShiftBadge(from, to) };
+  }
+
+  if (preset === "custom") {
+    const fDate = customFrom || anchor;
+    const tDate = customTo || fDate;
+    const from = new Date(`${fDate}T12:00:00+05:00`);
+    const nextDay = addPktDays(tDate >= fDate ? tDate : fDate, 1);
+    const to = new Date(`${nextDay}T04:00:00+05:00`);
+    return { from, to, badge: formatShiftBadge(from, to) };
+  }
+
+  // Default: Today's Shift
+  const { from, to } = getShiftBoundaries(anchor);
+  return { from, to, badge: formatShiftBadge(from, to) };
+}
+

@@ -42,8 +42,12 @@ export function Dashboard() {
           <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Live Operations Dashboard
           </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
-            {todayDateFormatted} · Real-time order synchronization
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm flex items-center gap-1.5 flex-wrap">
+            <span>{todayDateFormatted}</span>
+            <span>·</span>
+            <span className="font-semibold text-primary">Shift: 12 PM – 4 AM PKT</span>
+            <span>·</span>
+            <span>Real-time order synchronization</span>
           </p>
         </div>
 

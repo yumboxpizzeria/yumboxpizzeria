@@ -14,11 +14,13 @@ import {
   PieChart,
   Percent,
   Utensils,
+  Clock,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatRs } from "@/lib/menu";
 import { paymentLabel, statusLabel, type OrderStatus } from "@/lib/orders";
 import { typeLabel } from "@/lib/pos";
+import { getShiftRange, getOperationalAnchorDate } from "@/lib/dateTime";
 import { Input } from "@/components/ui/input";
 import { Empty, ErrorBox, Loading, Panel, Stat } from "./ui";
 import { cn } from "@/lib/utils";
@@ -46,17 +48,6 @@ export type ItemSale = {
   variant_name: string;
   quantity: number;
   total_sales: number;
-};
-
-const startOfDay = (d: Date) => {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x;
-};
-const addDays = (d: Date, n: number) => {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
 };
 
 export function reportQuery(from: Date, to: Date) {
@@ -93,37 +84,27 @@ export function itemReportQuery(from: Date, to: Date) {
 }
 
 export function todayRange() {
-  const f = startOfDay(new Date());
-  return { from: f, to: addDays(f, 1) };
+  const { from, to } = getShiftRange("today");
+  return { from, to };
 }
 
 const ranges = [
-  { k: "today", l: "Today" },
-  { k: "yesterday", l: "Yesterday" },
-  { k: "7", l: "Last 7 days" },
-  { k: "month", l: "This month" },
-  { k: "custom", l: "Custom Range" },
+  { k: "today", l: "Today's Shift" },
+  { k: "yesterday", l: "Yesterday's Shift" },
+  { k: "7", l: "Last 7 Shifts" },
+  { k: "month", l: "This Month" },
+  { k: "custom", l: "Custom Shift Range" },
 ] as const;
 
 export function Reports() {
   const [r, setR] = useState<(typeof ranges)[number]["k"]>("today");
-  const today = startOfDay(new Date());
-  const [cf, setCf] = useState(today.toISOString().slice(0, 10));
-  const [ct, setCt] = useState(today.toISOString().slice(0, 10));
+  const anchor = useMemo(() => getOperationalAnchorDate(), []);
+  const [cf, setCf] = useState(anchor);
+  const [ct, setCt] = useState(anchor);
 
-  const { from, to } = useMemo(() => {
-    if (r === "yesterday") return { from: addDays(today, -1), to: today };
-    if (r === "7") return { from: addDays(today, -6), to: addDays(today, 1) };
-    if (r === "month")
-      return { from: new Date(today.getFullYear(), today.getMonth(), 1), to: addDays(today, 1) };
-    if (r === "custom") {
-      const f = startOfDay(new Date(cf));
-      const t = addDays(startOfDay(new Date(ct)), 1);
-      return { from: f, to: t > f ? t : addDays(f, 1) };
-    }
-    return { from: today, to: addDays(today, 1) };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r, cf, ct, today.getTime()]);
+  const { from, to, badge } = useMemo(() => {
+    return getShiftRange(r, cf, ct);
+  }, [r, cf, ct]);
 
   const q = useQuery(reportQuery(from, to));
   const itemsQ = useQuery(itemReportQuery(from, to));
@@ -133,11 +114,20 @@ export function Reports() {
       {/* Header and Date Filter Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Sales & Financial Analytics
-          </h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Authoritative revenue, payment channels, operating expenses, and net profit
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+              Sales &amp; Financial Analytics
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-extrabold text-primary shadow-2xs">
+              <Clock className="h-3 w-3" />
+              <span>Shift: 12 PM – 4 AM (PKT)</span>
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+            <span>Active Window:</span>
+            <span className="font-semibold text-foreground bg-surface px-2 py-0.5 rounded border border-border/80">
+              {badge}
+            </span>
           </p>
         </div>
 
@@ -148,9 +138,9 @@ export function Reports() {
               type="button"
               onClick={() => setR(x.k)}
               className={cn(
-                "rounded-xl px-3 py-1.5 text-xs font-bold transition-all",
+                "rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer",
                 r === x.k
-                  ? "bg-foreground text-background shadow-xs"
+                  ? "bg-foreground text-background shadow-xs font-extrabold"
                   : "border border-border/80 bg-card text-muted-foreground hover:bg-surface hover:text-foreground",
               )}
             >
@@ -161,22 +151,25 @@ export function Reports() {
       </div>
 
       {r === "custom" && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-card p-3 shadow-xs">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
-          <span className="text-xs font-semibold text-muted-foreground">From:</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-card p-3 shadow-xs text-xs">
+          <Calendar className="h-4 w-4 text-primary" />
+          <span className="font-semibold text-muted-foreground">From Shift Date:</span>
           <Input
             type="date"
             value={cf}
             onChange={(e) => setCf(e.target.value)}
-            className="w-36 text-xs"
+            className="w-36 text-xs h-8"
           />
-          <span className="text-xs font-semibold text-muted-foreground">To:</span>
+          <span className="font-semibold text-muted-foreground">To Shift Date:</span>
           <Input
             type="date"
             value={ct}
             onChange={(e) => setCt(e.target.value)}
-            className="w-36 text-xs"
+            className="w-36 text-xs h-8"
           />
+          <span className="text-[11px] text-muted-foreground">
+            (Shift runs 12:00 PM on start date to 04:00 AM after end date)
+          </span>
         </div>
       )}
 
