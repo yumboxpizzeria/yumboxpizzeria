@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatRs } from "@/lib/menu";
 import { paymentLabel, statusLabel, type OrderStatus } from "@/lib/orders";
 import { typeLabel } from "@/lib/pos";
-import { getShiftRange, getOperationalAnchorDate } from "@/lib/dateTime";
+import { getShiftRange, getOperationalAnchorDate, addPktDays } from "@/lib/dateTime";
 import { Input } from "@/components/ui/input";
 import { Empty, ErrorBox, Loading, Panel, Stat } from "./ui";
 import { cn } from "@/lib/utils";
@@ -93,18 +93,20 @@ const ranges = [
   { k: "yesterday", l: "Yesterday's Shift" },
   { k: "7", l: "Last 7 Shifts" },
   { k: "month", l: "This Month" },
-  { k: "custom", l: "Custom Shift Range" },
+  { k: "custom", l: "Custom Date & Time" },
 ] as const;
 
 export function Reports() {
   const [r, setR] = useState<(typeof ranges)[number]["k"]>("today");
   const anchor = useMemo(() => getOperationalAnchorDate(), []);
   const [cf, setCf] = useState(anchor);
-  const [ct, setCt] = useState(anchor);
+  const [ct, setCt] = useState(addPktDays(anchor, 1));
+  const [cft, setCft] = useState("12:00");
+  const [ctt, setCtt] = useState("04:00");
 
   const { from, to, badge } = useMemo(() => {
-    return getShiftRange(r, cf, ct);
-  }, [r, cf, ct]);
+    return getShiftRange(r, cf, ct, cft, ctt);
+  }, [r, cf, ct, cft, ctt]);
 
   const q = useQuery(reportQuery(from, to));
   const itemsQ = useQuery(itemReportQuery(from, to));
@@ -150,26 +152,116 @@ export function Reports() {
         </div>
       </div>
 
+      {/* Custom Date & Time Filter Panel */}
       {r === "custom" && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/80 bg-card p-3 shadow-xs text-xs">
-          <Calendar className="h-4 w-4 text-primary" />
-          <span className="font-semibold text-muted-foreground">From Shift Date:</span>
-          <Input
-            type="date"
-            value={cf}
-            onChange={(e) => setCf(e.target.value)}
-            className="w-36 text-xs h-8"
-          />
-          <span className="font-semibold text-muted-foreground">To Shift Date:</span>
-          <Input
-            type="date"
-            value={ct}
-            onChange={(e) => setCt(e.target.value)}
-            className="w-36 text-xs h-8"
-          />
-          <span className="text-[11px] text-muted-foreground">
-            (Shift runs 12:00 PM on start date to 04:00 AM after end date)
-          </span>
+        <div className="rounded-2xl border border-border/80 bg-card p-3.5 shadow-xs space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+            <span className="font-bold text-foreground flex items-center gap-1.5">
+              <Calendar className="h-4 w-4 text-primary" />
+              <span>Filter by Date &amp; Time (PKT)</span>
+            </span>
+
+            {/* Quick Shift Presets */}
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-[11px] font-semibold text-muted-foreground mr-1">Quick Presets:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCft("12:00");
+                  setCtt("04:00");
+                  setCt(addPktDays(cf, 1));
+                }}
+                className="px-2 py-0.5 rounded-lg border border-border bg-surface text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-card cursor-pointer"
+              >
+                Full Shift (12 PM – 4 AM)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCft("12:00");
+                  setCtt("17:00");
+                  setCt(cf);
+                }}
+                className="px-2 py-0.5 rounded-lg border border-border bg-surface text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-card cursor-pointer"
+              >
+                Lunch (12 PM – 5 PM)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCft("18:00");
+                  setCtt("23:59");
+                  setCt(cf);
+                }}
+                className="px-2 py-0.5 rounded-lg border border-border bg-surface text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-card cursor-pointer"
+              >
+                Dinner (6 PM – Midnight)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCft("00:00");
+                  setCtt("04:00");
+                  setCt(addPktDays(cf, 1));
+                }}
+                className="px-2 py-0.5 rounded-lg border border-border bg-surface text-[11px] font-bold text-muted-foreground hover:text-foreground hover:bg-card cursor-pointer"
+              >
+                Late Night (12 AM – 4 AM)
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+                From Date
+              </label>
+              <Input
+                type="date"
+                value={cf}
+                onChange={(e) => setCf(e.target.value)}
+                className="text-xs h-8.5 bg-surface/50"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1 flex items-center gap-1">
+                <Clock className="h-3 w-3 text-muted-foreground" />
+                <span>From Time (PKT)</span>
+              </label>
+              <Input
+                type="time"
+                value={cft}
+                onChange={(e) => setCft(e.target.value)}
+                className="text-xs h-8.5 bg-surface/50 font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+                To Date
+              </label>
+              <Input
+                type="date"
+                value={ct}
+                onChange={(e) => setCt(e.target.value)}
+                className="text-xs h-8.5 bg-surface/50"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1 flex items-center gap-1">
+                <Clock className="h-3 w-3 text-muted-foreground" />
+                <span>To Time (PKT)</span>
+              </label>
+              <Input
+                type="time"
+                value={ctt}
+                onChange={(e) => setCtt(e.target.value)}
+                className="text-xs h-8.5 bg-surface/50 font-mono"
+              />
+            </div>
+          </div>
         </div>
       )}
 

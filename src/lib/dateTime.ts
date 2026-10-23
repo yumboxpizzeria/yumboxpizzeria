@@ -169,6 +169,8 @@ export function getShiftRange(
   preset: "today" | "yesterday" | "7" | "month" | "custom",
   customFrom?: string,
   customTo?: string,
+  customFromTime: string = "12:00",
+  customToTime: string = "04:00",
   now: Date = new Date(),
 ): ShiftRangeResult {
   const anchor = getOperationalAnchorDate(now);
@@ -195,11 +197,15 @@ export function getShiftRange(
 
   if (preset === "custom") {
     const fDate = customFrom || anchor;
-    const tDate = customTo || fDate;
-    const from = new Date(`${fDate}T12:00:00+05:00`);
-    const nextDay = addPktDays(tDate >= fDate ? tDate : fDate, 1);
-    const to = new Date(`${nextDay}T04:00:00+05:00`);
-    return { from, to, badge: formatShiftBadge(from, to) };
+    const tDate = customTo || addPktDays(fDate, 1);
+    const fTime = customFromTime || "12:00";
+    const tTime = customToTime || "04:00";
+
+    const from = new Date(`${fDate}T${fTime}:00+05:00`);
+    const to = new Date(`${tDate}T${tTime}:00+05:00`);
+
+    const validTo = to > from ? to : new Date(from.getTime() + 3600_000);
+    return { from, to: validTo, badge: formatShiftBadge(from, validTo) };
   }
 
   // Default: Today's Shift
