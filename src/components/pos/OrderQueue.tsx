@@ -74,37 +74,42 @@ export function OrderQueue({ canCash }: { canCash: boolean }) {
     ).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex h-full min-h-0 min-w-0 flex-col gap-3">
+      {/* Top Pinned Filters Bar */}
+      <div className="shrink-0 flex flex-wrap gap-2">
         {filters.map((x) => (
           <button
             key={x.k}
             type="button"
             onClick={() => setF(x.k)}
             className={cn(
-              "rounded-lg border px-4 py-2 text-sm font-semibold",
+              "rounded-lg border px-4 py-2 text-sm font-semibold transition-all cursor-pointer",
               f === x.k
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card",
+                ? "border-primary bg-primary text-primary-foreground shadow-xs font-bold"
+                : "border-border bg-card hover:bg-surface text-muted-foreground hover:text-foreground",
             )}
           >
             {x.l} <span className="ml-1 opacity-80">({count(x.k)})</span>
           </button>
         ))}
       </div>
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading orders…</p>
-      ) : list.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No orders here.
-        </p>
-      ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.map((o) => (
-            <OrderCard key={o.id} o={o} canCash={canCash} />
-          ))}
-        </div>
-      )}
+
+      {/* Scrollable Cards Container */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 pb-10 scrollbar-thin">
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground py-8 text-center">Loading orders…</p>
+        ) : list.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground bg-card/50">
+            No orders in &ldquo;{filters.find((x) => x.k === f)?.l ?? "this filter"}&rdquo;.
+          </p>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 content-start">
+            {list.map((o) => (
+              <OrderCard key={o.id} o={o} canCash={canCash} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
