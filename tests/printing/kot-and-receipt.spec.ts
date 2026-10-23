@@ -138,6 +138,14 @@ test.describe("KOT and Customer Receipt Printing (Mocked Safety Suite)", () => {
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
+    // If item opens variant/deal options modal, confirm selection
+    const confirmBtn = cashierPage.locator(
+      'button:has-text("Add to order"), button:has-text("Confirm Selection")',
+    );
+    if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await confirmBtn.click();
+    }
+
     const saveBtn = cashierPage
       .locator('button:has-text("Save & Print"), button:has-text("Place Order")')
       .first();

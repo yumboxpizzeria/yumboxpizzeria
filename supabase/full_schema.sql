@@ -1797,3 +1797,18 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.product_variants pv
   WHERE pv.product_id = p.id AND (pv.name ILIKE '%extra%' OR pv.name ILIKE '%xl%')
 );
+
+-- 20261023170000_pos_ordering_enhancements.sql
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS discount_amount integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS discount_reason text NULL,
+  ADD COLUMN IF NOT EXISTS table_number text NULL;
+
+ALTER TABLE public.orders
+  DROP CONSTRAINT IF EXISTS orders_discount_non_negative,
+  ADD CONSTRAINT orders_discount_non_negative CHECK (discount_amount >= 0);
+
+ALTER TABLE public.order_items
+  ADD COLUMN IF NOT EXISTS kot_printed boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS batch_no integer NOT NULL DEFAULT 1;
+

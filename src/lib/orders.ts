@@ -11,6 +11,8 @@ export type OrderSummary = {
   subtotal: number;
   delivery_fee: number;
   delivery_fee_confirmed?: boolean;
+  discount_amount?: number;
+  table_number?: string | null;
   total: number;
   created_at: string;
   updated_at: string;

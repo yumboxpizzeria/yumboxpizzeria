@@ -12,6 +12,8 @@ import {
   CreditCard,
   Globe,
   PieChart,
+  Percent,
+  Utensils,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatRs } from "@/lib/menu";
@@ -24,6 +26,8 @@ import { expenseLabel } from "./Expenses";
 
 export type Report = {
   revenue: number;
+  gross_sales?: number;
+  discounts?: number;
   delivery_fees: number;
   expenses: number;
   net: number;
@@ -35,6 +39,13 @@ export type Report = {
   by_source: Record<string, number>;
   by_type: Record<string, number>;
   by_status: Record<string, number>;
+};
+
+export type ItemSale = {
+  item_name: string;
+  variant_name: string;
+  quantity: number;
+  total_sales: number;
 };
 
 const startOfDay = (d: Date) => {
@@ -59,6 +70,24 @@ export function reportQuery(from: Date, to: Date) {
       });
       if (error) throw error;
       return data as unknown as Report;
+    },
+  };
+}
+
+export function itemReportQuery(from: Date, to: Date) {
+  return {
+    queryKey: ["item-report", from.toISOString(), to.toISOString()],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("item_sales_report" as any, {
+        _from: from.toISOString(),
+        _to: to.toISOString(),
+      });
+      if (error) {
+        // Return empty array gracefully if function is not yet created in live environment
+        return [] as ItemSale[];
+      }
+      return (data ?? []) as unknown as ItemSale[];
     },
   };
 }
@@ -97,6 +126,7 @@ export function Reports() {
   }, [r, cf, ct, today.getTime()]);
 
   const q = useQuery(reportQuery(from, to));
+  const itemsQ = useQuery(itemReportQuery(from, to));
 
   return (
     <div className="space-y-6">
@@ -155,7 +185,7 @@ export function Reports() {
       ) : q.error ? (
         <ErrorBox error={q.error} />
       ) : q.data ? (
-        <ReportView d={q.data} />
+        <ReportView d={q.data} items={itemsQ.data ?? []} itemsLoading={itemsQ.isLoading} />
       ) : null}
 
       <div className="rounded-xl border border-border/60 bg-surface/50 p-3 text-xs text-muted-foreground leading-relaxed">
@@ -167,7 +197,15 @@ export function Reports() {
   );
 }
 
-export function ReportView({ d }: { d: Report }) {
+export function ReportView({
+  d,
+  items = [],
+  itemsLoading = false,
+}: {
+  d: Report;
+  items?: ItemSale[];
+  itemsLoading?: boolean;
+}) {
   const totalReceived = Object.values(d.by_method).reduce((a, b) => a + b, 0);
 
   return (
@@ -182,10 +220,23 @@ export function ReportView({ d }: { d: Report }) {
           subtext="Cleared customer payments"
         />
         <Stat
+          label="Gross Food Sales"
+          value={formatRs(d.gross_sales ?? d.revenue)}
+          icon={TrendingUp}
+          subtext="Item subtotals before discounts"
+        />
+        <Stat
           label="Total Orders"
           value={d.orders}
           icon={ShoppingBag}
           subtext={`${d.paid_orders} paid orders`}
+        />
+        <Stat
+          label="Discounts Given"
+          value={formatRs(d.discounts ?? 0)}
+          tone={d.discounts && d.discounts > 0 ? "warning" : undefined}
+          icon={Percent}
+          subtext="Authoritative discount concessions"
         />
         <Stat
           label="Average Paid Order"
@@ -213,7 +264,7 @@ export function ReportView({ d }: { d: Report }) {
           icon={Wallet}
           subtext="Total outflows logged"
         />
-        <div className="col-span-2">
+        <div className="col-span-2 sm:col-span-4">
           <Stat
             label="Net Operating Result"
             value={`${d.net < 0 ? "-" : ""}${formatRs(Math.abs(d.net))}`}
@@ -314,6 +365,61 @@ export function ReportView({ d }: { d: Report }) {
           )}
         </Panel>
       </div>
+
+      {/* Item-Wise Sales Breakdown */}
+      <Panel
+        title="Item-Wise Sales & Top Sellers"
+        subtitle="Authoritative units sold and sales volume per menu item / deal"
+        icon={Utensils}
+      >
+        {itemsLoading ? (
+          <Loading label="Aggregating item-wise sales figures..." />
+        ) : !items.length ? (
+          <Empty icon={ShoppingBag}>No item sales recorded for this timeframe.</Empty>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="border-b border-border/80 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                <tr>
+                  <th className="py-2.5 pr-4 pl-1">#</th>
+                  <th className="py-2.5 px-3">Item / Deal</th>
+                  <th className="py-2.5 px-3">Variant / Flavour</th>
+                  <th className="py-2.5 px-3 text-center">Units Sold</th>
+                  <th className="py-2.5 pl-3 text-right">Gross Sales</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {items.map((it, idx) => (
+                  <tr
+                    key={`${it.item_name}-${it.variant_name}-${idx}`}
+                    className="hover:bg-surface/50 transition-colors"
+                  >
+                    <td className="py-2.5 pr-4 pl-1 font-mono text-xs text-muted-foreground">
+                      {idx < 3 ? (
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-600 dark:text-amber-400">
+                          {idx + 1}
+                        </span>
+                      ) : (
+                        <span>{idx + 1}</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3 font-semibold text-foreground">{it.item_name}</td>
+                    <td className="py-2.5 px-3 text-xs text-muted-foreground">
+                      {it.variant_name || "Standard"}
+                    </td>
+                    <td className="py-2.5 px-3 text-center font-bold tabular-nums text-foreground">
+                      {it.quantity}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right font-display font-bold tabular-nums text-foreground">
+                      {formatRs(it.total_sales)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }

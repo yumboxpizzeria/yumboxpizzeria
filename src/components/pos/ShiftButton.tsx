@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatRs } from "@/lib/menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatOrderDateTime } from "@/lib/dateTime";
+import { printShiftSummary } from "@/lib/print";
 
 type Shift = {
   id: string;
@@ -49,6 +51,18 @@ export function ShiftButton() {
       return;
     }
     toast.success(s ? "Shift closed." : "Shift opened.");
+
+    if (s) {
+      // Print closing reconciliation summary
+      printShiftSummary({
+        ...s,
+        counted_cash: counted,
+        difference: counted - s.expected_cash,
+        note,
+        closed_at: new Date().toISOString(),
+      }).catch(console.error);
+    }
+
     setAmount("");
     setNote("");
     setOpen(false);
@@ -71,22 +85,24 @@ export function ShiftButton() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-display normal-case">
-              {s ? "Current shift" : "Open shift"}
+            <DialogTitle className="font-display normal-case flex items-center justify-between">
+              <span>{s ? "Current shift" : "Open shift"}</span>
+              {s && (
+                <button
+                  type="button"
+                  onClick={() => printShiftSummary(s)}
+                  className="text-xs font-normal text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
+                >
+                  <Printer className="h-3 w-3" /> Print Slip
+                </button>
+              )}
             </DialogTitle>
           </DialogHeader>
           {s && (
             <dl className="space-y-1 text-sm">
               <div className="flex justify-between">
                 <dt>Opened</dt>
-                <dd>
-                  {new Date(s.opened_at).toLocaleString("en-PK", {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    day: "numeric",
-                    month: "short",
-                  })}
-                </dd>
+                <dd className="font-mono text-xs">{formatOrderDateTime(s.opened_at)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt>Opening cash</dt>

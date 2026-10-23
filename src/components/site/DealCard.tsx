@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -7,14 +8,18 @@ import { dealImage } from "@/lib/images";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useCartFly } from "@/components/motion/useCartFly";
+import { DealOptionsDialog } from "./DealOptionsDialog";
+import { getDealConfigurableSlots } from "@/lib/dealsConfig";
 
 /** Simple, clean food-catalogue deal card matching reference aesthetic */
 export function DealCard({ deal, feature = false }: { deal: Deal; feature?: boolean }) {
   const cart = useCart();
   const { triggerFly, FlyingParticles } = useCartFly();
+  const [dialogOpen, setDialogOpen] = useState(false);
   const img = dealImage(deal.image_url, deal.name, deal.description);
+  const configurableSlots = getDealConfigurableSlots(deal);
 
-  const add = (targetEl?: HTMLElement | null) => {
+  const performAdd = (variantSummary?: string, options: string[] = [], targetEl?: HTMLElement | null) => {
     if (targetEl) {
       triggerFly(targetEl, img);
     }
@@ -23,9 +28,9 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
       kind: "deal",
       id: deal.id,
       optionIds: [],
-      optionNames: [],
+      optionNames: options,
       name: deal.name,
-      variantName: deal.description,
+      variantName: variantSummary || deal.description,
       unitPrice: deal.price,
       image: img,
     });
@@ -40,6 +45,14 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
         onClick: () => cart.setOpen(true),
       },
     });
+  };
+
+  const add = (targetEl?: HTMLElement | null) => {
+    if (configurableSlots.length > 0) {
+      setDialogOpen(true);
+    } else {
+      performAdd(deal.description, [], targetEl);
+    }
   };
 
   return (
@@ -115,6 +128,14 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
 
       {/* Flying Food Particle Animation */}
       <FlyingParticles />
+
+      {/* Flavor and Drink Customization Dialog */}
+      <DealOptionsDialog
+        deal={deal}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onConfirm={(choices, summary, options) => performAdd(summary, options)}
+      />
     </article>
   );
 }
@@ -123,9 +144,11 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
 export function DealCompact({ deal }: { deal: Deal }) {
   const cart = useCart();
   const { triggerFly, FlyingParticles } = useCartFly();
+  const [dialogOpen, setDialogOpen] = useState(false);
   const img = dealImage(deal.image_url, deal.name, deal.description);
+  const configurableSlots = getDealConfigurableSlots(deal);
 
-  const add = (targetEl?: HTMLElement | null) => {
+  const performAdd = (variantSummary?: string, options: string[] = [], targetEl?: HTMLElement | null) => {
     if (targetEl) {
       triggerFly(targetEl, img);
     }
@@ -134,9 +157,9 @@ export function DealCompact({ deal }: { deal: Deal }) {
       kind: "deal",
       id: deal.id,
       optionIds: [],
-      optionNames: [],
+      optionNames: options,
       name: deal.name,
-      variantName: deal.description,
+      variantName: variantSummary || deal.description,
       unitPrice: deal.price,
       image: img,
     });
@@ -151,6 +174,14 @@ export function DealCompact({ deal }: { deal: Deal }) {
         onClick: () => cart.setOpen(true),
       },
     });
+  };
+
+  const add = (targetEl?: HTMLElement | null) => {
+    if (configurableSlots.length > 0) {
+      setDialogOpen(true);
+    } else {
+      performAdd(deal.description, [], targetEl);
+    }
   };
 
   return (
@@ -196,6 +227,14 @@ export function DealCompact({ deal }: { deal: Deal }) {
 
       {/* Flying Food Particle Animation */}
       <FlyingParticles />
+
+      {/* Flavor and Drink Customization Dialog */}
+      <DealOptionsDialog
+        deal={deal}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onConfirm={(choices, summary, options) => performAdd(summary, options)}
+      />
     </article>
   );
 }

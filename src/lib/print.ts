@@ -20,8 +20,10 @@ const typeName: Record<string, string> = {
   walk_in: "WALK-IN",
 };
 
+import { formatOrderDate, formatOrderTime, formatOrderDateTime, formatReceiptDateTime } from "@/lib/dateTime";
+
 const ORDER_SELECT =
-  "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,subtotal,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)";
+  "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,rider_name,subtotal,discount_amount,discount_reason,table_number,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)";
 
 export async function fetchOrderByNumber(orderNumber: string) {
   const { data, error } = await supabase
@@ -33,9 +35,9 @@ export async function fetchOrderByNumber(orderNumber: string) {
   return data as unknown as QueueOrder;
 }
 
-type Shop = { name?: string; address?: string; phones?: string[] };
+export type Shop = { name?: string; address?: string; phones?: string[] };
 
-async function shopInfo(): Promise<Shop> {
+export async function shopInfo(): Promise<Shop> {
   const { data } = await supabase.from("settings").select("value").eq("key", "shop").maybeSingle();
   return (data?.value as Shop) ?? {};
 }
@@ -62,10 +64,8 @@ tr,td,th{page-break-inside:avoid;break-inside:avoid}
 .ticket{box-sizing:border-box;width:80mm;padding:3mm 4mm 18mm}
 @media screen{body{margin:12px auto;box-shadow:0 0 0 1px #ccc}}`;
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+const day = (iso: string) => formatOrderDate(iso);
+const time = (iso: string) => formatOrderTime(iso);
 const extras = (it: QueueOrder["order_items"][number]) =>
   [it.variant_name, ...(it.order_item_modifiers ?? []).map((m) => m.name)].filter(
     Boolean,
@@ -82,7 +82,7 @@ export function kotHtml(o: QueueOrder) {
     )
     .join("");
   return `<div class="ticket kot"><p class="brand">YUMBOX</p><hr class="dbl"><p class="title">KOT</p><p class="ono">#${esc(o.order_number)}</p>
-<p class="meta">${esc(typeName[o.order_type] ?? o.order_type)}</p><p class="meta">${esc(time(o.created_at))}</p><hr class="solid">
+<p class="meta">${esc(typeName[o.order_type] ?? o.order_type)}${o.table_number ? ` • ${esc(o.table_number)}` : ""}</p><p class="meta">${esc(day(o.created_at))} • ${esc(time(o.created_at))}</p><hr class="solid">
 ${items}
 ${o.instructions ? `<div class="note">NOTE:<br>${esc(o.instructions)}</div>` : ""}<hr class="solid">
 ${o.status === "cancelled" ? `<div class="stamp">CANCELLED</div>` : ""}<p class="ono">#${esc(o.order_number)}</p></div>`;
@@ -105,8 +105,10 @@ export function receiptHtml(o: QueueOrder, shop: Shop) {
 ${shop.address ? `<p class="tag">${esc(shop.address)}</p>` : ""}<hr>
 <p class="ono">ORDER #${esc(o.order_number)}</p><p class="c">${esc(day(o.created_at))} • ${esc(time(o.created_at))}</p><hr>
 <table class="kv">${o.customer_name ? `<tr><td>Customer</td><td>${esc(o.customer_name)}</td></tr>` : ""}${o.customer_phone ? `<tr><td>Phone</td><td>${esc(o.customer_phone)}</td></tr>` : ""}
-<tr><td>Type</td><td class="b">${esc(typeName[o.order_type] ?? o.order_type)}</td></tr>
-${delivery && o.address ? `<tr><td>Address</td><td>${esc(o.address)}${o.area_name ? `, ${esc(o.area_name)}` : ""}</td></tr>` : ""}</table><hr>
+<tr><td>Type</td><td class="b">${esc(typeName[o.order_type] ?? o.order_type)}${o.table_number ? ` (${esc(o.table_number)})` : ""}</td></tr>
+${delivery && o.address ? `<tr><td>Address</td><td>${esc(o.address)}${o.area_name ? `, ${esc(o.area_name)}` : ""}</td></tr>` : ""}
+${delivery && o.rider_name ? `<tr><td>Rider</td><td class="b">${esc(o.rider_name)}</td></tr>` : ""}
+${!delivery && o.instructions ? `<tr><td>Pickup Note</td><td>${esc(o.instructions)}</td></tr>` : ""}</table><hr>
 <table><tr><th>ITEM</th><th class="q">QTY</th><th class="r">RS</th></tr>
 ${o.order_items
   .map(
@@ -119,6 +121,7 @@ ${o.order_items
   )
   .join("")}</table><hr>
 <table><tr><td>Food Total</td><td class="r">${num(o.subtotal)}</td></tr>
+${o.discount_amount ? `<tr><td>Discount</td><td class="r">- ${num(o.discount_amount)}</td></tr>` : ""}
 ${delivery ? `<tr><td>Delivery Charges</td><td class="r" style="width:30mm;white-space:normal">${unconfirmed ? "By phone" : num(o.delivery_fee)}</td></tr>` : ""}</table><hr class="solid">
 <table class="total"><tr><td>TOTAL</td><td class="r" style="width:auto">${rs(o.total)}</td></tr></table>
 ${unconfirmed ? `<p class="s">Delivery charges will be confirmed by phone and added to the total.</p>` : ""}<hr>
@@ -131,6 +134,50 @@ ${tendered != null ? `<tr><td>Received</td><td>${rs(tendered)}</td></tr><tr><td 
 }
 ${o.status === "cancelled" ? `<div class="stamp">CANCELLED</div>` : ""}
 <p class="c b">Thank you for ordering!</p><p class="c">${esc(shop.name ?? "YUMBOX")}${phone ? `<br>${esc(phone)}` : ""}</p></div>`;
+}
+
+export type ShiftPrintData = {
+  id: string;
+  opened_at: string;
+  closed_at?: string | null;
+  opening_cash: number;
+  cash_sales?: number;
+  rider_cash?: number;
+  cash_expenses?: number;
+  expected_cash: number;
+  counted_cash?: number | null;
+  difference?: number | null;
+  note?: string | null;
+  opened_by?: string | null;
+};
+
+/** 80mm thermal shift closing reconciliation receipt */
+export function shiftReceiptHtml(s: ShiftPrintData, shop: Shop) {
+  return `<div class="ticket">
+<p class="brand">${esc(shop.name ?? "YUMBOX")}</p>
+<p class="tag">Shift Financial Report</p><hr class="dbl">
+<p class="ono">SHIFT SUMMARY</p>
+<p class="c">Opened: ${esc(formatOrderDateTime(s.opened_at))}</p>
+${s.closed_at ? `<p class="c">Closed: ${esc(formatOrderDateTime(s.closed_at))}</p>` : `<p class="c b">STATUS: CURRENT ACTIVE SHIFT</p>`}
+<hr>
+<table>
+  <tr><td>Opening Cash</td><td class="r">${rs(s.opening_cash)}</td></tr>
+  <tr><td>(+) Cash Sales (Counter)</td><td class="r">${rs(s.cash_sales ?? 0)}</td></tr>
+  <tr><td>(+) Cash from Riders</td><td class="r">${rs(s.rider_cash ?? 0)}</td></tr>
+  <tr><td>(−) Cash Expenses</td><td class="r">${rs(s.cash_expenses ?? 0)}</td></tr>
+</table><hr class="solid">
+<table>
+  <tr class="b"><td>Expected Cash in Drawer</td><td class="r">${rs(s.expected_cash)}</td></tr>
+  ${s.counted_cash != null ? `<tr><td>Counted Cash</td><td class="r">${rs(s.counted_cash)}</td></tr><tr class="b"><td>Difference</td><td class="r">${rs(s.difference ?? (s.counted_cash - s.expected_cash))}</td></tr>` : ""}
+</table>
+${s.note ? `<hr><p class="s">Note: ${esc(s.note)}</p>` : ""}
+<hr class="solid">
+<p class="c s">Printed: ${esc(formatReceiptDateTime(new Date().toISOString()))}</p></div>`;
+}
+
+export async function printShiftSummary(s: ShiftPrintData) {
+  const shop = await shopInfo();
+  await printDocument(`Shift_${s.id.slice(0, 8)}`, shiftReceiptHtml(s, shop));
 }
 
 export type PrintKind = "receipt" | "kot" | "both";

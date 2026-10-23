@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatRs } from "@/lib/menu";
 import { paymentLabel, statusLabel } from "@/lib/orders";
 import { sourceLabel, typeLabel, type QueueOrder } from "@/lib/pos";
+import { formatOrderDateTime } from "@/lib/dateTime";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,7 +27,7 @@ import { Empty, ErrorBox, Loading } from "./ui";
 import { cn } from "@/lib/utils";
 
 const SELECT =
-  "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,subtotal,delivery_fee,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)";
+  "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,subtotal,discount_amount,discount_reason,table_number,delivery_fee,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)";
 
 const filters = [
   "all",
@@ -223,12 +224,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
 
                       {/* Created Time */}
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
-                        {new Date(o.created_at).toLocaleString("en-PK", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
+                        {formatOrderDateTime(o.created_at)}
                       </td>
 
                       {/* Source & Type */}
@@ -238,6 +234,11 @@ export function Orders({ canCash }: { canCash: boolean }) {
                           <span>{sourceLabel[o.source]}</span>
                           <span className="text-muted-foreground/60">·</span>
                           <span className="text-muted-foreground">{typeLabel[o.order_type]}</span>
+                          {o.table_number && (
+                            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                              T-{o.table_number}
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -255,7 +256,12 @@ export function Orders({ canCash }: { canCash: boolean }) {
 
                       {/* Total */}
                       <td className="whitespace-nowrap px-4 py-3 text-right font-display font-bold tabular-nums text-foreground">
-                        {formatRs(o.total)}
+                        <div>{formatRs(o.total)}</div>
+                        {o.discount_amount != null && o.discount_amount > 0 && (
+                          <div className="text-[11px] font-normal text-amber-600 dark:text-amber-400">
+                            -{formatRs(o.discount_amount)}
+                          </div>
+                        )}
                       </td>
 
                       {/* Payment */}
@@ -315,8 +321,13 @@ export function Orders({ canCash }: { canCash: boolean }) {
           {sel && (
             <div className="space-y-4 pt-1">
               <OrderCard o={sel} canCash={canCash} />
-              <div className="flex items-center justify-between rounded-xl bg-surface p-3 text-xs font-semibold text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-xs font-semibold text-muted-foreground">
                 <span>Subtotal {formatRs(sel.subtotal)}</span>
+                {sel.discount_amount != null && sel.discount_amount > 0 && (
+                  <span className="text-amber-600 dark:text-amber-400">
+                    Discount -{formatRs(sel.discount_amount)}
+                  </span>
+                )}
                 <span>Delivery {formatRs(sel.delivery_fee)}</span>
                 <span className="font-display text-sm font-bold text-foreground">
                   Total {formatRs(sel.total)}

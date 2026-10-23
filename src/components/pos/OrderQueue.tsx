@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Phone, Printer } from "lucide-react";
+import { Phone, Printer, Bike } from "lucide-react";
 import { toast } from "sonner";
 import { printOrder } from "@/lib/print";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,8 @@ import {
   typeLabel,
   type QueueOrder,
 } from "@/lib/pos";
+import { formatOrderDateTime } from "@/lib/dateTime";
+import { AddItemsDialog } from "./AddItemsDialog";
 import { cn } from "@/lib/utils";
 
 const filters = [
@@ -112,6 +114,9 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  const [addItemsOpen, setAddItemsOpen] = useState(false);
+  const [assigningRider, setAssigningRider] = useState(false);
+  const [newRiderName, setNewRiderName] = useState(o.rider_name ?? "");
   const pay = o.payments[0];
   const next = nextStatus(o);
   const closed = o.status === "completed" || o.status === "cancelled";
@@ -140,13 +145,16 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
     >
       <header className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-lg font-bold">{o.order_number}</p>
-          <p className="text-xs text-muted-foreground">
-            {new Date(o.created_at).toLocaleTimeString("en-PK", {
-              hour: "numeric",
-              minute: "2-digit",
-            })}{" "}
-            · {sourceLabel[o.source]} · {typeLabel[o.order_type]}
+          <div className="flex items-center gap-2">
+            <p className="text-lg font-bold">{o.order_number}</p>
+            {o.table_number && (
+              <span className="rounded-md bg-primary/10 text-primary text-[11px] font-bold px-1.5 py-0.5">
+                Table: {o.table_number}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground font-mono">
+            {formatOrderDateTime(o.created_at)} · {sourceLabel[o.source]} · {typeLabel[o.order_type]}
           </p>
         </div>
         <span
@@ -180,6 +188,59 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
               {o.area_name && ` — ${o.area_name}`}
             </p>
           )}
+          {o.order_type === "delivery" && (
+            <div className="mt-1 flex items-center gap-1.5 text-xs">
+              <Bike className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              {assigningRider ? (
+                <div className="flex items-center gap-1">
+                  <Input
+                    value={newRiderName}
+                    onChange={(e) => setNewRiderName(e.target.value.slice(0, 50))}
+                    placeholder="Rider name"
+                    className="h-6 w-28 text-xs px-1.5"
+                    autoFocus
+                  />
+                  <Button
+                    size="sm"
+                    className="h-6 px-2 text-[10px]"
+                    onClick={async () => {
+                      const { error } = await supabase.rpc("assign_rider" as any, {
+                        _order_id: o.id,
+                        _rider_name: newRiderName.trim(),
+                      });
+                      if (error) {
+                        toast.error(error.message);
+                      } else {
+                        toast.success("Rider updated");
+                        qc.invalidateQueries({ queryKey: ["pos-queue"] });
+                      }
+                      setAssigningRider(false);
+                    }}
+                  >
+                    Save
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setAssigningRider(false)}
+                    className="text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewRiderName(o.rider_name ?? "");
+                    setAssigningRider(true);
+                  }}
+                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  <span>{o.rider_name ? `Rider: ${o.rider_name}` : "+ Assign Rider"}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
       {!canCash && o.area_name && (
@@ -209,19 +270,26 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
         <p className="rounded bg-warning/10 p-2 text-xs">Note: {o.instructions}</p>
       )}
       {canCash && (
-        <div className="flex items-center justify-between border-t border-border pt-2 text-sm">
-          <span className="font-bold">{formatRs(o.total)}</span>
-          {pay && (
-            <span
-              className={cn(
-                "text-xs font-semibold",
-                pay.status === "paid" ? "text-success" : "text-muted-foreground",
-              )}
-            >
-              {paymentLabel[pay.method]} ·{" "}
-              {pay.status === "paid" ? "Paid" : pay.status === "void" ? "Void" : "Unpaid"}
-              {pay.amount_tendered != null &&
-                ` · change ${formatRs(pay.amount_tendered - pay.amount)}`}
+        <div className="flex flex-col border-t border-border pt-2 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-bold">{formatRs(o.total)}</span>
+            {pay && (
+              <span
+                className={cn(
+                  "text-xs font-semibold",
+                  pay.status === "paid" ? "text-success" : "text-muted-foreground",
+                )}
+              >
+                {paymentLabel[pay.method]} ·{" "}
+                {pay.status === "paid" ? "Paid" : pay.status === "void" ? "Void" : "Unpaid"}
+                {pay.amount_tendered != null &&
+                  ` · change ${formatRs(pay.amount_tendered - pay.amount)}`}
+              </span>
+            )}
+          </div>
+          {!!o.discount_amount && (
+            <span className="text-xs text-emerald-600 font-medium">
+              Discount: -{formatRs(o.discount_amount)}
             </span>
           )}
         </div>
@@ -258,6 +326,14 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
       </div>
       {!closed && canCash && (
         <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1 font-semibold"
+            onClick={() => setAddItemsOpen(true)}
+          >
+            + Add Items
+          </Button>
           {next && (
             <Button size="sm" className="flex-1" disabled={busy} onClick={() => move(next)}>
               {nextLabel[next]}
@@ -278,6 +354,11 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
           </Button>
         </div>
       )}
+      <AddItemsDialog
+        order={o}
+        open={addItemsOpen}
+        onOpenChange={setAddItemsOpen}
+      />
       <CancelDialog
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}

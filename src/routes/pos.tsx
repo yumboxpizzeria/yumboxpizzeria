@@ -117,7 +117,7 @@ function Workspace({
           Sign out
         </Button>
       </header>
-      <main className="flex-1 min-h-0 min-w-0 max-w-full p-2.5 sm:p-3 overflow-hidden flex flex-col">
+      <main className="flex-1 min-h-0 min-w-0 max-w-full p-2.5 sm:p-3 overflow-y-auto lg:overflow-hidden flex flex-col">
         {tab === "new" && canCash ? <NewOrder /> : <OrderQueue canCash={canCash} />}
       </main>
     </div>

@@ -148,7 +148,12 @@ function Checkout() {
         customer: { ...parsed.data, area_id: null },
         items: cart.lines.map((l) =>
           l.kind === "deal"
-            ? { deal_id: l.id, quantity: l.quantity }
+            ? {
+                deal_id: l.id,
+                variant_name: l.variantName || null,
+                deal_options: (l.optionNames || []).map((name) => ({ name, price: 0 })),
+                quantity: l.quantity,
+              }
             : {
                 product_id: l.id,
                 variant_id: l.variantId ?? null,
