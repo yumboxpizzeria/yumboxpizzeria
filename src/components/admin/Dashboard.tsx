@@ -158,7 +158,7 @@ export function Dashboard() {
       </div>
 
       {/* Quick Navigation Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => navigate({ to: "/admin", search: { tab: "menu" } })}
@@ -170,7 +170,7 @@ export function Dashboard() {
             </div>
             <div>
               <p className="font-display text-sm font-bold text-foreground">Menu & Pricing</p>
-              <p className="text-xs text-muted-foreground">Manage pizza sizes, items & extras</p>
+              <p className="text-xs text-muted-foreground">Manage pizza sizes & items</p>
             </div>
           </div>
           <ArrowRight className="h-4 w-4 text-muted-foreground" />
@@ -187,7 +187,7 @@ export function Dashboard() {
             </div>
             <div>
               <p className="font-display text-sm font-bold text-foreground">Special Deals</p>
-              <p className="text-xs text-muted-foreground">Activate promotions & combos</p>
+              <p className="text-xs text-muted-foreground">Promotions & combos</p>
             </div>
           </div>
           <ArrowRight className="h-4 w-4 text-muted-foreground" />
@@ -204,7 +204,27 @@ export function Dashboard() {
             </div>
             <div>
               <p className="font-display text-sm font-bold text-foreground">Financial Reports</p>
-              <p className="text-xs text-muted-foreground">Sales, expenses & net cash</p>
+              <p className="text-xs text-muted-foreground">Sales & shift cash</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 text-muted-foreground" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate({ to: "/admin", search: { tab: "foodpanda" } })}
+          className="flex items-center justify-between rounded-xl border border-pink-500/30 bg-pink-500/5 p-3.5 text-left transition-all hover:border-pink-500/60 hover:bg-pink-500/10"
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-pink-500/20 text-pink-600">
+              <Bike className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <p className="font-display text-sm font-bold text-foreground">Foodpanda</p>
+                <span className="rounded-full bg-pink-500/20 px-1.5 py-0.2 text-[10px] font-bold text-pink-600">Soon</span>
+              </div>
+              <p className="text-xs text-muted-foreground">Monthly settlements</p>
             </div>
           </div>
           <ArrowRight className="h-4 w-4 text-muted-foreground" />

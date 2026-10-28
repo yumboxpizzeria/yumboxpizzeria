@@ -111,12 +111,21 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
+    // If deal options dialog opens, confirm it
+    const dealModalBtn = cashierPage.getByRole("button", { name: /add to order/i });
+    if (await dealModalBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await dealModalBtn.click();
+    }
+
     // Wait for item in cart
     const qtySpan = cashierPage.locator('span.w-5.text-center, span:has-text("1")').first();
     await expect(qtySpan).toBeVisible();
 
     // Click same item again
     await itemCard.click();
+    if (await dealModalBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await dealModalBtn.click();
+    }
 
     // Quantity should now be 2
     await expect(
@@ -134,6 +143,12 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
+
+    // If deal options dialog opens, confirm it
+    const dealModalBtn = cashierPage.getByRole("button", { name: /add to order/i });
+    if (await dealModalBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await dealModalBtn.click();
+    }
 
     // Verify subtotal is calculated
     const subtotalText = await cashierPage
@@ -176,6 +191,12 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
 
+    // If deal options dialog opens, confirm it
+    const dealModalBtn = cashierPage.getByRole("button", { name: /add to order/i });
+    if (await dealModalBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await dealModalBtn.click();
+    }
+
     // Select JazzCash payment method
     const jazzCashBtn = cashierPage.getByRole("button", { name: /jazzcash/i });
     if (await jazzCashBtn.isVisible()) {
@@ -188,11 +209,11 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     await cashBtn.click();
 
     // Enter tendered amount
-    const tenderedInput = cashierPage.locator('input[placeholder="Cash received"]');
+    const tenderedInput = cashierPage.locator('input[placeholder="Received"], input[placeholder="Cash received"]');
     if (await tenderedInput.isVisible()) {
       await tenderedInput.fill("5000");
       // Change display should appear
-      await expect(cashierPage.getByText(/change/i).first()).toBeVisible();
+      await expect(cashierPage.getByText(/Chg:|change/i).first()).toBeVisible();
     }
   });
 
@@ -208,6 +229,12 @@ test.describe("POS Product Selection, Variants, Modifiers & Cart Calculations", 
     const itemCard = cashierPage.locator("button:has(p.font-heading)").first();
     await expect(itemCard).toBeVisible({ timeout: 10000 });
     await itemCard.click();
+
+    // If deal options dialog opens, confirm it
+    const dealModalBtn = cashierPage.getByRole("button", { name: /add to order/i });
+    if (await dealModalBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await dealModalBtn.click();
+    }
 
     // Submit order
     const submitBtn = cashierPage

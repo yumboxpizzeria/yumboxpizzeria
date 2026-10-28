@@ -16,6 +16,7 @@ import {
   Monitor,
   LogOut,
   User,
+  Bike,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { z } from "zod";
@@ -45,6 +46,9 @@ const Reports = lazy(() =>
 const Expenses = lazy(() =>
   import("@/components/admin/Expenses").then((m) => ({ default: m.Expenses })),
 );
+const Foodpanda = lazy(() =>
+  import("@/components/admin/Foodpanda").then((m) => ({ default: m.Foodpanda })),
+);
 const Shifts = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Shifts })));
 const Staff = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Staff })));
 const Audit = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Audit })));
@@ -52,6 +56,7 @@ const Audit = lazy(() => import("@/components/admin/Staff").then((m) => ({ defau
 const TABS = [
   { k: "dashboard", l: "Dashboard", icon: LayoutDashboard },
   { k: "orders", l: "Orders", icon: ClipboardList },
+  { k: "foodpanda", l: "Foodpanda", icon: Bike },
   { k: "menu", l: "Menu", icon: UtensilsCrossed },
   { k: "deals", l: "Deals", icon: Sparkles },
   { k: "areas", l: "Delivery areas", icon: MapPin },
@@ -222,6 +227,7 @@ function Shell({
         <Suspense fallback={<Loading text="Loading section..." />}>
           {tab === "dashboard" && <Dashboard />}
           {tab === "orders" && <Orders canCash={canCash} />}
+          {tab === "foodpanda" && <Foodpanda />}
           {tab === "menu" && <Menu />}
           {tab === "deals" && <Deals />}
           {tab === "areas" && <Areas />}

@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatOrderDateTime } from "@/lib/dateTime";
 import { printShiftSummary } from "@/lib/print";
+import { cn } from "@/lib/utils";
 
-type Shift = {
+export type Shift = {
   id: string;
   opened_at: string;
   opening_cash: number;
@@ -21,17 +22,32 @@ type Shift = {
   opened_by: string | null;
 };
 
-export function ShiftButton() {
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const q = useQuery({
+export function currentShiftQuery() {
+  return {
     queryKey: ["current-shift"],
-    refetchInterval: open ? 15_000 : false,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("current_shift");
       if (error) throw error;
       return data as unknown as Shift | null;
     },
+  };
+}
+
+export function ShiftButton({
+  isOpen,
+  onOpenChange,
+}: {
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+} = {}) {
+  const qc = useQueryClient();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = isOpen !== undefined ? isOpen : internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
+
+  const q = useQuery({
+    ...currentShiftQuery(),
+    refetchInterval: open ? 15_000 : 30_000,
   });
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -75,12 +91,22 @@ export function ShiftButton() {
       <Button
         size="sm"
         variant={s ? "outline" : "default"}
+        className={cn(
+          "gap-1.5 font-medium",
+          !s && "bg-amber-600 hover:bg-amber-700 text-white font-bold animate-pulse",
+        )}
         onClick={() => {
           setOpen(true);
           q.refetch();
         }}
       >
-        {s ? "Shift open" : "Open shift"}
+        <span
+          className={cn(
+            "h-2 w-2 rounded-full",
+            s ? "bg-emerald-500 animate-pulse" : "bg-white",
+          )}
+        />
+        {s ? "Shift Open" : "Start Shift"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-sm">

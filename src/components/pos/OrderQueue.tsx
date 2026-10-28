@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Phone, Printer, Bike } from "lucide-react";
+import { Phone, Printer, Bike, Pencil, Banknote } from "lucide-react";
 import { toast } from "sonner";
 import { printOrder } from "@/lib/print";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,7 +54,13 @@ export function useQueueRealtime() {
   }, [qc]);
 }
 
-export function OrderQueue({ canCash }: { canCash: boolean }) {
+export function OrderQueue({
+  canCash,
+  onEditOrder,
+}: {
+  canCash: boolean;
+  onEditOrder?: ((o: QueueOrder) => void) | undefined;
+}) {
   const { data = [], isLoading } = useQuery(queueQueryFor(canCash));
   const [f, setF] = useState<(typeof filters)[number]["k"]>("pending");
   const list = data.filter((o) =>
@@ -105,7 +111,7 @@ export function OrderQueue({ canCash }: { canCash: boolean }) {
         ) : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 content-start">
             {list.map((o) => (
-              <OrderCard key={o.id} o={o} canCash={canCash} />
+              <OrderCard key={o.id} o={o} canCash={canCash} onEditOrder={onEditOrder} />
             ))}
           </div>
         )}
@@ -114,7 +120,15 @@ export function OrderQueue({ canCash }: { canCash: boolean }) {
   );
 }
 
-export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
+export function OrderCard({
+  o,
+  canCash,
+  onEditOrder,
+}: {
+  o: QueueOrder;
+  canCash: boolean;
+  onEditOrder?: ((o: QueueOrder) => void) | undefined;
+}) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -122,7 +136,16 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
   const [addItemsOpen, setAddItemsOpen] = useState(false);
   const [assigningRider, setAssigningRider] = useState(false);
   const [newRiderName, setNewRiderName] = useState(o.rider_name ?? "");
-  const pay = o.payments[0];
+  const paidPayments = o.payments.filter((p) => p.status === "paid");
+  const paidTotal = paidPayments.reduce((sum, p) => sum + p.amount, 0);
+  const pendingPayment = o.payments.find((p) => p.status === "pending");
+  const balanceDue = Math.max(0, o.total - paidTotal);
+  const excessPaid = Math.max(0, paidTotal - o.total);
+  const isFullyPaid = o.total > 0 && paidTotal >= o.total;
+  const isPartiallyPaid = paidTotal > 0 && o.total > paidTotal;
+  const isOverpaid = paidTotal > o.total;
+  const activePayMethod = pendingPayment?.method ?? paidPayments[0]?.method ?? "cash";
+  const amountToCollect = balanceDue > 0 ? balanceDue : (pendingPayment?.amount ?? o.total);
   const next = nextStatus(o);
   const closed = o.status === "completed" || o.status === "cancelled";
 
@@ -275,22 +298,36 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
         <p className="rounded bg-warning/10 p-2 text-xs">Note: {o.instructions}</p>
       )}
       {canCash && (
-        <div className="flex flex-col border-t border-border pt-2 text-sm">
+        <div className="flex flex-col border-t border-border pt-2 text-sm gap-1">
           <div className="flex items-center justify-between">
-            <span className="font-bold">{formatRs(o.total)}</span>
-            {pay && (
-              <span
-                className={cn(
-                  "text-xs font-semibold",
-                  pay.status === "paid" ? "text-success" : "text-muted-foreground",
-                )}
-              >
-                {paymentLabel[pay.method]} ·{" "}
-                {pay.status === "paid" ? "Paid" : pay.status === "void" ? "Void" : "Unpaid"}
-                {pay.amount_tendered != null &&
-                  ` · change ${formatRs(pay.amount_tendered - pay.amount)}`}
-              </span>
-            )}
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-bold">{formatRs(o.total)}</span>
+              {isPartiallyPaid && (
+                <span className="text-xs font-bold text-amber-600">
+                  (Due: {formatRs(balanceDue)})
+                </span>
+              )}
+            </div>
+            <div>
+              {isFullyPaid && (
+                <span className="text-xs font-bold text-success">
+                  {paidPayments[0] ? paymentLabel[paidPayments[0].method] : "Paid"} · Paid
+                  {paidPayments[0]?.amount_tendered != null &&
+                    paidPayments[0].amount_tendered > o.total &&
+                    ` · chg ${formatRs(paidPayments[0].amount_tendered - o.total)}`}
+                </span>
+              )}
+              {isPartiallyPaid && (
+                <span className="text-xs font-bold text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded">
+                  Partial ({formatRs(paidTotal)}) · Due {formatRs(balanceDue)}
+                </span>
+              )}
+              {!isFullyPaid && !isPartiallyPaid && (
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {pendingPayment ? paymentLabel[pendingPayment.method] : "Cash"} · Unpaid
+                </span>
+              )}
+            </div>
           </div>
           {!!o.discount_amount && (
             <span className="text-xs text-emerald-600 font-medium">
@@ -302,7 +339,7 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
       {canCash &&
         o.order_type === "delivery" &&
         (o.status === "pending" || o.status === "accepted") &&
-        pay?.status !== "paid" && <FeeEditor o={o} />}
+        !isFullyPaid && <FeeEditor o={o} />}
       {o.status === "cancelled" && <p className="text-xs text-destructive">Order cancelled</p>}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "kot")}>
@@ -334,19 +371,26 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
           <Button
             size="sm"
             variant="secondary"
-            className="flex-1 font-semibold"
-            onClick={() => setAddItemsOpen(true)}
+            className="flex-1 font-semibold flex items-center justify-center gap-1.5"
+            onClick={() => {
+              if (onEditOrder) {
+                onEditOrder(o);
+              } else {
+                setAddItemsOpen(true);
+              }
+            }}
           >
-            + Add Items
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit Order</span>
           </Button>
           {next && (
             <Button size="sm" className="flex-1" disabled={busy} onClick={() => move(next)}>
               {nextLabel[next]}
             </Button>
           )}
-          {pay?.status === "pending" && (
+          {(pendingPayment || balanceDue > 0) && (
             <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
-              Mark paid
+              {isPartiallyPaid ? `Collect Balance (${formatRs(balanceDue)})` : "Mark paid"}
             </Button>
           )}
           <Button
@@ -356,6 +400,20 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
             onClick={() => setCancelOpen(true)}
           >
             Cancel
+          </Button>
+        </div>
+      )}
+      {/* If order is completed but has pending balance, allow cashier to collect payment */}
+      {o.status === "completed" && canCash && (pendingPayment || balanceDue > 0) && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            size="sm"
+            variant="default"
+            className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+            onClick={() => setPayOpen(true)}
+          >
+            <Banknote className="h-3.5 w-3.5" />
+            <span>{isPartiallyPaid ? `Collect Balance (${formatRs(balanceDue)})` : `Mark Paid (${formatRs(amountToCollect)})`}</span>
           </Button>
         </div>
       )}
@@ -372,9 +430,14 @@ export function OrderCard({ o, canCash }: { o: QueueOrder; canCash: boolean }) {
           setCancelOpen(false);
         }}
       />
-      {pay && (
-        <PayDialog open={payOpen} order={o} method={pay.method} onClose={() => setPayOpen(false)} />
-      )}
+      <PayDialog
+        open={payOpen}
+        order={o}
+        method={activePayMethod}
+        amountDue={amountToCollect}
+        paidTotal={paidTotal}
+        onClose={() => setPayOpen(false)}
+      />
     </article>
   );
 }
@@ -413,22 +476,26 @@ function CancelDialog({
   );
 }
 
-function PayDialog({
+export function PayDialog({
   open,
   order,
   method: initial,
+  amountDue,
+  paidTotal,
   onClose,
 }: {
   open: boolean;
   order: QueueOrder;
   method: string;
+  amountDue: number;
+  paidTotal: number;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
   const [method, setMethod] = useState(initial);
   const [tendered, setTendered] = useState("");
   const [ref, setRef] = useState("");
-  const change = tendered ? Number(tendered) - order.total : null;
+  const change = tendered ? Number(tendered) - amountDue : null;
   const save = async () => {
     const { error } = await supabase.rpc("record_payment", {
       _order_id: order.id,
@@ -440,7 +507,7 @@ function PayDialog({
       toast.error(error.message);
       return;
     }
-    toast.success(`${order.order_number} marked paid`);
+    toast.success(`${order.order_number} payment recorded — ${formatRs(amountDue)}`);
     qc.invalidateQueries({ queryKey: ["pos-queue"] });
     onClose();
   };
@@ -449,8 +516,13 @@ function PayDialog({
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle className="font-display normal-case">
-            Payment — {formatRs(order.total)}
+            {paidTotal > 0 ? `Collect Balance — ${formatRs(amountDue)}` : `Payment — ${formatRs(amountDue)}`}
           </DialogTitle>
+          {paidTotal > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Order Total: {formatRs(order.total)} · Previously Received: {formatRs(paidTotal)}
+            </p>
+          )}
         </DialogHeader>
         <div className="grid grid-cols-4 gap-1.5">
           {Object.entries(paymentLabel).map(([v, l]) => (

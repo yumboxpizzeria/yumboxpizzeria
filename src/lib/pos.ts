@@ -12,6 +12,8 @@ export type PosLine = {
   detail: string;
   unit: number; // display only — the server re-prices everything
   qty: number;
+  originalItemId?: string | undefined;
+  kotPrinted?: boolean | undefined;
 };
 
 export type QueueOrder = {
@@ -36,13 +38,17 @@ export type QueueOrder = {
   created_at: string;
   order_items: {
     id?: string;
+    product_id?: string | null;
+    variant_id?: string | null;
+    deal_id?: string | null;
+    unit_price?: number;
     item_name: string;
     variant_name: string | null;
     quantity: number;
     line_total: number;
     kot_printed?: boolean;
     batch_no?: number;
-    order_item_modifiers: { name: string }[];
+    order_item_modifiers: { modifier_option_id?: string | null; name: string }[];
   }[];
   payments: { method: string; status: string; amount: number; amount_tendered: number | null }[];
 };
@@ -57,7 +63,7 @@ export const queueQuery = queryOptions({
     const { data, error } = await supabase
       .from("orders")
       .select(
-        "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,rider_name,subtotal,discount_amount,discount_reason,table_number,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(id,item_name,variant_name,quantity,line_total,kot_printed,batch_no,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)",
+        "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,rider_name,subtotal,discount_amount,discount_reason,table_number,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(id,product_id,variant_id,deal_id,unit_price,item_name,variant_name,quantity,line_total,kot_printed,batch_no,order_item_modifiers(modifier_option_id,name)),payments(method,status,amount,amount_tendered)",
       )
       .or(`status.not.in.(completed,cancelled),created_at.gte.${since}`)
       .order("created_at", { ascending: false })

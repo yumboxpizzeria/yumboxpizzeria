@@ -35,11 +35,34 @@ export function useStaffSession() {
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
-      if (error) throw error;
+      if (error) {
+        // If 401 unauthorized or expired token, attempt to refresh session
+        if (
+          (error as any).status === 401 ||
+          error.code === "PGRST301" ||
+          error.message?.includes("JWT") ||
+          error.message?.includes("unauthorized")
+        ) {
+          const { data: refData } = await supabase.auth.refreshSession();
+          if (refData.session) {
+            const retry = await supabase
+              .from("user_roles")
+              .select("role")
+              .eq("user_id", refData.session.user.id);
+            if (!retry.error) return (retry.data ?? []).map((r) => r.role);
+          } else {
+            // Session can no longer be refreshed; sign out cleanly
+            await supabase.auth.signOut().catch(() => {});
+          }
+        }
+        console.warn("Unable to fetch user roles:", error.message);
+        return [];
+      }
       return (data ?? []).map((r) => r.role);
     },
     enabled: !!session?.user?.id,
     staleTime: 5 * 60_000,
+    retry: 1,
   });
 
   const loading = session === undefined || (!!session && rolesQuery.isLoading);

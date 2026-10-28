@@ -70,17 +70,53 @@ function Workspace({
   const alerts = useNewOrderAlerts(raw);
   const pending = data.filter((o) => o.status === "pending").length;
   const [tab, setTab] = useState<"new" | "orders">(canCash ? "new" : "orders");
+  const [editingOrder, setEditingOrder] = useState<import("@/lib/pos").QueueOrder | null>(null);
+
+  const handleEditOrder = (order: import("@/lib/pos").QueueOrder) => {
+    if (order.status === "completed" || order.status === "cancelled") {
+      return;
+    }
+    setEditingOrder(order);
+    setTab("new");
+  };
+
+  const handleCancelEdit = () => {
+    setEditingOrder(null);
+    setTab("orders");
+  };
+
+  const handleOrderUpdated = () => {
+    setEditingOrder(null);
+    setTab("orders");
+  };
+
   return (
     <div className="flex h-screen flex-col bg-surface overflow-hidden">
       <header className="flex items-center gap-3 border-b border-border bg-card px-4 py-2 shrink-0">
         <Logo size="sm" />
         <nav className="ml-4 flex gap-1">
           {canCash && (
-            <TabBtn on={tab === "new"} onClick={() => setTab("new")}>
-              New order
+            <TabBtn
+              on={tab === "new"}
+              onClick={() => {
+                setTab("new");
+              }}
+            >
+              {editingOrder ? (
+                <span className="font-bold text-amber-600 dark:text-amber-400">
+                  Editing #{editingOrder.order_number}
+                </span>
+              ) : (
+                "New order"
+              )}
             </TabBtn>
           )}
-          <TabBtn on={tab === "orders"} onClick={() => setTab("orders")}>
+          <TabBtn
+            on={tab === "orders"}
+            onClick={() => {
+              setTab("orders");
+            }}
+          >
             Orders{" "}
             {pending > 0 && (
               <span className="ml-1 rounded-full bg-primary px-2 text-xs text-primary-foreground">
@@ -118,7 +154,18 @@ function Workspace({
         </Button>
       </header>
       <main className="flex-1 min-h-0 min-w-0 max-w-full p-2.5 sm:p-3 overflow-y-auto lg:overflow-hidden flex flex-col">
-        {tab === "new" && canCash ? <NewOrder /> : <OrderQueue canCash={canCash} />}
+        {tab === "new" && canCash ? (
+          <NewOrder
+            editingOrder={editingOrder}
+            onCancelEdit={handleCancelEdit}
+            onOrderUpdated={handleOrderUpdated}
+          />
+        ) : (
+          <OrderQueue
+            canCash={canCash}
+            onEditOrder={handleEditOrder}
+          />
+        )}
       </main>
     </div>
   );

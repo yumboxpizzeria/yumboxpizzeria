@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
@@ -23,20 +23,24 @@ import {
   Store,
   Hash,
   Tag,
+  Pencil,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { fetchOrderByNumber, printOrder } from "@/lib/print";
+import { fetchOrderByNumber, printOrder, printVoidKot } from "@/lib/print";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { dealsQuery, formatRs, menuQuery, type Deal, type Product } from "@/lib/menu";
 import { imageFor, dealImage } from "@/lib/images";
-import type { PosLine } from "@/lib/pos";
+import type { PosLine, QueueOrder } from "@/lib/pos";
 import { cn } from "@/lib/utils";
 import { OptionsDialog } from "./OptionsDialog";
 import { DealOptionsDialog } from "@/components/site/DealOptionsDialog";
 import { getDealConfigurableSlots } from "@/lib/dealsConfig";
+import { currentShiftQuery, ShiftButton } from "./ShiftButton";
 
 const methods = [
   { v: "cash", l: "Cash", icon: Banknote },
@@ -46,7 +50,15 @@ const methods = [
 ] as const;
 type Method = (typeof methods)[number]["v"];
 
-export function NewOrder() {
+export function NewOrder({
+  editingOrder,
+  onCancelEdit,
+  onOrderUpdated,
+}: {
+  editingOrder?: QueueOrder | null;
+  onCancelEdit?: () => void;
+  onOrderUpdated?: () => void;
+} = {}) {
   const qc = useQueryClient();
   const { data: menu } = useQuery(menuQuery);
   const { data: deals = [] } = useQuery(dealsQuery);
@@ -70,8 +82,120 @@ export function NewOrder() {
   const [riderName, setRiderName] = useState("");
   const [busy, setBusy] = useState(false);
   const [lookup, setLookup] = useState<string | null>(null);
+  const [reasonDialogOpen, setReasonDialogOpen] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
+  const [shiftDialogOpen, setShiftDialogOpen] = useState(false);
+  const shiftQ = useQuery(currentShiftQuery());
+  const hasActiveShift = !!shiftQ.data;
   const idem = useRef(crypto.randomUUID());
   const catsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!editingOrder) return;
+
+    setSource(editingOrder.source === "walk_in" ? "walk_in" : "phone");
+    setType(editingOrder.order_type === "delivery" ? "delivery" : "collection");
+    setCust({
+      full_name: editingOrder.customer_name || "",
+      phone: editingOrder.customer_phone || "",
+      address: editingOrder.address || "",
+      instructions: editingOrder.instructions || "",
+    });
+    setTableNo(editingOrder.table_number || "");
+    setFeeInput(editingOrder.delivery_fee ? String(editingOrder.delivery_fee) : "");
+    setRiderName(editingOrder.rider_name || "");
+
+    if (editingOrder.discount_amount) {
+      setDiscountPreset("custom");
+      setDiscountType("fixed");
+      setCustomDiscount(String(editingOrder.discount_amount));
+      setDiscountReason(editingOrder.discount_reason || "");
+    } else {
+      setDiscountPreset(0);
+      setCustomDiscount("");
+      setDiscountReason("");
+    }
+
+    const paidSum = (editingOrder.payments || [])
+      .filter((p) => p.status === "paid")
+      .reduce((sum, p) => sum + p.amount, 0);
+
+    const pay = editingOrder.payments?.[0];
+    if (pay) {
+      setMethod(pay.method as Method);
+    }
+    // If order was already paid, default paidNow to true so it auto-settles to the updated total
+    setPaidNow(paidSum > 0 || source === "walk_in");
+    setTendered("");
+
+    const mappedLines: PosLine[] = (editingOrder.order_items || []).map((it) => {
+      const isDeal = !!it.deal_id || (!it.product_id && (deals || []).some((d) => d.name === it.item_name));
+      const matchedProduct = (menu?.products || []).find(
+        (p) => p.id === it.product_id || p.name === it.item_name,
+      );
+      const matchedDeal = (deals || []).find(
+        (d) => d.id === it.deal_id || d.name === it.item_name,
+      );
+
+      const variantId =
+        it.variant_id ||
+        matchedProduct?.variants.find((v) => v.name === it.variant_name)?.id ||
+        undefined;
+
+      const optionIds: string[] = [];
+      if (it.order_item_modifiers && it.order_item_modifiers.length > 0) {
+        for (const m of it.order_item_modifiers) {
+          if (m.modifier_option_id) {
+            optionIds.push(m.modifier_option_id);
+          } else if (matchedProduct) {
+            const found = matchedProduct.modifiers
+              .flatMap((mod) => mod.options)
+              .find((o) => o.name === m.name);
+            if (found) optionIds.push(found.id);
+            else optionIds.push(m.name);
+          } else {
+            optionIds.push(m.name);
+          }
+        }
+      }
+
+      const unit =
+        it.unit_price != null && it.unit_price > 0
+          ? it.unit_price
+          : Math.round(it.line_total / (it.quantity || 1));
+
+      const detail =
+        it.variant_name ||
+        (it.order_item_modifiers || []).map((m) => m.name).filter(Boolean).join(" · ");
+
+      const key =
+        it.id ||
+        [
+          isDeal ? "deal" : "product",
+          (isDeal ? (matchedDeal?.id || it.deal_id) : (matchedProduct?.id || it.product_id)) || it.item_name,
+          variantId || "",
+          [...optionIds].sort().join(","),
+        ].join("|");
+
+      return {
+        key,
+        kind: isDeal ? "deal" : "product",
+        id:
+          (isDeal ? (matchedDeal?.id || it.deal_id) : (matchedProduct?.id || it.product_id)) ||
+          "",
+        variantId,
+        optionIds,
+        name: it.item_name,
+        detail: detail || "",
+        unit,
+        qty: it.quantity,
+        originalItemId: it.id,
+        kotPrinted: !!it.kot_printed,
+      };
+    });
+
+    setLines(mappedLines);
+  }, [editingOrder, menu, deals]);
 
   const scrollCats = (dir: "left" | "right") => {
     if (catsRef.current) {
@@ -105,7 +229,17 @@ export function NewOrder() {
   }, [subtotal, discountPreset, discountType, customDiscount]);
 
   const total = Math.max(0, subtotal + fee - discountAmount);
-  const change = tendered ? Number(tendered) - total : null;
+
+  // Financial synchronization for editing orders
+  const alreadyPaid = editingOrder
+    ? (editingOrder.payments || [])
+        .filter((p) => p.status === "paid")
+        .reduce((sum, p) => sum + p.amount, 0)
+    : 0;
+  const balanceDue = Math.max(0, total - alreadyPaid);
+  const excessPaid = Math.max(0, alreadyPaid - total);
+  const amountPayableNow = editingOrder && alreadyPaid > 0 ? balanceDue : total;
+  const change = tendered ? Number(tendered) - amountPayableNow : null;
   const totalItemsCount = lines.reduce((s, l) => s + l.qty, 0);
 
   const addLine = (l: Omit<PosLine, "key" | "qty">) => {
@@ -204,6 +338,108 @@ export function NewOrder() {
 
   const submit = async () => {
     if (!lines.length || busy) return;
+
+    if (editingOrder) {
+      // 1. Kitchen void check: check if any item sent to kitchen (kot_printed=true) was removed or reduced
+      const sentToKitchenReduced = (editingOrder.order_items || [])
+        .filter((it) => it.kot_printed)
+        .some((it) => {
+          const currentQty = lines
+            .filter((l) => l.name === it.item_name)
+            .reduce((sum, l) => sum + l.qty, 0);
+          return currentQty < it.quantity;
+        });
+
+      if (sentToKitchenReduced && (!voidReason || voidReason.trim().length < 3)) {
+        setReasonDialogOpen(true);
+        return;
+      }
+
+      setBusy(true);
+      const { data, error } = await supabase.rpc("update_pos_order" as any, {
+        p: {
+          order_id: editingOrder.id,
+          source,
+          order_type: source === "walk_in" ? "walk_in" : type,
+          delivery_fee: fee,
+          discount: discountAmount,
+          discount_reason: discountReason || null,
+          table_number: tableNo || null,
+          rider_name: type === "delivery" && riderName.trim() ? riderName.trim() : null,
+          customer: { ...cust, area_id: null },
+          reason: voidReason.trim() || null,
+          payment_method: method,
+          payment: {
+            paid: paidNow,
+            amount_tendered: paidNow && method === "cash" && tendered ? Number(tendered) : null,
+          },
+          items: lines.map((l) =>
+            l.kind === "deal"
+              ? {
+                  deal_id: l.id,
+                  variant_name: l.detail || null,
+                  deal_options: l.optionIds.map((opt) => ({ name: opt, price: 0 })),
+                  quantity: l.qty,
+                }
+              : {
+                  product_id: l.id,
+                  variant_id: l.variantId ?? null,
+                  modifier_option_ids: l.optionIds,
+                  quantity: l.qty,
+                },
+          ),
+        },
+      });
+      setBusy(false);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      const res = data as {
+        order_number: string;
+        new_total: number;
+        paid_total: number;
+        balance_due: number;
+        excess_paid: number;
+        void_items?: Array<{ item_name: string; variant_name: string | null; void_qty: number; reason: string }>;
+      };
+
+      if (res.excess_paid > 0) {
+        toast.warning(
+          `Order #${res.order_number} total updated to ${formatRs(res.new_total)}. Excess received: ${formatRs(res.excess_paid)} — please return or credit ${formatRs(res.excess_paid)} to the customer.`,
+          { duration: 8000 }
+        );
+      } else if (res.balance_due > 0) {
+        toast.info(
+          `Order #${res.order_number} updated to ${formatRs(res.new_total)}. Remaining balance due: ${formatRs(res.balance_due)}.`,
+        );
+      } else {
+        toast.success(`Order #${res.order_number} updated successfully — ${formatRs(res.new_total)}`);
+      }
+
+      // Automatically print Void KOT for kitchen if any items were cancelled/reduced
+      if (res.void_items && res.void_items.length > 0) {
+        printVoidKot({
+          order_number: res.order_number,
+          table_number: tableNo || null,
+          items: res.void_items,
+          reason: voidReason.trim() || "Item removed/reduced",
+        });
+        toast.info("Void kitchen ticket sent to printer");
+      }
+
+      qc.invalidateQueries({ queryKey: ["pos-queue"] });
+      reset();
+      onOrderUpdated?.();
+      return;
+    }
+
+    if (!editingOrder && !hasActiveShift) {
+      toast.error("An active shift is required before creating orders. Please click Start Shift.");
+      setShiftDialogOpen(true);
+      return;
+    }
+
     setBusy(true);
     const { data, error } = await supabase.rpc("pos_place_order", {
       p: {
@@ -241,6 +477,9 @@ export function NewOrder() {
     setBusy(false);
     if (error) {
       toast.error(error.message);
+      if (error.message.toLowerCase().includes("shift")) {
+        qc.invalidateQueries({ queryKey: ["current-shift"] });
+      }
       return;
     }
     const r = data as { order_number: string; total: number };
@@ -267,7 +506,68 @@ export function NewOrder() {
   ];
 
   return (
-    <div className="grid h-auto lg:h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(360px,390px)] xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+    <div className="flex flex-col gap-2.5 h-auto lg:h-full min-h-0 min-w-0">
+      {!editingOrder && !hasActiveShift && (
+        <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-xl bg-amber-500/15 border-2 border-dashed border-amber-500/50 p-3 sm:px-4 sm:py-2.5 text-amber-950 dark:text-amber-200 shadow-sm gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-white font-bold shrink-0 shadow-2xs">
+              <AlertTriangle className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm tracking-tight">
+                  NO ACTIVE SHIFT — ORDER CREATION BLOCKED
+                </span>
+                <span className="rounded-md bg-amber-500/30 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-900 dark:text-amber-200">
+                  Required
+                </span>
+              </div>
+              <p className="text-xs text-amber-900/80 dark:text-amber-300">
+                Operational shifts run 12:00 PM to 04:00 AM (PKT). An authorized cashier must start a shift to accept new orders.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <ShiftButton isOpen={shiftDialogOpen} onOpenChange={setShiftDialogOpen} />
+          </div>
+        </div>
+      )}
+      {editingOrder && (
+        <div className="shrink-0 flex items-center justify-between rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-amber-700 dark:text-amber-400 shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-white font-black text-xs shrink-0 shadow-2xs">
+              <Pencil className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm tracking-tight">
+                  Editing Order #{editingOrder.order_number}
+                </span>
+                <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                  Edit Mode
+                </span>
+              </div>
+              <p className="text-xs opacity-90 hidden sm:block">
+                All original entries restored. Modify items, change quantities, or add new food, then click <strong>UPDATE ORDER</strong>.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onCancelEdit}
+              className="h-8 text-xs font-bold border-amber-500/40 hover:bg-amber-500/15"
+            >
+              <X className="h-3.5 w-3.5 mr-1" />
+              Cancel Editing
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="grid flex-1 h-auto lg:h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(360px,390px)] xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
       {/* Left Column: Catalog, Categories & Search */}
       <section className="flex h-[500px] lg:h-full min-h-0 min-w-0 flex-col gap-2.5">
         {/* Search Bar & Fast Filter */}
@@ -680,7 +980,15 @@ export function NewOrder() {
                   <button
                     type="button"
                     aria-label="Remove item"
-                    onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+                    onClick={() => {
+                      if (editingOrder && lines.length <= 1) {
+                        toast.warning(
+                          "Cannot remove the only item in the order. Please cancel the order if needed.",
+                        );
+                        return;
+                      }
+                      setLines((ls) => ls.filter((x) => x.key !== l.key));
+                    }}
                     className="text-muted-foreground/60 hover:text-destructive p-1 cursor-pointer shrink-0 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -726,47 +1034,57 @@ export function NewOrder() {
             </div>
           </div>
 
-          {/* Paid Now & Cash Tendered / Change in Single Compact Row */}
-          <div className="rounded-xl border border-border/70 bg-surface/30 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={paidNow}
-                onChange={(e) => setPaidNow(e.target.checked)}
-                className="h-3.5 w-3.5 accent-primary rounded cursor-pointer"
-              />
-              <span className="text-foreground">Payment received now</span>
-            </label>
+          {/* Paid Now / Balance Due Controls */}
+          {editingOrder && alreadyPaid > 0 && alreadyPaid >= total ? (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs">
+              <p className="font-bold text-emerald-700">✓ Order is fully paid and will auto-settle to {formatRs(total)}.</p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border/70 bg-surface/30 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={paidNow}
+                  onChange={(e) => setPaidNow(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-primary rounded cursor-pointer"
+                />
+                <span className="text-foreground">
+                  {editingOrder && alreadyPaid > 0
+                    ? `Collect balance (${formatRs(balanceDue)}) now`
+                    : "Payment received now"}
+                </span>
+              </label>
 
-            {paidNow && method === "cash" && (
-              <div className="flex items-center gap-1.5">
-                <div className="relative w-24">
-                  <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground">
-                    Rs.
-                  </span>
-                  <Input
-                    value={tendered}
-                    onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))}
-                    placeholder="Received"
-                    inputMode="numeric"
-                    className="pl-6 text-xs font-price font-bold h-6.5 bg-card px-1"
-                  />
+              {paidNow && method === "cash" && (
+                <div className="flex items-center gap-1.5">
+                  <div className="relative w-24">
+                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground">
+                      Rs.
+                    </span>
+                    <Input
+                      value={tendered}
+                      onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))}
+                      placeholder="Received"
+                      inputMode="numeric"
+                      className="pl-6 text-xs font-price font-bold h-6.5 bg-card px-1"
+                    />
+                  </div>
+                  {change !== null && (
+                    <span
+                      className={cn(
+                        "whitespace-nowrap text-[11px] font-bold font-price px-1.5 py-0.5 rounded border",
+                        change < 0
+                          ? "bg-destructive/10 text-destructive border-destructive/20"
+                          : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+                      )}
+                    >
+                      {change < 0 ? `Short: ${formatRs(Math.abs(change))}` : `Chg: ${formatRs(change)}`}
+                    </span>
+                  )}
                 </div>
-                {change !== null && (
-                  <span
-                    className={cn(
-                      "whitespace-nowrap text-[11px] font-bold font-price px-1.5 py-0.5 rounded border",
-                      change < 0
-                        ? "bg-destructive/10 text-destructive border-destructive/20"
-                        : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
-                    )}
-                  >
-                    {change < 0 ? `Short: ${formatRs(Math.abs(change))}` : `Chg: ${formatRs(change)}`}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Discount Selector Controls */}
           <div className="rounded-xl border border-border/70 bg-surface/30 p-2 space-y-1.5">
@@ -853,10 +1171,22 @@ export function NewOrder() {
                 <span className="font-price font-semibold tabular-nums text-foreground">{formatRs(fee)}</span>
               </div>
             )}
+            {editingOrder && alreadyPaid > 0 && balanceDue > 0 && (
+              <div className="pt-1 mt-1 border-t border-border/40 space-y-0.5">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Previously Paid:</span>
+                  <span className="font-semibold text-emerald-600 font-price">{formatRs(alreadyPaid)}</span>
+                </div>
+                <div className="flex justify-between text-xs font-bold text-amber-600">
+                  <span>Balance Due:</span>
+                  <span className="font-price">{formatRs(balanceDue)}</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Bottom Pinned Footer: Total & Save Order Action (ALWAYS VISIBLE) */}
+        {/* Bottom Pinned Footer: Total & Save/Update Order Action (ALWAYS VISIBLE) */}
         <div className="shrink-0 pt-2 border-t border-border/80 bg-card space-y-1.5">
           <div className="flex items-baseline justify-between px-0.5">
             <div>
@@ -877,15 +1207,35 @@ export function NewOrder() {
           <Button
             size="lg"
             onClick={submit}
-            disabled={busy || !lines.length || (paidNow && change !== null && change < 0)}
-            className="w-full h-11 text-sm font-extrabold uppercase tracking-wide bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm cursor-pointer"
+            disabled={
+              busy ||
+              !lines.length ||
+              (paidNow && change !== null && change < 0) ||
+              (!editingOrder && !hasActiveShift)
+            }
+            className={cn(
+              "w-full h-11 text-sm font-extrabold uppercase tracking-wide text-primary-foreground shadow-sm cursor-pointer",
+              !editingOrder && !hasActiveShift
+                ? "bg-amber-600/70 hover:bg-amber-600 text-white cursor-not-allowed"
+                : editingOrder
+                  ? "bg-amber-600 hover:bg-amber-700 text-white"
+                  : "bg-primary hover:bg-primary/90",
+            )}
           >
             {busy ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : editingOrder ? (
+              <Pencil className="mr-2 h-4 w-4" />
+            ) : !hasActiveShift ? (
+              <AlertTriangle className="mr-2 h-4 w-4" />
             ) : (
               <Receipt className="mr-2 h-4 w-4" />
             )}
-            Save & Print Order
+            {!editingOrder && !hasActiveShift
+              ? "Start Shift to Create Orders"
+              : editingOrder
+                ? "UPDATE ORDER"
+                : "Save & Print Order"}
           </Button>
         </div>
       </aside>
@@ -912,7 +1262,45 @@ export function NewOrder() {
           setPickingDeal(null);
         }}
       />
+
+      {/* Reason Dialog for Sent-to-Kitchen Items */}
+      <Dialog open={reasonDialogOpen} onOpenChange={setReasonDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-display text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Reason Required for Kitchen
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground">
+            One or more items that were already sent to the kitchen have been removed or reduced. Please enter a reason for the kitchen staff before updating the order.
+          </p>
+          <Input
+            value={voidReason}
+            onChange={(e) => setVoidReason(e.target.value)}
+            placeholder="e.g. Customer cancelled item, Mistaken punch..."
+            maxLength={200}
+            className="text-xs"
+          />
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => setReasonDialogOpen(false)}>
+              Back to editing
+            </Button>
+            <Button
+              size="sm"
+              disabled={voidReason.trim().length < 3 || busy}
+              onClick={() => {
+                setReasonDialogOpen(false);
+                submit();
+              }}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
+            >
+              Confirm & Update Order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+  </div>
   );
 }
 

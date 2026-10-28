@@ -99,7 +99,22 @@ function Staff() {
       .from("user_roles")
       .select("role")
       .eq("user_id", session.user.id)
-      .then(({ data }) => setRoles((data ?? []).map((r) => r.role)));
+      .then(
+        ({ data, error }) => {
+          if (error) {
+            if ((error as any).status === 401 || error.code === "PGRST301") {
+              supabase.auth.signOut().catch(() => {});
+              setSession(null);
+            }
+            setRoles([]);
+            return;
+          }
+          setRoles((data ?? []).map((r) => r.role));
+        },
+        () => {
+          setRoles([]);
+        },
+      );
   }, [session]);
 
   const handleSubmit = async (e: React.FormEvent) => {

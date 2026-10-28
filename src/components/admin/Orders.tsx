@@ -22,7 +22,7 @@ import { formatOrderDateTime } from "@/lib/dateTime";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { OrderCard } from "@/components/pos/OrderQueue";
+import { OrderCard, PayDialog } from "@/components/pos/OrderQueue";
 import { Empty, ErrorBox, Loading } from "./ui";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +57,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
   const [days, setDays] = useState(7);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [payingOrder, setPayingOrder] = useState<QueueOrder | null>(null);
 
   const q = useQuery({
     queryKey: ["pos-queue", "admin", f, days, search],
@@ -266,30 +267,45 @@ export function Orders({ canCash }: { canCash: boolean }) {
 
                       {/* Payment */}
                       <td className="whitespace-nowrap px-4 py-3">
-                        {p ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
-                              p.status === "paid"
-                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                                : p.status === "void"
-                                  ? "border-border bg-muted text-muted-foreground"
-                                  : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-                            )}
-                          >
-                            <CreditCard className="h-3 w-3" />
-                            <span>
-                              {paymentLabel[p.method]} ·{" "}
-                              {p.status === "paid"
-                                ? "Paid"
-                                : p.status === "void"
-                                  ? "Void"
-                                  : "Unpaid"}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {p ? (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
+                                p.status === "paid"
+                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                  : p.status === "void"
+                                    ? "border-border bg-muted text-muted-foreground"
+                                    : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                              )}
+                            >
+                              <CreditCard className="h-3 w-3" />
+                              <span>
+                                {paymentLabel[p.method]} ·{" "}
+                                {p.status === "paid"
+                                  ? "Paid"
+                                  : p.status === "void"
+                                    ? "Void"
+                                    : "Unpaid"}
+                              </span>
                             </span>
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+
+                          {canCash && o.status !== "cancelled" && p?.status !== "paid" && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPayingOrder(o);
+                              }}
+                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all cursor-pointer shadow-2xs"
+                            >
+                              Mark Paid
+                            </button>
+                          )}
+                        </div>
                       </td>
 
                       {/* Status */}
@@ -337,6 +353,27 @@ export function Orders({ canCash }: { canCash: boolean }) {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Direct Payment Dialog */}
+      {payingOrder && (() => {
+        const paidPayments = payingOrder.payments.filter((p) => p.status === "paid");
+        const paidTotal = paidPayments.reduce((sum, p) => sum + p.amount, 0);
+        const pendingPayment = payingOrder.payments.find((p) => p.status === "pending");
+        const balanceDue = Math.max(0, payingOrder.total - paidTotal);
+        const activePayMethod = pendingPayment?.method ?? paidPayments[0]?.method ?? "cash";
+        const amountToCollect = balanceDue > 0 ? balanceDue : (pendingPayment?.amount ?? payingOrder.total);
+
+        return (
+          <PayDialog
+            open={!!payingOrder}
+            order={payingOrder}
+            method={activePayMethod}
+            amountDue={amountToCollect}
+            paidTotal={paidTotal}
+            onClose={() => setPayingOrder(null)}
+          />
+        );
+      })()}
     </div>
   );
 }

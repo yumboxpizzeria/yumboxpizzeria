@@ -112,9 +112,9 @@ export function addPktDays(isoDateStr: string, days: number): string {
  * Computes the operational shift anchor date string (YYYY-MM-DD).
  *
  * Rules:
- * - Restaurant operational hours: 12:00 PM (Noon) to 04:00 AM (Next calendar morning).
- * - If current time is between 00:00 and 03:59 AM (post-midnight),
- *   the ongoing shift belongs to yesterday's opening.
+ * - Restaurant operational day rollover: 04:00 AM (Asia/Karachi).
+ * - Orders between 00:00 and 03:59 AM belong to yesterday's operational business date.
+ * - Orders from 04:00 AM onwards belong to the current operational business date.
  */
 export function getOperationalAnchorDate(now: Date = new Date()): string {
   const todayStr = getPktDateString(now);
@@ -124,6 +124,19 @@ export function getOperationalAnchorDate(now: Date = new Date()): string {
     return addPktDays(todayStr, -1);
   }
   return todayStr;
+}
+
+/**
+ * Maps any timestamp to its operational business date (YYYY-MM-DD) in Asia/Karachi,
+ * where the business date rolls over strictly at 04:00 AM PKT.
+ * E.g., 28-Oct 03:59:59 AM -> 2026-10-27
+ *       28-Oct 04:00:00 AM -> 2026-10-28
+ */
+export function getOperationalDateForTimestamp(dateOrIso: Date | string): string {
+  const d = typeof dateOrIso === "string" ? new Date(dateOrIso) : dateOrIso;
+  // Shift backward by 4 hours in PKT (UTC+5) so [04:00, 04:00) maps directly to the anchor date
+  const shifted = new Date(d.getTime() - 4 * 3600_000);
+  return getPktDateString(shifted);
 }
 
 /**
