@@ -1,5 +1,5 @@
-import React, { useRef } from "react";
-import { motion, useInView, useReducedMotion, type Variants } from "framer-motion";
+import React from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 interface FadeInOnScrollProps {
   children: React.ReactNode;
@@ -11,61 +11,45 @@ interface FadeInOnScrollProps {
   once?: boolean;
 }
 
+/**
+ * Gentle slide-in as content enters the viewport.
+ *
+ * Content is ALWAYS fully opaque: only a small transform is animated. If
+ * JavaScript, hydration or IntersectionObserver fails (or in SSR/screenshots),
+ * the content is still visible and in its final position (offset is small).
+ * Respects prefers-reduced-motion by rendering without any animation.
+ */
 export function FadeInOnScroll({
   children,
   delay = 0,
   direction = "up",
-  distance = 24,
-  duration = 0.5,
+  distance = 16,
+  duration = 0.45,
   className = "",
   once = true,
 }: FadeInOnScrollProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once, margin: "-40px" });
   const shouldReduceMotion = useReducedMotion();
 
-  const getInitialOffset = () => {
-    if (shouldReduceMotion) return { x: 0, y: 0 };
-    switch (direction) {
-      case "up":
-        return { x: 0, y: distance };
-      case "down":
-        return { x: 0, y: -distance };
-      case "left":
-        return { x: distance, y: 0 };
-      case "right":
-        return { x: -distance, y: 0 };
-      case "none":
-      default:
-        return { x: 0, y: 0 };
-    }
-  };
+  if (shouldReduceMotion || direction === "none") {
+    return <div className={className}>{children}</div>;
+  }
 
-  const variants: Variants = {
-    hidden: {
-      opacity: 0,
-      ...getInitialOffset(),
-    },
-    visible: {
-      opacity: 1,
-      x: 0,
-      y: 0,
-      transition: {
-        duration: shouldReduceMotion ? 0.01 : duration,
-        delay,
-        ease: [0.25, 0.1, 0.25, 1],
-      },
-    },
-  };
+  const offset =
+    direction === "up"
+      ? { x: 0, y: distance }
+      : direction === "down"
+        ? { x: 0, y: -distance }
+        : direction === "left"
+          ? { x: distance, y: 0 }
+          : { x: -distance, y: 0 };
 
   return (
     <motion.div
-      ref={ref}
-      variants={variants}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
+      initial={offset}
+      whileInView={{ x: 0, y: 0 }}
+      viewport={{ once, margin: "0px 0px -40px 0px" }}
+      transition={{ duration, delay, ease: [0.25, 0.1, 0.25, 1] }}
       className={className}
-      style={{ willChange: "transform, opacity" }}
     >
       {children}
     </motion.div>

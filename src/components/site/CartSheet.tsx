@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { Minus, Plus, Trash2, ShoppingBag, MessageCircle, Clock } from "lucide-react";
+import { Minus, Plus, Trash2, MessageCircle, Clock, Bike, Store } from "lucide-react";
+import emptyCart from "@/assets/cart-empty.webp";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { formatRs } from "@/lib/menu";
 import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, WHATSAPP_NUMBER, isOpenNow } from "@/lib/config";
 import { trackEvent } from "@/lib/analytics";
+import { useFreeDelivery } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
 
 function buildWhatsAppMessage(cart: ReturnType<typeof useCart>): string {
@@ -34,6 +36,7 @@ Address (Peshawar): `;
 
 export function CartSheet() {
   const cart = useCart();
+  const freeDelivery = useFreeDelivery();
   if (!cart.open) return null;
 
   const openNow = isOpenNow();
@@ -48,6 +51,36 @@ export function CartSheet() {
           <SheetTitle className="font-display text-xl">Your cart</SheetTitle>
         </SheetHeader>
 
+        {/* Delivery / Pickup: change the order type without leaving the cart */}
+        <div
+          role="radiogroup"
+          aria-label="Order type"
+          className="mx-5 mt-4 grid grid-cols-2 rounded-xl border border-border bg-surface p-1 text-sm font-semibold"
+        >
+          {(
+            [
+              { v: "delivery", label: "Delivery", Icon: Bike },
+              { v: "collection", label: "Pickup", Icon: Store },
+            ] as const
+          ).map(({ v, label, Icon }) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={cart.orderType === v}
+              onClick={() => cart.setOrderType(v)}
+              className={cn(
+                "flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                cart.orderType === v
+                  ? "bg-card font-bold text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4" aria-hidden /> {label}
+            </button>
+          ))}
+        </div>
+
         {/* Closed Hours Notice inside Cart */}
         {!openNow && (
           <div className="mx-5 mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
@@ -61,15 +94,13 @@ export function CartSheet() {
 
         {cart.lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-surface">
-              <ShoppingBag className="h-12 w-12 text-border" strokeWidth={1.5} />
-            </span>
-            <div>
-              <p className="text-lg font-semibold">Your cart is empty</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Looks like you haven't added any delicious food yet.
-              </p>
-            </div>
+            <img
+              src={emptyCart}
+              alt="Your cart is empty. Looks like you haven't added anything yet."
+              width={454}
+              height={337}
+              className="h-auto w-full max-w-[22rem] mix-blend-multiply"
+            />
             <Button
               asChild
               size="lg"
@@ -139,8 +170,8 @@ export function CartSheet() {
               </div>
 
               <p className="text-xs text-muted-foreground">
-                Standard delivery from Rs. {DELIVERY_FEE_FROM} • Minimum delivery order Rs.{" "}
-                {MIN_ORDER_DELIVERY} in Peshawar.
+                {freeDelivery ? "Free delivery" : `Standard delivery from Rs. ${DELIVERY_FEE_FROM}`}{" "}
+                • Minimum delivery order Rs. {MIN_ORDER_DELIVERY} in Peshawar.
               </p>
 
               <div className="space-y-2 pt-1">
@@ -157,24 +188,20 @@ export function CartSheet() {
                   <Link to="/checkout">Checkout · {formatRs(cart.subtotal)}</Link>
                 </Button>
 
-                {/* Secondary WhatsApp Ordering Button */}
-                <Button
-                  asChild
-                  variant="outline"
-                  size="lg"
-                  className="w-full font-bold min-h-11 text-sm border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                {/* Secondary: WhatsApp ordering as a quiet text link */}
+                <a
+                  href={buildWhatsAppMessage(cart)}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() => {
                     trackEvent("begin_checkout", { value: cart.subtotal, method: "whatsapp" });
                     cart.setOpen(false);
                   }}
+                  className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <a href={buildWhatsAppMessage(cart)} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle className="h-4 w-4 mr-1 text-emerald-600" /> Order via WhatsApp{" "}
-                    <span dir="rtl" className="font-normal text-xs font-['Noto_Sans_Arabic'] ml-1">
-                      (واٹس ایپ آرڈر)
-                    </span>
-                  </a>
-                </Button>
+                  <MessageCircle className="h-4 w-4" aria-hidden /> Prefer WhatsApp? Order there
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
               </div>
             </div>
           </>

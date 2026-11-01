@@ -32,7 +32,13 @@ export type Deal = {
   image_url: string | null;
 };
 export type Area = { id: string; name: string; fee: number };
-export type Announcement = { enabled: boolean; text: string; subtext?: string };
+export type Announcement = {
+  enabled: boolean;
+  text: string;
+  subtext?: string;
+  /** Free-delivery offer switch (Admin > Settings). Stored inside the announcement setting. */
+  free_delivery?: boolean;
+};
 export type ShopInfo = {
   name: string;
   address: string;
@@ -149,6 +155,16 @@ export const settingsQuery = queryOptions({
     };
   },
 });
+
+/** Pizza sub-categories shown together under one "Pizza" group in menu navigation. */
+export const PIZZA_SLUGS = [
+  "pizzas",
+  "the-ultimate-pan",
+  "the-thin-edge",
+  "crown-crust",
+  "yum-thin-crust",
+  "double-decker-series",
+];
 
 export const formatRs = (n: number) => `Rs. ${n.toLocaleString("en-PK")}`;
 

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { useCart } from "@/lib/cart";
 import { formatRs, type Deal } from "@/lib/menu";
-import { dealImage } from "@/lib/images";
+import { dealImage, isPhotoAsset } from "@/lib/images";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useCartFly } from "@/components/motion/useCartFly";
@@ -19,7 +19,11 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
   const img = dealImage(deal.image_url, deal.name, deal.description);
   const configurableSlots = getDealConfigurableSlots(deal);
 
-  const performAdd = (variantSummary?: string, options: string[] = [], targetEl?: HTMLElement | null) => {
+  const performAdd = (
+    variantSummary?: string,
+    options: string[] = [],
+    targetEl?: HTMLElement | null,
+  ) => {
     if (targetEl) {
       triggerFly(targetEl, img);
     }
@@ -58,72 +62,65 @@ export function DealCard({ deal, feature = false }: { deal: Deal; feature?: bool
   return (
     <article
       className={cn(
-        "group flex flex-col justify-between rounded-t-full rounded-b-[28px] sm:rounded-b-[32px] bg-white p-3.5 sm:p-4 pt-3.5 sm:pt-4.5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl h-full relative",
-        feature ? "md:grid md:grid-cols-[1.1fr_1fr] md:gap-5 md:rounded-3xl" : "flex flex-col",
+        "@container group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-3 shadow-xs transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-4",
+        feature && "md:grid md:grid-cols-[1.1fr_1fr] md:gap-5",
       )}
     >
-      <div>
-        {/* Arch-Top Food Image Vessel: Smooth semicircular arch at the top and straight vertical sides extending downward */}
-        <div
-          className={cn(
-            "relative overflow-hidden rounded-t-full rounded-b-2xl bg-gradient-to-b from-orange-50/80 via-surface/60 to-surface/30 transition-all duration-300 group-hover:from-orange-100/70 group-hover:to-orange-50/40",
-            feature ? "aspect-[4/3.4] md:aspect-auto md:h-full" : "aspect-[4/3.4]",
-          )}
-        >
-          {/* Subtle Organic Dish Backdrop */}
-          <div className="absolute inset-x-4 bottom-2 top-8 rounded-full bg-white/80 shadow-xs pointer-events-none transition-transform duration-300 group-hover:scale-105" />
+      {/* White image container so photos with white backgrounds blend with the card */}
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-xl bg-white",
+          feature ? "aspect-[4/3] md:aspect-auto md:h-full" : "aspect-[4/3]",
+        )}
+      >
+        <img
+          src={img}
+          alt={deal.name}
+          loading="lazy"
+          decoding="async"
+          width={640}
+          height={477}
+          onError={(e) => {
+            const fallback = dealImage(null, deal.name, deal.description);
+            if (e.currentTarget.src !== fallback) {
+              e.currentTarget.src = fallback;
+            }
+          }}
+          className={`h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${isPhotoAsset(img) ? "object-cover" : `object-contain mix-blend-multiply ${img.includes("yumbox-logo") ? "p-10 md:p-16 lg:p-40" : "p-2"}`}`}
+        />
+      </div>
 
-          <img
-            src={img}
-            alt={deal.name}
-            loading="lazy"
-            decoding="async"
-            width={640}
-            height={477}
-            onError={(e) => {
-              const fallback = dealImage(null, deal.name, deal.description);
-              if (e.currentTarget.src !== fallback) {
-                e.currentTarget.src = fallback;
-              }
-            }}
-            className="relative z-10 h-full w-full object-contain p-2.5 transition-transform duration-300 ease-out group-hover:scale-[1.08] drop-shadow-sm"
-          />
-        </div>
-
-        {/* Product Information */}
-        <div className={cn("pt-3 sm:pt-3.5 px-0.5", feature && "md:p-2")}>
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-primary-text block h-4 truncate">
-            SPECIAL DEAL
+      <div className="flex flex-1 flex-col">
+        <div className={cn("pt-3", feature && "md:pt-0")}>
+          <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-primary-text">
+            Special deal
           </span>
-          <h3 className="mt-0.5 font-heading text-lg sm:text-[19px] font-bold uppercase tracking-wide text-foreground leading-tight line-clamp-2 h-[2.75rem] overflow-hidden flex items-start">
+          <h3 className="mt-0.5 line-clamp-2 font-heading text-lg font-bold uppercase leading-tight tracking-wide text-foreground sm:text-[19px]">
             {deal.name}
           </h3>
-          <p className="mt-1 text-xs leading-normal text-muted-foreground line-clamp-2 h-[2.5rem] overflow-hidden">
+          <p className="mt-1.5 line-clamp-3 text-[13px] leading-snug text-subtle">
             {deal.description}
           </p>
         </div>
-      </div>
 
-      {/* Action Row with Rounded-Full Pill Button */}
-      <div className="mt-auto pt-3">
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.015 }}
-          whileTap={{ scale: 0.96 }}
-          transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          onClick={(e) => add(e.currentTarget)}
-          className="w-full rounded-full h-11 sm:h-12 px-4 text-center bg-primary hover:bg-primary-hover text-white transition-colors cursor-pointer font-bold shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
-          aria-label={`Order ${deal.name} for ${formatRs(deal.price)}`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold">
-              <Plus className="h-4 w-4 shrink-0" /> Add to Cart
+        <div className="mt-auto pt-3">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            onClick={(e) => add(e.currentTarget)}
+            className="flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-full bg-primary-cta px-4 text-sm font-bold text-white shadow-2xs transition-colors hover:bg-primary-cta-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 sm:h-12"
+            aria-label={`Add ${deal.name} to cart for ${formatRs(deal.price)}`}
+          >
+            <span className="flex items-center gap-1.5">
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />{" "}
+              {configurableSlots.length > 0 ? "Choose & Add" : "Add to Cart"}
             </span>
-            <span className="text-sm sm:text-base font-price font-bold shrink-0">
+            <span className="shrink-0 whitespace-nowrap font-price text-sm font-bold sm:text-base">
               {formatRs(deal.price)}
             </span>
-          </div>
-        </motion.button>
+          </motion.button>
+        </div>
       </div>
 
       {/* Flying Food Particle Animation */}
@@ -148,7 +145,11 @@ export function DealCompact({ deal }: { deal: Deal }) {
   const img = dealImage(deal.image_url, deal.name, deal.description);
   const configurableSlots = getDealConfigurableSlots(deal);
 
-  const performAdd = (variantSummary?: string, options: string[] = [], targetEl?: HTMLElement | null) => {
+  const performAdd = (
+    variantSummary?: string,
+    options: string[] = [],
+    targetEl?: HTMLElement | null,
+  ) => {
     if (targetEl) {
       triggerFly(targetEl, img);
     }

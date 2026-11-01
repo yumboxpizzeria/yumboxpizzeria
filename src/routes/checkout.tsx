@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/lib/cart";
 import { formatRs } from "@/lib/menu";
 import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, isOpenNow, SHOP_ADDRESS } from "@/lib/config";
+import { useFreeDelivery } from "@/lib/delivery";
 import { trackEvent } from "@/lib/analytics";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -48,14 +49,15 @@ const schema = z.object({
 });
 
 const methods = [
-  { v: "cash", l: "Cash on Delivery", urdu: "کیش آن ڈلیوری" },
-  { v: "jazzcash", l: "JazzCash", urdu: "جاز کیش" },
-  { v: "easypaisa", l: "EasyPaisa", urdu: "ایزی پیسہ" },
-  { v: "card", l: "Card on Delivery", urdu: "کارڈ" },
+  { v: "cash", l: "Cash on Delivery" },
+  { v: "jazzcash", l: "JazzCash" },
+  { v: "easypaisa", l: "EasyPaisa" },
+  { v: "card", l: "Card on Delivery" },
 ] as const;
 
 function Checkout() {
   const cart = useCart();
+  const freeDelivery = useFreeDelivery();
   const navigate = useNavigate();
   const [type, setType] = useState<"delivery" | "collection">(cart.orderType);
   const [method, setMethod] = useState<(typeof methods)[number]["v"]>("cash");
@@ -369,12 +371,6 @@ function Checkout() {
                   )}
                 >
                   <span className="block text-sm font-bold">{m.l}</span>
-                  <span
-                    dir="rtl"
-                    className="block text-[11px] font-normal font-['Noto_Sans_Arabic'] text-muted-foreground mt-0.5"
-                  >
-                    ({m.urdu})
-                  </span>
                 </button>
               ))}
             </div>
@@ -411,7 +407,9 @@ function Checkout() {
             {type === "delivery" && (
               <div className="flex justify-between text-subtle">
                 <dt>Delivery</dt>
-                <dd className="font-semibold text-foreground">From Rs. {DELIVERY_FEE_FROM}</dd>
+                <dd className="font-semibold text-foreground">
+                  {freeDelivery ? "Free" : `From Rs. ${DELIVERY_FEE_FROM}`}
+                </dd>
               </div>
             )}
             <div className="flex justify-between text-lg pt-2 border-t border-border/60">
@@ -421,8 +419,9 @@ function Checkout() {
           </dl>
           {type === "delivery" && (
             <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted-foreground">
-              Delivery charges (from Rs. {DELIVERY_FEE_FROM}) are confirmed by phone according to
-              your exact location.
+              {freeDelivery
+                ? "Delivery is free on this order."
+                : `Delivery charges (from Rs. ${DELIVERY_FEE_FROM}) are confirmed by phone according to your exact location.`}
             </p>
           )}
 

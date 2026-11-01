@@ -1,21 +1,51 @@
-import burgers from "@/assets/cat-burgers.webp";
-import pizzas from "@/assets/cat-pizzas.webp";
-import wraps from "@/assets/cat-wraps.webp";
-import chicken from "@/assets/cat-chicken.webp";
-import sides from "@/assets/cat-sides.webp";
-import drinks from "@/assets/cat-drinks.webp";
-import combos from "@/assets/cat-combos.webp";
-import deal from "@/assets/deal.webp";
-import pasta from "@/assets/cat-pasta.jpg";
-import sandwich from "@/assets/cat-sandwich.jpg";
-import fries from "@/assets/cat-fries.jpg";
-import heroSpread from "@/assets/hero-spread.jpg";
+// Real food photography (Pexels License, see docs/image-credits.md), cropped 4:3.
+import burgers from "@/assets/photos/burger.webp";
+import wings from "@/assets/photos/wings.webp";
+import friedChicken from "@/assets/photos/fried-chicken.webp";
+import wraps from "@/assets/photos/wrap.webp";
+import shawarma from "@/assets/photos/shawarma.webp";
+import fries from "@/assets/photos/fries.webp";
+import pasta from "@/assets/photos/pasta.webp";
+import sandwich from "@/assets/photos/sandwich.webp";
+import pizzas from "@/assets/photos/pizza-pepperoni.webp";
+import pizzaPan from "@/assets/photos/pizza-pan.webp";
+import pizzaStuffed from "@/assets/photos/pizza-stuffed-edge.webp";
+import pizzaCrown from "@/assets/photos/pizza-crown-crust.webp";
+import pizzaThin from "@/assets/photos/pizza-thin-crust.webp";
+import pizzaDecker from "@/assets/photos/pizza-double-decker.webp";
+import burgerFries from "@/assets/photos/burger-fries-combo.webp";
+// Existing cut-out illustrations that have no photo replacement yet
+import sides from "@/assets/cat-sides-t.webp";
+import drinks from "@/assets/cat-drinks-t.webp";
+import combos from "@/assets/cat-combos-t.webp";
+import deal from "@/assets/deal-t.webp";
+import yumboxLogo from "@/assets/yumbox-logo-dark.webp";
+
+/** True for the full-frame food photographs (they fill the frame; cut-outs are letterboxed). */
+const PHOTOS = new Set<string>([
+  burgers,
+  wings,
+  friedChicken,
+  wraps,
+  shawarma,
+  fries,
+  pasta,
+  sandwich,
+  pizzas,
+  pizzaPan,
+  pizzaStuffed,
+  pizzaCrown,
+  pizzaThin,
+  pizzaDecker,
+  burgerFries,
+]);
+export const isPhotoAsset = (src: string) => PHOTOS.has(src);
 
 const byCategory: Record<string, string> = {
   burgers,
   pizzas,
   wraps,
-  chicken,
+  chicken: wings,
   sides,
   drinks,
   combos,
@@ -34,31 +64,36 @@ export function imageFor(
   return categoryFoodImage(categorySlug, productName);
 }
 
+/**
+ * Deal photo. Staff-uploaded `image_url` always wins. Otherwise we only show a stock photo when it
+ * truthfully matches the deal; combos with no matching photo get the neutral YUMBOX logo instead of
+ * a misleading picture. Upload real photos in Admin > Deals to replace these.
+ */
 export const dealImage = (url?: string | null, name?: string, description?: string): string => {
   if (url) return url;
   const text = `${name || ""} ${description || ""}`.toLowerCase();
+  const hasPizza = text.includes("pizza") || text.includes("crust");
 
-  // If deal combines burgers/zingers with pizza/crust (like Deals 5 & 6)
-  if (text.includes("zinger") && (text.includes("pizza") || text.includes("crust"))) {
-    return heroSpread;
+  // Pizza + roll/wrap + fries + drink: the combo photo shows exactly that spread
+  if (text.includes("roll") || text.includes("shawarma") || text.includes("wrap")) return deal;
+  // Mixed combos (pizza with wings or burgers): no photo shows these together
+  if (hasPizza && (text.includes("wing") || text.includes("zinger") || text.includes("burger"))) {
+    return yumboxLogo;
   }
-  // If deal includes roll, wrap or multiple side varieties (like Deal 2)
-  if (text.includes("roll") || text.includes("shawarma") || text.includes("wrap")) {
-    return combos;
+  if (text.includes("stuffed crust")) return pizzaStuffed;
+  if (hasPizza) return text.includes("night") ? pizzaPan : pizzas;
+  // Burgers combined with chicken pieces/strips: no photo shows both, so stay neutral
+  if (
+    (text.includes("burger") || text.includes("zinger")) &&
+    /chicken|strips|wings|fried/.test(text)
+  ) {
+    return yumboxLogo;
   }
-  // If deal is specifically pizza & wings (Deal 1, Deal 3)
-  if (text.includes("wing")) {
-    return deal;
-  }
-  // If deal is stuffed crust pizza or purely pizza + drink (Deal 4)
-  if (text.includes("stuffed crust") || text.includes("pizza") || text.includes("pan")) {
-    return pizzas;
-  }
-  // If deal is burger/zinger focused
-  if (text.includes("burger") || text.includes("zinger") || text.includes("crispy")) {
-    return chicken;
-  }
-  return deal;
+  // Burgers with fries and nothing else that is missing from the photo
+  if (text.includes("burger") && text.includes("fries")) return burgerFries;
+  if (text.includes("burger") || text.includes("zinger")) return burgers;
+  if (text.includes("crispy") || text.includes("chicken")) return friedChicken;
+  return yumboxLogo;
 };
 
 /** Resolves an authentic food photo for any category by slug or name */
@@ -69,41 +104,40 @@ export function categoryFoodImage(slug?: string, name?: string): string {
   // 1. PRIMARY: Match strictly by Category Slug first (Highest Priority)
   if (s) {
     if (s.includes("burger")) return burgers;
-    if (s.includes("wrap") || s.includes("shawarma") || s.includes("roll")) return wraps;
-    if (s.includes("wing") || s.includes("crispy") || s.includes("chicken") || s.includes("piece"))
-      return chicken;
+    if (s.includes("shawarma")) return shawarma;
+    if (s.includes("wrap") || s.includes("roll")) return wraps;
+    if (s.includes("crispy") || s.includes("piece")) return friedChicken;
+    if (s.includes("wing") || s.includes("chicken")) return wings;
     if (s.includes("fries") || s.includes("fry")) return fries;
     if (s.includes("pasta") || s.includes("macaroni")) return pasta;
     if (s.includes("sandwich") || s.includes("panini")) return sandwich;
     if (s.includes("drink") || s.includes("beverage")) return drinks;
     if (s.includes("side") || s.includes("dip") || s.includes("sauce") || s.includes("extra"))
       return sides;
-    if (
-      s.includes("pan") ||
-      s.includes("crust") ||
-      s.includes("crown") ||
-      s.includes("edge") ||
-      s.includes("decker") ||
-      s.includes("pizza")
-    ) {
-      return pizzas;
-    }
+    // Pizza sub-categories each get their own photo (order matters: "edge" before "thin")
+    if (s.includes("edge")) return pizzaStuffed;
+    if (s.includes("thin")) return pizzaThin;
+    if (s.includes("crown")) return pizzaCrown;
+    if (s.includes("decker")) return pizzaDecker;
+    if (s.includes("pan")) return pizzaPan;
+    if (s.includes("crust") || s.includes("pizza")) return pizzas;
     if (byCategory[s]) return byCategory[s];
   }
 
   // 2. SECONDARY: Fallback to Item Name Matching (only when category slug is unknown or generic)
   // Check core food item types FIRST so flavor words like "tikka", "ranch", or "kabab" never misclassify a burger, wrap, or sandwich as pizza
   if (n.includes("burger") || n.includes("zinger")) return burgers;
-  if (n.includes("wrap") || n.includes("shawarma") || n.includes("roll")) return wraps;
+  if (n.includes("shawarma")) return shawarma;
+  if (n.includes("wrap") || n.includes("roll")) return wraps;
   if (n.includes("sandwich") || n.includes("panini")) return sandwich;
+  if (n.includes("wing")) return wings;
   if (
-    n.includes("wing") ||
     n.includes("nugget") ||
     n.includes("crispy piece") ||
     n.includes("fried piece") ||
     n.includes("chicken piece")
   ) {
-    return chicken;
+    return friedChicken;
   }
   if (n.includes("fries") || n.includes("curly")) return fries;
   if (n.includes("pasta") || n.includes("macaroni")) return pasta;

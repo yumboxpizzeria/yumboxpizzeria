@@ -3,12 +3,8 @@ import { useState } from "react";
 import {
   ShoppingBag,
   ChevronRight,
-  MapPin,
   Check,
   Plus,
-  ShieldCheck,
-  Sparkles,
-  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, useReducedMotion } from "framer-motion";
@@ -16,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import { formatRs, productFromPrice, type Product, type Category } from "@/lib/menu";
 import { imageFor } from "@/lib/images";
-import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, GOOGLE_REVIEWS_URL } from "@/lib/config";
 import { trackEvent } from "@/lib/analytics";
 import { ProductDialog } from "./ProductCard";
 import { useCartFly } from "@/components/motion/useCartFly";
@@ -50,19 +45,20 @@ const fadeInUp = {
   },
 };
 
-export function HomeHero({ products, categories }: HomeHeroProps) {
-  const catSlug = new Map(categories.map((c) => [c.id, c.slug]));
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const prefersReduced = useReducedMotion();
-
-  // Pick 3 premier featured products from the verified menu
+/** The three products shown in the hero. Exported so Popular Picks can avoid repeating them. */
+export function pickHeroItems(products: Product[]): Product[] {
   const featuredSlugs = ["chicken-tikka-pizza", "zinger-burger", "stuffed-crust-pizza"];
   const featuredItems = featuredSlugs
     .map((s) => products.find((p) => p.slug === s))
     .filter((p): p is Product => !!p);
+  return featuredItems.length >= 3 ? featuredItems.slice(0, 3) : products.slice(0, 3);
+}
 
-  // Fallback to first 3 products if specific slugs aren't found
-  const displayItems = featuredItems.length >= 3 ? featuredItems.slice(0, 3) : products.slice(0, 3);
+export function HomeHero({ products, categories }: HomeHeroProps) {
+  const catSlug = new Map(categories.map((c) => [c.id, c.slug]));
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const prefersReduced = useReducedMotion();
+  const displayItems = pickHeroItems(products);
 
   return (
     <section className="relative overflow-hidden bg-[#ECEEF0] border-b border-border/60">
@@ -90,7 +86,7 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
         />
         {/* Responsive left gradient scrim to ensure 100% typographic contrast on left content */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#ECEEF0] via-[#ECEEF0]/95 to-transparent w-full md:w-[65%] lg:w-[58%] xl:w-[52%]"
+          className="absolute inset-y-0 left-0 w-full md:w-[68%] lg:w-[60%] xl:w-[56%] bg-[linear-gradient(to_right,#ECEEF0_0%,#ECEEF0_68%,rgb(236_238_240/0.7)_84%,rgb(236_238_240/0)_100%)]"
           aria-hidden
         />
         {/* Slogan on the orange panel */}
@@ -124,11 +120,11 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
 
           <motion.h1
             variants={fadeInUp}
-            className="mt-3 font-extrabold uppercase leading-[1.04] tracking-tight text-foreground text-4xl sm:text-5xl lg:text-[58px] xl:text-[66px]"
+            className="mt-3 font-extrabold uppercase leading-[1.04] tracking-tight text-foreground text-4xl sm:text-5xl lg:text-[52px] xl:text-[60px]"
           >
             Burgers, Pizza
-            <div className="relative block sm:inline-block mt-1 sm:mt-2 max-w-full overflow-visible">
-              <span className="font-script text-primary-text text-4xl sm:text-5xl lg:text-[64px] xl:text-[72px] block -rotate-2 leading-normal">
+            <span className="relative mt-1 block max-w-full overflow-visible sm:mt-2 sm:inline-block">
+              <span className="font-script text-primary-text text-4xl sm:text-5xl lg:text-[56px] xl:text-[64px] block -rotate-2 leading-normal">
                 Order Online
               </span>
               {/* Radiating artistic energy marks */}
@@ -143,7 +139,7 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
               >
                 <path d="M12 2v4M19 5l-3 3M22 12h-4" />
               </svg>
-            </div>
+            </span>
           </motion.h1>
 
           <motion.p
@@ -159,63 +155,21 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
               asChild
               variant="pill"
               size="lg"
-              className="min-h-12 font-bold px-7 shadow-card hover:scale-[1.02] active:scale-[0.98] transition-transform"
+              className="min-h-12 w-full px-7 font-bold shadow-card transition-transform hover:scale-[1.02] active:scale-[0.98] sm:w-auto"
             >
               <Link to="/menu">
-                <ShoppingBag className="h-4 w-4" /> Order Now{" "}
-                <span dir="rtl" className="font-normal text-xs ml-1 font-['Noto_Sans_Arabic']">
-                  (ابھی آرڈر کریں)
-                </span>
+                <ShoppingBag className="h-4 w-4" /> Order Now
               </Link>
             </Button>
             <Button
               asChild
               variant="outline"
               size="lg"
-              className="min-h-12 font-bold px-7 bg-card/90 backdrop-blur-xs border-border hover:bg-card shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-transform"
+              className="min-h-12 w-full border-border bg-card px-7 font-bold shadow-xs transition-transform hover:scale-[1.02] hover:bg-card active:scale-[0.98] sm:w-auto"
             >
               <Link to="/deals">See Deals</Link>
             </Button>
           </motion.div>
-
-          {/* Compact Halal & Trust Row */}
-          <motion.div
-            variants={fadeInUp}
-            className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-foreground/80"
-          >
-            <a
-              href={GOOGLE_REVIEWS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-amber-900 dark:text-amber-300 font-bold hover:underline"
-            >
-              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-              <span>5.0 (8 Google reviews)</span>
-            </a>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden />
-              <span>100% Halal</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600 shrink-0" aria-hidden />
-              <span>Fresh Daily</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden />
-              <span>Hygienic Packing</span>
-            </span>
-          </motion.div>
-
-          <motion.p
-            variants={fadeInUp}
-            className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-primary-text"
-          >
-            <MapPin className="h-3.5 w-3.5 text-primary-text shrink-0" aria-hidden />
-            <span>
-              Delivery from Rs. {DELIVERY_FEE_FROM} • ~30–45 min ETA • Min. order Rs.{" "}
-              {MIN_ORDER_DELIVERY}
-            </span>
-          </motion.p>
         </motion.div>
 
         {/* Mobile Food Image Showcase */}
@@ -233,14 +187,14 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
         {/* Bottom Section: Compact Featured Food Selections */}
         <div className="mt-10 md:mt-12 z-10">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-bold uppercase tracking-wider text-foreground/80">
               Featured Selections
             </p>
             <Link
               to="/menu"
-              className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5"
+              className="flex items-center gap-0.5 rounded-full bg-card px-3 py-1 text-xs font-bold text-foreground shadow-xs hover:text-primary-text"
             >
-              Full Menu <ChevronRight className="h-3.5 w-3.5" />
+              Full Menu <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
 

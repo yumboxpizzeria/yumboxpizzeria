@@ -14,9 +14,9 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     await expect(itemCard).toBeVisible();
 
     // Click customize or add button
-    const actionBtn = itemCard
-      .locator('button:has-text("Add"), button:has-text("Select"), button:has-text("Customize")')
-      .first();
+    const actionBtn = itemCard.getByRole("button", {
+      name: /^(Add .* to cart|Choose options for)/,
+    });
     await actionBtn.click();
 
     // If options modal opened, choose variant and add
@@ -60,28 +60,26 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
     }, mockCartItem);
 
     await guestPage.goto("/menu");
+    await guestPage.waitForLoadState("networkidle");
 
-    // Open cart sheet
-    const cartButton = guestPage.locator('button:has-text("Cart"), [aria-label*="cart" i]').first();
-    await cartButton.click();
+    // Open cart sheet via the header cart button
+    await guestPage.locator("#global-cart-icon").click();
+    const sheet = guestPage.locator('[role="dialog"]');
+    await expect(sheet).toBeVisible();
 
     // Verify item is present
-    await expect(guestPage.getByText("Chicken Tikka Pizza")).toBeVisible();
-    await expect(guestPage.getByText("Rs. 1,050").first()).toBeVisible();
+    await expect(sheet.getByText("Chicken Tikka Pizza")).toBeVisible();
+    await expect(sheet.getByText("Rs. 1,050").first()).toBeVisible();
 
-    // Increase quantity using '+' button
-    const plusBtn = guestPage.locator('button:has(svg.lucide-plus), button:has-text("+")').first();
-    await plusBtn.click();
+    // Increase quantity (scoped to the cart sheet, not the product cards behind it)
+    await sheet.getByRole("button", { name: /increase quantity of chicken tikka pizza/i }).click();
 
     // Subtotal should now be 2,100
-    await expect(guestPage.getByText("Rs. 2,100").first()).toBeVisible();
+    await expect(sheet.getByText("Rs. 2,100").first()).toBeVisible();
 
     // Decrease quantity back to 1
-    const minusBtn = guestPage
-      .locator('button:has(svg.lucide-minus), button:has-text("-")')
-      .first();
-    await minusBtn.click();
-    await expect(guestPage.getByText("Rs. 1,050").first()).toBeVisible();
+    await sheet.getByRole("button", { name: /decrease quantity of chicken tikka pizza/i }).click();
+    await expect(sheet.getByText("Rs. 1,050").first()).toBeVisible();
   });
 
   test("Checkout form validates required fields and respects delivery fee rules", async ({
@@ -184,6 +182,8 @@ test.describe("Website Customer Ordering, Cart & Checkout Workflow", () => {
 
     await guestPage.goto("/track-order");
     await expect(guestPage.getByRole("heading", { name: /track your order/i })).toBeVisible();
+    // Wait for hydration: typing into the server-rendered form before React attaches loses the input.
+    await guestPage.waitForLoadState("networkidle");
 
     const orderNumInput = guestPage.locator("#num");
     const phoneInput = guestPage.locator("#ph");

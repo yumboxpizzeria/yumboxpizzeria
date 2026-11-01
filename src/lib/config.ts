@@ -7,6 +7,23 @@ export const SHOP_NAME = "YUMBOX Pizzeria";
 export const SHOP_ADDRESS = "near dean's complex, Afridi Market Tajabad, Peshawar, 24840";
 export const SHOP_PHONE = "0331 2211795";
 export const SHOP_PHONE_FORMATTED = "0331-2211795";
+
+/** Turns ALL-CAPS parts of an address (as typed in settings) into readable Title Case; leaves mixed-case parts alone. */
+export function formatAddress(address: string): string {
+  const titleCase = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/(^|[\s(/-])([a-z])/g, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+  return address
+    .split(",")
+    .map((part) => {
+      const p = part.trim();
+      return p.length > 3 && p === p.toUpperCase() ? titleCase(p) : p;
+    })
+    .join(", ");
+}
+
+export const WHATSAPP_ORDER_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi YUMBOX, I'd like to place an order.")}`;
 export const GOOGLE_REVIEWS_RATING = "5.0";
 export const GOOGLE_REVIEWS_COUNT = 8;
 export const GOOGLE_REVIEWS_URL =

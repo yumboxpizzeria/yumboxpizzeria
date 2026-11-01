@@ -5,14 +5,14 @@ import { ArrowRight, Bike, Clock, Store } from "lucide-react";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { ProductCard } from "@/components/site/ProductCard";
 import { CategoryTabs } from "@/components/site/CategoryTabs";
-import { PageHero } from "@/components/site/PageHero";
+import { MenuHero } from "@/components/site/MenuHero";
 import { PromoBanner } from "@/components/site/PromoBanner";
-import { menuQuery } from "@/lib/menu";
+import { menuQuery, PIZZA_SLUGS } from "@/lib/menu";
 import { categoryTagline } from "@/lib/images";
 import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
 import { useCart } from "@/lib/cart";
+import { useFreeDelivery } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
-import hero from "@/assets/hero.webp";
 
 const search = z.object({ category: z.string().optional(), q: z.string().optional() });
 
@@ -65,6 +65,7 @@ function MenuSkeleton() {
 }
 
 function MenuPage() {
+  const freeDelivery = useFreeDelivery();
   const { data } = useSuspenseQuery(menuQuery);
   const { category, q } = Route.useSearch();
   const cart = useCart();
@@ -77,7 +78,10 @@ function MenuPage() {
     return a.sort_order - b.sort_order;
   });
 
-  const cats = sortedCategories.filter((c) => !category || c.slug === category);
+  const cats = sortedCategories.filter(
+    (c) =>
+      !category || c.slug === category || (category === "pizza" && PIZZA_SLUGS.includes(c.slug)),
+  );
 
   const sections = cats
     .map((c) => ({
@@ -94,14 +98,7 @@ function MenuPage() {
 
   return (
     <SiteLayout>
-      <PageHero
-        eyebrow="Fresh • Hot • Made for Peshawar"
-        title="Our Menu"
-        highlight="Real Flavours"
-        image={hero}
-        mobileImage={false}
-        text="From juicy burgers to crispy fries, we serve fresh, high quality food with passion. Only at YUMBOX."
-      />
+      <MenuHero itemCount={data.products.length} />
 
       <div className="category-tabs-sticky sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur transition-all duration-300 lg:top-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-2.5">
@@ -154,7 +151,9 @@ function MenuPage() {
         <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-surface/80 px-4 py-2.5 text-xs sm:text-sm font-semibold text-foreground">
           <span className="flex items-center gap-1.5">
             <Bike className="h-4 w-4 text-primary-text shrink-0" aria-hidden />
-            <span>Standard Delivery: from Rs. {DELIVERY_FEE_FROM}</span>
+            <span>
+              {freeDelivery ? "Free Delivery" : `Standard Delivery: from Rs. ${DELIVERY_FEE_FROM}`}
+            </span>
             <span className="text-muted-foreground font-normal sm:font-semibold">
               • Min. order Rs. {MIN_ORDER_DELIVERY}
             </span>
@@ -190,15 +189,9 @@ function MenuPage() {
                 title={cat.name}
                 tagline={categoryTagline[cat.slug]}
                 action={
-                  !category && (
-                    <Link
-                      to="/menu"
-                      search={{ category: cat.slug }}
-                      className="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-link hover:underline"
-                    >
-                      View All {cat.name} <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  )
+                  <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+                    {items.length} {items.length === 1 ? "item" : "items"}
+                  </span>
                 }
               />
               <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">

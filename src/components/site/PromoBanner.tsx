@@ -1,36 +1,50 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { settingsQuery } from "@/lib/menu";
-import combos from "@/assets/cat-combos.webp";
+import wings from "@/assets/photos/wings.webp";
+import drinks from "@/assets/cat-drinks.webp";
 
+/**
+ * Add-on promotion. The imagery matches the copy (wings + cold drinks) and the CTA
+ * opens the real deals page, so nothing is silently added to the cart.
+ */
 export function PromoBanner() {
   return (
     <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="grid items-center gap-6 overflow-hidden rounded-2xl border border-border/80 bg-surface/60 p-6 sm:grid-cols-[200px_1fr_auto] sm:p-8">
-        <img
-          src={combos}
-          alt="YUMBOX family feast combo"
-          loading="lazy"
-          width={640}
-          height={477}
-          className="mx-auto h-32 w-auto object-contain sm:h-36"
-        />
+      <div className="grid items-center gap-5 overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-xs sm:grid-cols-[auto_1fr_auto] sm:gap-8 sm:p-6">
+        <div className="mx-auto grid w-full max-w-sm grid-cols-2 gap-2 sm:w-[320px]">
+          <img
+            src={wings}
+            alt="Crispy hot wings"
+            loading="lazy"
+            width={640}
+            height={477}
+            className="aspect-[4/3] w-full rounded-xl bg-white object-contain mix-blend-multiply"
+          />
+          <img
+            src={drinks}
+            alt="Chilled soft drinks"
+            loading="lazy"
+            width={640}
+            height={477}
+            className="aspect-[4/3] w-full rounded-xl bg-white object-contain mix-blend-multiply"
+          />
+        </div>
         <div className="text-center sm:text-left">
-          <span className="inline-block rounded-md bg-primary px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-xs">
-            COMBO UPGRADE
+          <span className="inline-block rounded-md bg-primary-cta px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
+            Combo upgrade
           </span>
-          <p className="mt-2.5 font-display text-xl font-bold leading-tight sm:text-2xl text-foreground">
-            Make it a feast — Add Crispy Wings & Cold Drinks
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            Complete your pizza with spicy wings, garlic mayo dips, and chilled 1.5L drinks.
+          <h2 className="mt-2.5 text-xl font-bold normal-case leading-tight text-foreground sm:text-2xl">
+            Make it a feast: add crispy wings &amp; cold drinks
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-subtle">
+            Round out your pizza with spicy wings, dips and chilled drinks. See our deals for the
+            best combinations.
           </p>
         </div>
-        <Button asChild variant="pill" size="lg" className="mx-auto min-h-12 font-bold px-7">
-          <Link to="/menu">
-            Order Now <ArrowRight className="h-4 w-4" />
+        <Button asChild variant="pill" size="lg" className="mx-auto px-7 font-bold sm:mx-0">
+          <Link to="/deals">
+            View Deals <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </Button>
       </div>

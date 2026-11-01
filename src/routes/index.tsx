@@ -1,25 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Flame,
-  Clock,
-  MapPin,
-  ShieldCheck,
-  ShoppingBag,
-  Star,
-  CreditCard,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Flame, Clock, MapPin, Bike } from "lucide-react";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { ProductCard } from "@/components/site/ProductCard";
 import { CategoryTabs } from "@/components/site/CategoryTabs";
-import { DealCard, DealCompact } from "@/components/site/DealCard";
-import { HomeHero } from "@/components/site/HomeHero";
+import { DealCard } from "@/components/site/DealCard";
+import { HomeHero, pickHeroItems } from "@/components/site/HomeHero";
 import { PromoBanner } from "@/components/site/PromoBanner";
 import { FadeInOnScroll } from "@/components/motion/FadeInOnScroll";
 import { dealsQuery, menuQuery } from "@/lib/menu";
 import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
+import { useFreeDelivery } from "@/lib/delivery";
 import heroBanner from "@/assets/hero-banner.png";
 
 export const Route = createFileRoute("/")({
@@ -59,7 +50,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const reasons = [
+const getReasons = (freeDelivery: boolean) => [
   {
     icon: Flame,
     title: "Made fresh to order",
@@ -67,22 +58,23 @@ const reasons = [
   },
   {
     icon: Clock,
-    title: "Open late daily",
-    text: "Serving Peshawar from 12:00 PM until 4:00 AM every single day.",
+    title: "Open late, every day",
+    text: "Kitchen open from noon until 4:00 AM, seven days a week.",
   },
   {
     icon: MapPin,
     title: "Delivery or collection",
-    text: "Fast doorstep delivery across Peshawar or quick store pickup.",
+    text: "Doorstep delivery across Peshawar, or pick up from the store.",
   },
   {
-    icon: ShieldCheck,
-    title: `Delivery from Rs. ${DELIVERY_FEE_FROM}`,
-    text: `Doorstep delivery across Peshawar in ~30–45 min ETA. Min. order Rs. ${MIN_ORDER_DELIVERY}.`,
+    icon: Bike,
+    title: freeDelivery ? "Free delivery" : `Delivery from Rs. ${DELIVERY_FEE_FROM}`,
+    text: `Typically 30–45 minutes. Minimum delivery order Rs. ${MIN_ORDER_DELIVERY}.`,
   },
 ];
 
 function Home() {
+  const reasons = getReasons(useFreeDelivery());
   const { data: menu } = useSuspenseQuery(menuQuery);
   const { data: deals } = useSuspenseQuery(dealsQuery);
   const catMap = new Map(menu.categories.map((c) => [c.id, c]));
@@ -98,7 +90,10 @@ function Home() {
   ]
     .map((s) => menu.products.find((p) => p.slug === s))
     .filter((p): p is NonNullable<typeof p> => !!p);
-  const featured = featuredList.length >= 4 ? featuredList : menu.products.slice(0, 8);
+  const heroIds = new Set(pickHeroItems(menu.products).map((p) => p.id));
+  // Popular Picks should not repeat the three products already shown in the hero.
+  const popularBase = featuredList.length >= 4 ? featuredList : menu.products;
+  const featured = popularBase.filter((p) => !heroIds.has(p.id)).slice(0, 8);
 
   return (
     <SiteLayout>

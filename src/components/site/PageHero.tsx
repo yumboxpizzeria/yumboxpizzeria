@@ -12,6 +12,7 @@ export function PageHero({
   tall = false,
   as = "h1",
   mobileImage = true,
+  compactMobile = false,
 }: {
   eyebrow: string;
   title: string;
@@ -23,6 +24,8 @@ export function PageHero({
   tall?: boolean;
   as?: "h1" | "h2";
   mobileImage?: boolean;
+  /** Shorter hero on phones: smaller padding and no intro paragraph. */
+  compactMobile?: boolean;
 }) {
   const H = as;
   const mobSrc = mobileImageSrc || image;
@@ -38,7 +41,7 @@ export function PageHero({
       />
       <div className="hero-fade absolute inset-0 hidden md:block" />
       <div
-        className={`relative mx-auto flex max-w-7xl flex-col justify-center px-4 sm:px-6 lg:px-8 pt-9 pb-10 md:py-14 ${mobileImage ? "" : "pb-7"} ${tall ? "md:min-h-[540px]" : "md:min-h-[340px]"}`}
+        className={`relative mx-auto flex max-w-7xl flex-col justify-center px-4 sm:px-6 lg:px-8 ${compactMobile ? "pt-5 pb-4" : "pt-9 pb-10"} md:py-14 ${mobileImage || compactMobile ? "" : "pb-7"} ${tall ? "md:min-h-[540px]" : "md:min-h-[340px]"}`}
       >
         <p className="eyebrow">{eyebrow}</p>
         <H
@@ -48,7 +51,9 @@ export function PageHero({
           <br />
           <span className="font-script inline-block pb-1 text-primary">{highlight}</span>
         </H>
-        <p className="mt-4 max-w-[28rem] text-sm sm:text-base leading-relaxed text-muted-foreground">
+        <p
+          className={`mt-4 max-w-[28rem] text-sm sm:text-base leading-relaxed text-muted-foreground ${compactMobile ? "hidden md:block" : ""}`}
+        >
           {text}
         </p>
         {children && <div className="mt-7 flex flex-wrap gap-3">{children}</div>}

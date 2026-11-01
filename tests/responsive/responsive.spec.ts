@@ -37,9 +37,8 @@ test.describe("UI/UX & Responsive Viewport Adaptability", () => {
       await page.goto("/menu");
 
       // Verify category navigation or filter
-      const categoryBar = page
-        .locator('nav, div[role="tablist"], button:has-text("Pizza")')
-        .first();
+      // (the header's desktop <nav> is hidden below lg, so target the category strip explicitly)
+      const categoryBar = page.getByRole("navigation", { name: "Menu categories" });
       await expect(categoryBar).toBeVisible();
 
       // Ensure no horizontal scroll blowout on menu page
@@ -60,7 +59,7 @@ test.describe("UI/UX & Responsive Viewport Adaptability", () => {
 
       // Operational cards should fit and remain readable
       await expect(managerPage.getByText("Needs Confirmation")).toBeVisible();
-      await expect(managerPage.getByText("In Kitchen")).toBeVisible();
+      await expect(managerPage.getByText("Kitchen & Prep")).toBeVisible();
 
       // Check overflow
       const hasOverflow = await managerPage.evaluate(() => {
@@ -79,8 +78,13 @@ test.describe("UI/UX & Responsive Viewport Adaptability", () => {
       // Verify POS interface loads
       await expect(cashierPage.locator('input[placeholder*="Search food" i]')).toBeVisible();
 
-      // Verify checkout button is present and not pushed off
-      await expect(cashierPage.locator('button:has-text("Save & Print Order")')).toBeVisible();
+      // Verify the checkout button is present and not pushed off. Without an open shift the POS
+      // intentionally shows "Start Shift to Create Orders" in its place (mandatory-shift rule).
+      await expect(
+        cashierPage.getByRole("button", {
+          name: /Save & Print Order|Start Shift to Create Orders/,
+        }),
+      ).toBeVisible();
 
       // Verify no horizontal overflow blowout
       const hasOverflow = await cashierPage.evaluate(() => {

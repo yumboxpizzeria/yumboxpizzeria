@@ -1,11 +1,20 @@
 import { useState, useEffect } from "react";
 import { formatRs, type Deal, type Product } from "@/lib/menu";
 import { getDealConfigurableSlots, type DealSlot } from "@/lib/dealsConfig";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Sparkles, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+// Stable reference: an inline `= []` default would change every render and loop the effect below.
+const NO_PRODUCTS: Product[] = [];
 
 export interface DealOptionsDialogProps {
   deal: Deal | null;
@@ -19,7 +28,7 @@ export function DealOptionsDialog({
   deal,
   open,
   onOpenChange,
-  products = [],
+  products = NO_PRODUCTS,
   onConfirm,
 }: DealOptionsDialogProps) {
   const [slots, setSlots] = useState<DealSlot[]>([]);

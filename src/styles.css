@@ -25,6 +25,8 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-text: var(--primary-text);
+  --color-primary-cta: var(--primary-cta);
+  --color-primary-cta-hover: var(--primary-cta-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -56,6 +58,8 @@
   --primary: oklch(0.705 0.204 45); /* #FF6B00 Brand Orange */
   --primary-hover: oklch(0.65 0.195 43);
   --primary-foreground: oklch(1 0 0);
+  --primary-cta: #cc4e00; /* Brand orange darkened for white text: 4.5:1 (WCAG AA) */
+  --primary-cta-hover: #b04200;
   --primary-text: #c44e00; /* WCAG 2.2 AA compliant (>4.6:1 on white) */
   --secondary: oklch(0.205 0 0); /* #1A1A1A Charcoal */
   --secondary-foreground: oklch(1 0 0);

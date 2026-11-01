@@ -346,6 +346,21 @@ export function ShopSettings() {
           <div className="space-y-3.5 pt-1">
             <div className="flex items-center justify-between rounded-xl border border-border/80 bg-surface/50 p-3">
               <div>
+                <p className="text-xs font-bold text-foreground">Free Delivery Offer</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Shows "Free delivery" across the website. Remember to confirm Rs. 0 delivery fees
+                  on orders while this is on.
+                </p>
+              </div>
+              <Toggle
+                on={ann.free_delivery === true}
+                label={ann.free_delivery === true ? "On" : "Off"}
+                onChange={(v) => setAnn({ ...ann, free_delivery: v })}
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/80 bg-surface/50 p-3">
+              <div>
                 <p className="text-xs font-bold text-foreground">Banner Visibility</p>
                 <p className="text-[11px] text-muted-foreground">
                   Display highlight banner above navigation bar
