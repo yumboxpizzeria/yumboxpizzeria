@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, dehydrate, hydrate, type DehydratedState } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
@@ -9,10 +9,7 @@ export const getRouter = () => {
         staleTime: 60_000, // 1 minute default stale time prevents redundant refetches
         gcTime: 10 * 60_000, // 10 minutes cache garbage collection
         refetchOnWindowFocus: false, // Prevents draining Supabase quota when staff switch browser tabs
-        retry: (failureCount, error) => {
-          if (failureCount >= 2) return false;
-          return true;
-        },
+        retry: (failureCount) => failureCount < 2,
       },
     },
   });
@@ -22,6 +19,15 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 30_000,
+    // Send the server's query cache (menu, deals, shop settings loaded by route loaders) to the
+    // browser, so the first client render matches the server HTML exactly (no hydration
+    // mismatch, no refetch flash).
+    // The cached data is plain JSON from Supabase; the cast only satisfies the router's generic
+    // "is this serializable" type check on react-query's `unknown` query/mutation keys.
+    dehydrate: () => ({ queryClientState: dehydrate(queryClient) as never }),
+    hydrate: (dehydrated: { queryClientState?: DehydratedState }) => {
+      if (dehydrated?.queryClientState) hydrate(queryClient, dehydrated.queryClientState);
+    },
   });
 
   return router;

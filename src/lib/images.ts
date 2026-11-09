@@ -21,6 +21,31 @@ import combos from "@/assets/cat-combos-t.webp";
 import deal from "@/assets/deal-t.webp";
 import yumboxLogo from "@/assets/yumbox-logo-dark.webp";
 
+// 480px-wide copies for menu cards and thumbnails (cards are at most ~300px wide on screen).
+const fullFiles = import.meta.glob<string>(
+  ["../assets/photos/*.webp", "../assets/cat-*-t.webp", "../assets/deal-t.webp"],
+  { eager: true, import: "default" },
+);
+const cardFiles = import.meta.glob<string>(
+  ["../assets/photos/card/*-480.webp", "../assets/thumbs/*-480.webp"],
+  { eager: true, import: "default" },
+);
+const CARD_BY_FULL = new Map<string, string>();
+for (const [path, url] of Object.entries(fullFiles)) {
+  const name = path
+    .split("/")
+    .pop()!
+    .replace(/\.webp$/, "");
+  const card = Object.entries(cardFiles).find(([p]) => p.endsWith(`/${name}-480.webp`));
+  if (card) CARD_BY_FULL.set(url, card[1]);
+}
+
+/**
+ * Smaller version of a bundled food image for cards and thumbnails. Staff-uploaded photos
+ * (Supabase URLs) are returned unchanged.
+ */
+export const cardImage = (src: string): string => CARD_BY_FULL.get(src) ?? src;
+
 /** True for the full-frame food photographs (they fill the frame; cut-outs are letterboxed). */
 const PHOTOS = new Set<string>([
   burgers,
@@ -39,7 +64,8 @@ const PHOTOS = new Set<string>([
   pizzaDecker,
   burgerFries,
 ]);
-export const isPhotoAsset = (src: string) => PHOTOS.has(src);
+export const isPhotoAsset = (src: string) =>
+  PHOTOS.has(src) || [...PHOTOS].some((p) => CARD_BY_FULL.get(p) === src);
 
 const byCategory: Record<string, string> = {
   burgers,

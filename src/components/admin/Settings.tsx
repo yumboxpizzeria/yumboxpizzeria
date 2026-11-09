@@ -403,7 +403,7 @@ export function ShopSettings() {
                 Live Preview
               </p>
               <div className="rounded-lg bg-primary/10 border border-primary/20 p-2.5 text-center">
-                <p className="font-display text-xs font-bold text-primary">
+                <p className="font-display text-xs font-bold text-primary-text">
                   {ann.text || "Your headline announcement text will appear here"}
                 </p>
                 {ann.subtext && (

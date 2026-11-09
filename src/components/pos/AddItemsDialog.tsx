@@ -164,7 +164,7 @@ export function AddItemsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="p-4 sm:p-5 border-b border-border/80 bg-surface/50">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary-text">
             <UtensilsCrossed className="h-4 w-4" />
             <span>Add Running Items</span>
           </div>
@@ -191,7 +191,7 @@ export function AddItemsDialog({
                   onClick={() => setCat(c.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer border ${
                     cat === c.id
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-primary bg-primary-cta text-primary-foreground"
                       : "border-border/80 bg-card text-muted-foreground hover:bg-surface"
                   }`}
                 >
@@ -214,7 +214,7 @@ export function AddItemsDialog({
                       <p className="text-xs font-bold text-foreground line-clamp-1">{d.name}</p>
                       <p className="text-[10px] text-muted-foreground line-clamp-2">{d.description}</p>
                     </div>
-                    <span className="text-xs font-bold font-price text-primary">{formatRs(d.price)}</span>
+                    <span className="text-xs font-bold font-price text-primary-text">{formatRs(d.price)}</span>
                   </button>
                 ))
               ) : (
@@ -226,7 +226,7 @@ export function AddItemsDialog({
                     className="flex flex-col justify-between p-2.5 rounded-xl border border-border/80 bg-card hover:border-primary/60 hover:bg-surface/50 text-left transition-all cursor-pointer h-24"
                   >
                     <p className="text-xs font-bold text-foreground line-clamp-2">{p.name}</p>
-                    <span className="text-xs font-bold font-price text-primary">
+                    <span className="text-xs font-bold font-price text-primary-text">
                       {p.base_price ? formatRs(p.base_price) : "Options"}
                     </span>
                   </button>
@@ -252,7 +252,7 @@ export function AddItemsDialog({
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-foreground truncate">{l.name}</p>
                       {l.detail && <p className="text-[10px] text-muted-foreground truncate">{l.detail}</p>}
-                      <p className="font-price font-semibold text-primary">{formatRs(l.unit)} each</p>
+                      <p className="font-price font-semibold text-primary-text">{formatRs(l.unit)} each</p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
@@ -262,7 +262,7 @@ export function AddItemsDialog({
                             ls.map((x) => (x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x)),
                           )
                         }
-                        className="p-1 hover:text-primary rounded border border-border"
+                        className="p-1 hover:text-primary-text rounded border border-border"
                       >
                         <Minus className="h-2.5 w-2.5" />
                       </button>
@@ -272,7 +272,7 @@ export function AddItemsDialog({
                         onClick={() =>
                           setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, qty: x.qty + 1 } : x)))
                         }
-                        className="p-1 hover:text-primary rounded border border-border"
+                        className="p-1 hover:text-primary-text rounded border border-border"
                       >
                         <Plus className="h-2.5 w-2.5" />
                       </button>
@@ -296,7 +296,7 @@ export function AddItemsDialog({
               </div>
               <div className="flex justify-between font-bold text-sm">
                 <span>New Bill Total:</span>
-                <span className="font-price text-primary">{formatRs(order.total + addedSubtotal)}</span>
+                <span className="font-price text-primary-text">{formatRs(order.total + addedSubtotal)}</span>
               </div>
             </div>
           </div>

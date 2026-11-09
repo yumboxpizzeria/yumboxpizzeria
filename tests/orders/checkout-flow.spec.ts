@@ -57,9 +57,10 @@ async function addSizedProduct(page: Page): Promise<number> {
 
   const dialog = page.locator('[role="dialog"]');
   await expect(dialog).toBeVisible();
-  const sizes = dialog.locator('[role="group"][aria-label="Choose size"] button');
+  // Size is a real radio group now (arrow keys, "checked" state for screen readers).
+  const sizes = dialog.getByRole("radiogroup", { name: "Size" }).getByRole("radio");
   await sizes.nth(1).click();
-  await expect(sizes.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(sizes.nth(1)).toHaveAttribute("aria-checked", "true");
   const addBtn = dialog.getByRole("button", { name: /^Add to Cart/ });
   const price = rs(await addBtn.textContent());
   expect(price).toBeGreaterThan(0);

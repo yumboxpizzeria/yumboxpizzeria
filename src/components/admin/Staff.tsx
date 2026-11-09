@@ -85,7 +85,7 @@ export function Staff({ myId }: { myId: string }) {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
                           <User className="h-4 w-4" />
                         </div>
                         <div>

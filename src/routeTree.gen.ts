@@ -18,7 +18,9 @@ import { Route as DealsRouteImport } from './routes/deals'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as OrderConfirmationRouteImport } from './routes/order-confirmation'
 import { Route as PosRouteImport } from './routes/pos'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackOrderRouteImport } from './routes/track-order'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthConfirmedRouteImport } from './routes/auth/confirmed'
@@ -70,9 +72,19 @@ const PosRoute = PosRouteImport.update({
   path: '/pos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TrackOrderRoute = TrackOrderRouteImport.update({
@@ -111,7 +123,9 @@ export interface FileRoutesByFullPath {
   '/menu': typeof MenuRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/pos': typeof PosRoute
+  '/privacy': typeof PrivacyRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirmed': typeof AuthConfirmedRoute
@@ -128,7 +142,9 @@ export interface FileRoutesByTo {
   '/menu': typeof MenuRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/pos': typeof PosRoute
+  '/privacy': typeof PrivacyRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirmed': typeof AuthConfirmedRoute
@@ -146,7 +162,9 @@ export interface FileRoutesById {
   '/menu': typeof MenuRoute
   '/order-confirmation': typeof OrderConfirmationRoute
   '/pos': typeof PosRoute
+  '/privacy': typeof PrivacyRoute
   '/staff': typeof StaffRoute
+  '/terms': typeof TermsRoute
   '/track-order': typeof TrackOrderRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirmed': typeof AuthConfirmedRoute
@@ -165,7 +183,9 @@ export interface FileRouteTypes {
     | '/menu'
     | '/order-confirmation'
     | '/pos'
+    | '/privacy'
     | '/staff'
+    | '/terms'
     | '/track-order'
     | '/auth/callback'
     | '/auth/confirmed'
@@ -182,7 +202,9 @@ export interface FileRouteTypes {
     | '/menu'
     | '/order-confirmation'
     | '/pos'
+    | '/privacy'
     | '/staff'
+    | '/terms'
     | '/track-order'
     | '/auth/callback'
     | '/auth/confirmed'
@@ -199,7 +221,9 @@ export interface FileRouteTypes {
     | '/menu'
     | '/order-confirmation'
     | '/pos'
+    | '/privacy'
     | '/staff'
+    | '/terms'
     | '/track-order'
     | '/auth/callback'
     | '/auth/confirmed'
@@ -217,7 +241,9 @@ export interface RootRouteChildren {
   MenuRoute: typeof MenuRoute
   OrderConfirmationRoute: typeof OrderConfirmationRoute
   PosRoute: typeof PosRoute
+  PrivacyRoute: typeof PrivacyRoute
   StaffRoute: typeof StaffRoute
+  TermsRoute: typeof TermsRoute
   TrackOrderRoute: typeof TrackOrderRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmedRoute: typeof AuthConfirmedRoute
@@ -290,11 +316,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff': {
       id: '/staff'
       path: '/staff'
       fullPath: '/staff'
       preLoaderRoute: typeof StaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/track-order': {
@@ -345,7 +385,9 @@ const rootRouteChildren: RootRouteChildren = {
   MenuRoute: MenuRoute,
   OrderConfirmationRoute: OrderConfirmationRoute,
   PosRoute: PosRoute,
+  PrivacyRoute: PrivacyRoute,
   StaffRoute: StaffRoute,
+  TermsRoute: TermsRoute,
   TrackOrderRoute: TrackOrderRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmedRoute: AuthConfirmedRoute,

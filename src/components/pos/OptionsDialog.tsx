@@ -57,7 +57,7 @@ export function OptionsDialog({
                   className={cn(
                     "rounded-xl border p-2.5 text-center transition-all cursor-pointer",
                     variantId === v.id
-                      ? "border-primary bg-primary/10 text-primary font-bold shadow-2xs"
+                      ? "border-primary bg-primary/10 text-primary-text font-bold shadow-2xs"
                       : "border-border bg-card text-foreground hover:border-foreground/30",
                   )}
                 >
@@ -89,7 +89,7 @@ export function OptionsDialog({
                     className={cn(
                       "rounded-xl border p-2.5 text-left text-sm transition-all cursor-pointer flex items-center justify-between",
                       on
-                        ? "border-primary bg-primary/10 font-bold text-primary shadow-2xs"
+                        ? "border-primary bg-primary/10 font-bold text-primary-text shadow-2xs"
                         : "border-border bg-card text-foreground hover:border-foreground/30",
                     )}
                   >

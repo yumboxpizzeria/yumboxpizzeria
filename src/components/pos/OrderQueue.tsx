@@ -88,10 +88,11 @@ export function OrderQueue({
             key={x.k}
             type="button"
             onClick={() => setF(x.k)}
+            aria-pressed={f === x.k}
             className={cn(
-              "rounded-lg border px-4 py-2 text-sm font-semibold transition-all cursor-pointer",
+              "inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
               f === x.k
-                ? "border-primary bg-primary text-primary-foreground shadow-xs font-bold"
+                ? "border-secondary bg-secondary text-secondary-foreground shadow-xs font-bold"
                 : "border-border bg-card hover:bg-surface text-muted-foreground hover:text-foreground",
             )}
           >
@@ -103,7 +104,12 @@ export function OrderQueue({
       {/* Scrollable Cards Container */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 pb-10 scrollbar-thin">
         {isLoading ? (
-          <p className="text-sm text-muted-foreground py-8 text-center">Loading orders…</p>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+            <span className="sr-only">Loading orders…</span>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="shimmer h-56 rounded-xl" />
+            ))}
+          </div>
         ) : list.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground bg-card/50">
             No orders in &ldquo;{filters.find((x) => x.k === f)?.l ?? "this filter"}&rdquo;.
@@ -117,6 +123,31 @@ export function OrderQueue({
         )}
       </div>
     </div>
+  );
+}
+
+/** Minutes since the order was placed; amber after 10 min, red after 20 min. Updates every 30s. */
+function WaitChip({ createdAt }: { createdAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  const mins = Math.max(0, Math.floor((now - new Date(createdAt).getTime()) / 60000));
+  const label = mins < 1 ? "just now" : mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  return (
+    <span
+      className={cn(
+        "mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
+        mins >= 20
+          ? "bg-destructive/10 text-destructive"
+          : mins >= 10
+            ? "bg-warning/15 text-warning-foreground"
+            : "bg-surface text-foreground",
+      )}
+    >
+      Waiting {label}
+    </span>
   );
 }
 
@@ -176,7 +207,7 @@ export function OrderCard({
           <div className="flex items-center gap-2">
             <p className="text-lg font-bold">{o.order_number}</p>
             {o.table_number && (
-              <span className="rounded-md bg-primary/10 text-primary text-[11px] font-bold px-1.5 py-0.5">
+              <span className="rounded-md bg-primary-soft text-primary-text text-xs font-bold px-1.5 py-0.5">
                 Table: {o.table_number}
               </span>
             )}
@@ -184,6 +215,7 @@ export function OrderCard({
           <p className="text-xs text-muted-foreground font-mono">
             {formatOrderDateTime(o.created_at)} · {sourceLabel[o.source]} · {typeLabel[o.order_type]}
           </p>
+          {!closed && <WaitChip createdAt={o.created_at} />}
         </div>
         <span
           className={cn(
@@ -191,7 +223,7 @@ export function OrderCard({
             o.status === "cancelled"
               ? "bg-destructive/10 text-destructive"
               : o.status === "pending"
-                ? "bg-primary text-primary-foreground"
+                ? "bg-primary-cta text-white"
                 : "bg-surface",
           )}
         >
@@ -204,7 +236,7 @@ export function OrderCard({
           {o.customer_phone && (
             <a
               href={`tel:${o.customer_phone}`}
-              className="inline-flex items-center gap-1 text-primary"
+              className="inline-flex items-center gap-1 text-primary-text"
             >
               <Phone className="h-3.5 w-3.5" />
               {o.customer_phone}
@@ -225,12 +257,12 @@ export function OrderCard({
                     value={newRiderName}
                     onChange={(e) => setNewRiderName(e.target.value.slice(0, 50))}
                     placeholder="Rider name"
-                    className="h-6 w-28 text-xs px-1.5"
+                    className="h-10 w-32 text-sm px-2"
                     autoFocus
                   />
                   <Button
-                    size="sm"
-                    className="h-6 px-2 text-[10px]"
+                    size="touch"
+                    className="h-10 px-3 text-xs"
                     onClick={async () => {
                       const { error } = await supabase.rpc("assign_rider" as any, {
                         _order_id: o.id,
@@ -262,7 +294,7 @@ export function OrderCard({
                     setNewRiderName(o.rider_name ?? "");
                     setAssigningRider(true);
                   }}
-                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 font-semibold text-primary-text hover:underline cursor-pointer"
                 >
                   <span>{o.rider_name ? `Rider: ${o.rider_name}` : "+ Assign Rider"}</span>
                 </button>
@@ -342,12 +374,12 @@ export function OrderCard({
         !isFullyPaid && <FeeEditor o={o} />}
       {o.status === "cancelled" && <p className="text-xs text-destructive">Order cancelled</p>}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" className="flex-1" onClick={() => printOrder(o, "kot")}>
+        <Button size="touch" variant="outline" className="flex-1" onClick={() => printOrder(o, "kot")}>
           <Printer className="h-3.5 w-3.5" /> Kitchen ticket
         </Button>
         {canCash && (
           <Button
-            size="sm"
+            size="touch"
             variant="outline"
             className="flex-1"
             onClick={() => printOrder(o, "receipt")}
@@ -357,7 +389,7 @@ export function OrderCard({
         )}
         {canCash && (
           <Button
-            size="sm"
+            size="touch"
             variant="outline"
             className="flex-1"
             onClick={() => printOrder(o, "both")}
@@ -369,7 +401,7 @@ export function OrderCard({
       {!closed && canCash && (
         <div className="flex flex-wrap gap-2 pt-1">
           <Button
-            size="sm"
+            size="touch"
             variant="secondary"
             className="flex-1 font-semibold flex items-center justify-center gap-1.5"
             onClick={() => {
@@ -384,17 +416,17 @@ export function OrderCard({
             <span>Edit Order</span>
           </Button>
           {next && (
-            <Button size="sm" className="flex-1" disabled={busy} onClick={() => move(next)}>
+            <Button size="touch" className="flex-1" disabled={busy} onClick={() => move(next)}>
               {nextLabel[next]}
             </Button>
           )}
           {(pendingPayment || balanceDue > 0) && (
-            <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
+            <Button size="touch" variant="outline" onClick={() => setPayOpen(true)}>
               {isPartiallyPaid ? `Collect Balance (${formatRs(balanceDue)})` : "Mark paid"}
             </Button>
           )}
           <Button
-            size="sm"
+            size="touch"
             variant="ghost"
             className="text-destructive"
             onClick={() => setCancelOpen(true)}
@@ -407,7 +439,7 @@ export function OrderCard({
       {o.status === "completed" && canCash && (pendingPayment || balanceDue > 0) && (
         <div className="flex flex-wrap gap-2 pt-1">
           <Button
-            size="sm"
+            size="touch"
             variant="default"
             className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
             onClick={() => setPayOpen(true)}
@@ -532,7 +564,7 @@ export function PayDialog({
               onClick={() => setMethod(v)}
               className={cn(
                 "rounded-lg border py-2 text-xs font-semibold",
-                method === v ? "border-primary bg-primary/10 text-primary" : "border-border",
+                method === v ? "border-primary bg-primary/10 text-primary-text" : "border-border",
               )}
             >
               {l}
@@ -600,7 +632,7 @@ function FeeEditor({ o }: { o: QueueOrder }) {
         inputMode="numeric"
         className="h-9"
       />
-      <Button size="sm" disabled={busy || fee === "" || Number(fee) > 10000} onClick={save}>
+      <Button size="touch" disabled={busy || fee === "" || Number(fee) > 10000} onClick={save}>
         Save
       </Button>
     </div>

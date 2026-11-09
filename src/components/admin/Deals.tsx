@@ -116,7 +116,7 @@ export function Deals() {
                 <div className="space-y-1">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-display text-base font-bold text-foreground">{d.name}</h3>
-                    <span className="font-display text-base font-bold tabular-nums text-primary">
+                    <span className="font-display text-base font-bold tabular-nums text-primary-text">
                       {formatRs(d.price)}
                     </span>
                   </div>

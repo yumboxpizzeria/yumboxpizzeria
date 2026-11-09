@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Loader2, Pencil, Trash2, Wallet, Plus, Calendar, AlertCircle } from "lucide-react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -127,13 +137,9 @@ export function Expenses() {
     refresh();
   };
 
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const remove = async (id: string) => {
-    if (
-      !confirm(
-        "Are you sure you want to delete this expense record? This action is logged in audit history.",
-      )
-    )
-      return;
+    setPendingDelete(null);
     const { error } = await supabase.from("expenses").delete().eq("id", id);
     if (error) {
       toast.error(error.message);
@@ -240,7 +246,7 @@ export function Expenses() {
               />
             </div>
 
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 text-xs text-amber-700 dark:text-amber-400">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 text-xs text-amber-700">
               <div className="flex items-start gap-1.5">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -347,7 +353,7 @@ export function Expenses() {
                           size="sm"
                           variant="ghost"
                           className="h-8 w-8 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => remove(r.id)}
+                          onClick={() => setPendingDelete(r.id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -359,12 +365,32 @@ export function Expenses() {
 
               <div className="flex items-center justify-between rounded-xl bg-surface p-4 font-display text-base font-bold">
                 <span className="text-muted-foreground">Total Period Expenses</span>
-                <span className="tabular-nums text-primary">{formatRs(total)}</span>
+                <span className="tabular-nums text-primary-text">{formatRs(total)}</span>
               </div>
             </div>
           )}
         </Panel>
       </div>
+      <AlertDialog open={!!pendingDelete} onOpenChange={(v) => !v && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this expense?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The record is removed from reports and shift cash. The deletion is kept in the
+              activity log.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => pendingDelete && remove(pendingDelete)}
+            >
+              Delete expense
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

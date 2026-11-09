@@ -166,6 +166,38 @@ export const PIZZA_SLUGS = [
   "double-decker-series",
 ];
 
+export const isPizzaCategory = (slug: string) => PIZZA_SLUGS.includes(slug);
+
+/**
+ * The one category order used by the menu page, its tabs, the homepage and the POS:
+ * pizza ranges first (they are the core product), then everything else in the order staff set
+ * in Admin. Categories with no active products are left out so no tab leads to an empty page.
+ */
+export function orderedCategories(categories: Category[], products?: Product[]): Category[] {
+  const visible = products
+    ? categories.filter((c) => products.some((p) => p.category_id === c.id))
+    : categories;
+  return [...visible].sort((a, b) => {
+    const pa = isPizzaCategory(a.slug);
+    const pb = isPizzaCategory(b.slug);
+    if (pa !== pb) return pa ? -1 : 1;
+    return a.sort_order - b.sort_order || a.name.localeCompare(b.name);
+  });
+}
+
+/**
+ * Homepage picks without invented popularity data: the first item (by staff sort order) of each
+ * category, preferring items that have their own uploaded photo.
+ */
+export function onePerCategory(categories: Category[], products: Product[]): Product[] {
+  return orderedCategories(categories, products)
+    .map((c) => {
+      const items = products.filter((p) => p.category_id === c.id);
+      return items.find((p) => p.image_url) ?? items[0];
+    })
+    .filter((p): p is Product => !!p);
+}
+
 export const formatRs = (n: number) => `Rs. ${n.toLocaleString("en-PK")}`;
 
 export function productFromPrice(p: Product): number | null {

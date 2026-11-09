@@ -38,6 +38,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: #ffffff;
+  --color-success-text: var(--success-text);
+  --color-warning-foreground: var(--warning-foreground);
   --color-primary-soft: #fff7ed;
   --color-warning: var(--warning);
   --color-border: var(--border);
@@ -72,6 +74,8 @@
   --destructive-foreground: oklch(1 0 0);
   --success: oklch(0.596 0.145 163);
   --warning: oklch(0.666 0.179 58);
+  --warning-foreground: oklch(0.47 0.12 58); /* amber-800-ish: icons/text on warning tints */
+  --success-text: oklch(0.48 0.12 163); /* green text on white, > 4.5:1 */
   --border: oklch(0.928 0.006 265); /* #E5E7EB */
   --input: oklch(0.928 0.006 265);
   --ring: oklch(0.705 0.204 45);
@@ -81,6 +85,23 @@
 }
 
 @layer base {
+  /* Scrollbars stay visible (thin) so people can tell a region scrolls. The `no-scrollbar`
+     utility hides them only on strips that have arrow buttons or other overflow cues. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
   * {
     border-color: var(--color-border);
   }
@@ -149,29 +170,10 @@
   }
 }
 
-* {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* old Edge/IE */
-}
-*::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Edge, Android WebView */
-  width: 0;
-  height: 0;
-  background: transparent;
-}
 html,
 body {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
   overflow-x: clip;
   max-width: 100%;
-}
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-  background: transparent;
 }
 
 @utility line-clamp-1 {
@@ -202,6 +204,16 @@ body::-webkit-scrollbar {
     var(--hero-bg) 30%,
     color-mix(in oklab, var(--hero-bg) 70%, transparent) 44%,
     transparent 64%
+  );
+}
+/* Stronger left scrim for the homepage hero photo (keeps the headline AA-readable). */
+@utility hero-fade-strong {
+  background: linear-gradient(
+    to right,
+    var(--hero-bg) 0%,
+    var(--hero-bg) 62%,
+    color-mix(in oklab, var(--hero-bg) 75%, transparent) 80%,
+    transparent 100%
   );
 }
 @utility shadow-card {
@@ -264,21 +276,14 @@ html {
   }
 }
 
-/* Scroll reveal safe fallback */
-.reveal-init {
-  opacity: 1;
-  transform: none;
-}
-.reveal-init.is-revealed {
-  opacity: 1;
-  transform: none;
-}
-
 /* Shimmer skeleton */
 @utility shimmer {
   background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 @keyframes shimmer {
   from {

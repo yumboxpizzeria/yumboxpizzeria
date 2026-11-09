@@ -1,24 +1,36 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, Trash2, MessageCircle, Clock, Bike, Store } from "lucide-react";
+import { toast } from "sonner";
 import emptyCart from "@/assets/cart-empty.webp";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/lib/cart";
-import { formatRs } from "@/lib/menu";
-import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, WHATSAPP_NUMBER, isOpenNow } from "@/lib/config";
+import { MAX_LINE_QTY, useCart, type CartLine } from "@/lib/cart";
+import { formatRs, menuQuery, type Product } from "@/lib/menu";
+import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
+import { imageFor, isPhotoAsset, cardImage } from "@/lib/images";
 import { trackEvent } from "@/lib/analytics";
 import { useFreeDelivery } from "@/lib/delivery";
+import { useOpenNow, useShop } from "@/lib/shop";
 import { cn } from "@/lib/utils";
+import { SegmentedChoice } from "./ChoiceChips";
 
-function buildWhatsAppMessage(cart: ReturnType<typeof useCart>): string {
+/** Categories offered as one-tap add-ons, in this order. */
+const ADDON_CATEGORIES = ["drinks", "fries", "side-line"];
+
+function buildWhatsAppMessage(cart: ReturnType<typeof useCart>, baseUrl: string): string {
   const itemsText = cart.lines
     .map((l) => {
-      const details = [l.variantName, ...l.optionNames].filter(Boolean).join(", ");
-      const extra = details ? ` (${details})` : "";
-      return `• ${l.quantity}x ${l.name}${extra} - ${formatRs(l.unitPrice * l.quantity)}`;
+      const details = lineDetails(l);
+      return `• ${l.quantity}x ${l.name}${details ? ` (${details})` : ""} - ${formatRs(l.unitPrice * l.quantity)}`;
     })
     .join("\n");
-
   const message = `Assalam-o-Alaikum YUMBOX! I would like to order:
 
 ${itemsText}
@@ -27,68 +39,168 @@ ${itemsText}
 *Order Type:* ${cart.orderType === "delivery" ? "Doorstep Delivery" : "Store Pickup"}
 
 *Customer Details:*
-Name: 
-Phone: 
+Name:
+Phone:
 Address (Peshawar): `;
+  return `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}text=${encodeURIComponent(message)}`;
+}
 
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+/** What was chosen for a line. Deals show their picks; the deal's contents are already its name. */
+function lineDetails(l: CartLine): string {
+  if (l.kind === "deal") return l.optionNames.length ? l.optionNames.join(" · ") : "";
+  return [l.variantName, ...l.optionNames].filter(Boolean).join(" · ");
+}
+
+function useAddons(): Product[] {
+  const cart = useCart();
+  const { data } = useQuery(menuQuery);
+  if (!data) return [];
+  const inCart = new Set(cart.lines.map((l) => l.id));
+  const picks: Product[] = [];
+  for (const slug of ADDON_CATEGORIES) {
+    const cat = data.categories.find((c) => c.slug === slug);
+    if (!cat) continue;
+    const p = data.products.find(
+      (x) =>
+        x.category_id === cat.id &&
+        !inCart.has(x.id) &&
+        x.modifiers.length === 0 &&
+        x.variants.length <= 1 &&
+        (x.variants[0]?.price ?? x.base_price) != null,
+    );
+    if (p) picks.push(p);
+  }
+  return picks;
+}
+
+function Addons() {
+  const cart = useCart();
+  const { data } = useQuery(menuQuery);
+  const addons = useAddons();
+  if (!addons.length || !data) return null;
+  const slugOf = (p: Product) => data.categories.find((c) => c.id === p.category_id)?.slug;
+  return (
+    <section aria-labelledby="addons-title" className="border-t border-border px-5 py-4">
+      <h3
+        id="addons-title"
+        className="text-xs font-bold uppercase tracking-wider text-muted-foreground"
+      >
+        Complete your meal
+      </h3>
+      <ul className="mt-2.5 grid grid-cols-1 gap-2">
+        {addons.map((p) => {
+          const v = p.variants[0];
+          const price = v?.price ?? p.base_price ?? 0;
+          const img = imageFor(p.image_url, slugOf(p), p.name);
+          return (
+            <li
+              key={p.id}
+              className="flex items-center gap-3 rounded-xl border border-border bg-surface/60 p-2"
+            >
+              <img
+                src={cardImage(img)}
+                alt=""
+                width={48}
+                height={48}
+                loading="lazy"
+                className={cn(
+                  "h-12 w-12 shrink-0 rounded-lg bg-white",
+                  p.image_url || isPhotoAsset(img) ? "object-cover" : "object-contain p-1",
+                )}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-foreground">
+                  {p.name}
+                </span>
+                <span className="font-price text-xs text-muted-foreground">{formatRs(price)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  cart.add({
+                    kind: "product",
+                    id: p.id,
+                    variantId: v?.id,
+                    variantName: v?.name,
+                    optionIds: [],
+                    optionNames: [],
+                    name: p.name,
+                    unitPrice: price,
+                    image: img,
+                  });
+                  trackEvent("add_to_cart", {
+                    item_name: p.name,
+                    value: price,
+                    source: "cart_addon",
+                  });
+                  toast.success(`${p.name} added`);
+                }}
+                aria-label={`Add ${p.name} for ${formatRs(price)}`}
+                className="flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border border-primary-cta px-3 text-sm font-bold text-primary-text transition-colors hover:bg-primary-cta hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Plus className="h-4 w-4" aria-hidden /> Add
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 export function CartSheet() {
   const cart = useCart();
   const freeDelivery = useFreeDelivery();
+  const shop = useShop();
+  const openNow = useOpenNow();
   if (!cart.open) return null;
 
-  const openNow = isOpenNow();
   const isDelivery = cart.orderType === "delivery";
   const isBelowMin = isDelivery && cart.subtotal < MIN_ORDER_DELIVERY;
   const diffMin = MIN_ORDER_DELIVERY - cart.subtotal;
+  const pct = Math.min(100, Math.round((cart.subtotal / MIN_ORDER_DELIVERY) * 100));
 
   return (
     <Sheet open={cart.open} onOpenChange={cart.setOpen}>
-      <SheetContent className="flex h-dvh max-h-dvh w-full flex-col gap-0 border-border bg-card p-0 sm:max-w-md overscroll-contain">
-        <SheetHeader className="border-b border-border p-5">
-          <SheetTitle className="font-display text-xl">Your cart</SheetTitle>
+      <SheetContent className="flex h-dvh max-h-dvh w-full flex-col gap-0 overscroll-contain border-border bg-card p-0 sm:max-w-md">
+        <SheetHeader className="border-b border-border p-5 pr-14 text-left">
+          <SheetTitle className="font-display text-xl">
+            Your cart
+            {cart.count > 0 && <span className="text-muted-foreground"> · {cart.count}</span>}
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Review items, change quantities and check out.
+          </SheetDescription>
         </SheetHeader>
 
-        {/* Delivery / Pickup: change the order type without leaving the cart */}
-        <div
-          role="radiogroup"
-          aria-label="Order type"
-          className="mx-5 mt-4 grid grid-cols-2 rounded-xl border border-border bg-surface p-1 text-sm font-semibold"
-        >
-          {(
-            [
-              { v: "delivery", label: "Delivery", Icon: Bike },
-              { v: "collection", label: "Pickup", Icon: Store },
-            ] as const
-          ).map(({ v, label, Icon }) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={cart.orderType === v}
-              onClick={() => cart.setOrderType(v)}
-              className={cn(
-                "flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                cart.orderType === v
-                  ? "bg-card font-bold text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Icon className="h-4 w-4" aria-hidden /> {label}
-            </button>
-          ))}
+        <div className="mx-5 mt-4">
+          <SegmentedChoice
+            label="Order type"
+            value={cart.orderType}
+            onValueChange={cart.setOrderType}
+            className="w-full"
+            options={[
+              {
+                value: "delivery",
+                label: "Delivery",
+                icon: <Bike className="h-4 w-4" aria-hidden />,
+              },
+              {
+                value: "collection",
+                label: "Pickup",
+                icon: <Store className="h-4 w-4" aria-hidden />,
+              },
+            ]}
+          />
         </div>
 
-        {/* Closed Hours Notice inside Cart */}
-        {!openNow && (
-          <div className="mx-5 mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-            <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" aria-hidden />
-            <div>
-              <span className="font-bold">We are closed right now.</span>
-              <p className="mt-0.5">Orders placed now will be prepared when we open at 12:00 PM.</p>
-            </div>
+        {openNow === false && (
+          <div className="mx-5 mt-3 flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-warning-foreground" aria-hidden />
+            <p>
+              <span className="font-bold">We're closed right now.</span> You can still order; we'll
+              confirm it when we open at {shop.opensLabel}.
+            </p>
           </div>
         )}
 
@@ -96,68 +208,73 @@ export function CartSheet() {
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
             <img
               src={emptyCart}
-              alt="Your cart is empty. Looks like you haven't added anything yet."
+              alt=""
               width={454}
               height={337}
-              className="h-auto w-full max-w-[22rem] mix-blend-multiply"
+              className="h-auto w-full max-w-[18rem] mix-blend-multiply"
             />
+            <p className="text-base font-semibold text-foreground">Your cart is empty</p>
             <Button
               asChild
               size="lg"
-              className="min-h-12 font-bold px-6"
+              className="min-h-12 px-6 font-bold"
               onClick={() => cart.setOpen(false)}
             >
-              <Link to="/menu">Explore Menu</Link>
+              <Link to="/menu">Explore the menu</Link>
             </Button>
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-border overflow-y-auto px-5 overscroll-contain">
-              {cart.lines.map((l) => (
-                <CartItem key={l.key} line={l} />
-              ))}
-            </ul>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <ul className="divide-y divide-border px-5" aria-label="Items in your cart">
+                {cart.lines.map((l) => (
+                  <CartItem key={l.key} line={l} />
+                ))}
+              </ul>
+              <Addons />
+            </div>
 
-            <div className="space-y-3.5 border-t border-border p-5 bg-card">
-              {/* Delivery Minimum Progress Bar */}
+            <div className="space-y-3 border-t border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {isDelivery && (
                 <div className="space-y-1.5 rounded-xl border border-border/80 bg-surface/60 p-3 text-xs">
-                  <div className="flex justify-between items-center font-semibold">
+                  <div className="flex items-center justify-between gap-2 font-semibold">
                     {isBelowMin ? (
-                      <span className="text-amber-800 dark:text-amber-300">
-                        Add Rs. {diffMin} more to reach minimum delivery order
-                      </span>
+                      <span className="text-foreground">Add Rs. {diffMin} more for delivery</span>
                     ) : (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                        ✓ Minimum delivery order reached
+                      <span className="font-bold text-success-text">
+                        ✓ Delivery minimum reached
                       </span>
                     )}
-                    <span className="font-price font-bold text-foreground">
-                      Rs. {Math.min(cart.subtotal, MIN_ORDER_DELIVERY)} / Rs. {MIN_ORDER_DELIVERY}
+                    <span className="font-price text-foreground">
+                      {formatRs(Math.min(cart.subtotal, MIN_ORDER_DELIVERY))} /{" "}
+                      {formatRs(MIN_ORDER_DELIVERY)}
                     </span>
                   </div>
-
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-border/60">
+                  <div
+                    className="h-2 w-full overflow-hidden rounded-full bg-border/60"
+                    role="progressbar"
+                    aria-label="Delivery minimum"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                  >
                     <div
                       className={cn(
-                        "h-full transition-all duration-300",
-                        cart.subtotal >= MIN_ORDER_DELIVERY ? "bg-emerald-500" : "bg-primary",
+                        "h-full transition-[width] duration-300",
+                        isBelowMin ? "bg-primary" : "bg-success",
                       )}
-                      style={{
-                        width: `${Math.min(100, Math.round((cart.subtotal / MIN_ORDER_DELIVERY) * 100))}%`,
-                      }}
+                      style={{ width: `${pct}%` }}
                     />
                   </div>
-
                   {isBelowMin && (
-                    <p className="text-[11px] text-muted-foreground pt-0.5">
+                    <p className="pt-0.5 text-[11px] text-muted-foreground">
                       Or{" "}
                       <button
                         type="button"
                         onClick={() => cart.setOrderType("collection")}
-                        className="font-bold text-primary-text underline hover:text-primary cursor-pointer"
+                        className="inline-flex min-h-6 cursor-pointer items-center font-bold text-primary-link underline"
                       >
-                        switch to store pickup (no minimum order)
+                        switch to pickup (no minimum)
                       </button>
                     </p>
                   )}
@@ -166,43 +283,41 @@ export function CartSheet() {
 
               <div className="flex justify-between text-sm font-medium text-foreground">
                 <span>Subtotal</span>
-                <span className="font-price font-bold text-base">{formatRs(cart.subtotal)}</span>
+                <span className="font-price text-base">{formatRs(cart.subtotal)}</span>
               </div>
+              {isDelivery && (
+                <p className="text-xs text-muted-foreground">
+                  {freeDelivery
+                    ? "Delivery is free right now."
+                    : `Delivery from Rs. ${DELIVERY_FEE_FROM}, confirmed by phone for your area.`}
+                </p>
+              )}
 
-              <p className="text-xs text-muted-foreground">
-                {freeDelivery ? "Free delivery" : `Standard delivery from Rs. ${DELIVERY_FEE_FROM}`}{" "}
-                • Minimum delivery order Rs. {MIN_ORDER_DELIVERY} in Peshawar.
-              </p>
-
-              <div className="space-y-2 pt-1">
-                <Button
-                  asChild
-                  variant="pill"
-                  size="lg"
-                  className="w-full font-bold min-h-12 text-base shadow-card"
-                  onClick={() => {
-                    trackEvent("begin_checkout", { value: cart.subtotal, method: "web" });
-                    cart.setOpen(false);
-                  }}
-                >
-                  <Link to="/checkout">Checkout · {formatRs(cart.subtotal)}</Link>
-                </Button>
-
-                {/* Secondary: WhatsApp ordering as a quiet text link */}
-                <a
-                  href={buildWhatsAppMessage(cart)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    trackEvent("begin_checkout", { value: cart.subtotal, method: "whatsapp" });
-                    cart.setOpen(false);
-                  }}
-                  className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden /> Prefer WhatsApp? Order there
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </div>
+              <Button
+                asChild
+                variant="pill"
+                size="lg"
+                className="min-h-12 w-full text-base font-bold"
+                onClick={() => {
+                  trackEvent("begin_checkout", { value: cart.subtotal, method: "web" });
+                  cart.setOpen(false);
+                }}
+              >
+                <Link to="/checkout">Checkout · {formatRs(cart.subtotal)}</Link>
+              </Button>
+              <a
+                href={buildWhatsAppMessage(cart, shop.whatsappUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  trackEvent("begin_checkout", { value: cart.subtotal, method: "whatsapp" });
+                  cart.setOpen(false);
+                }}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden /> Prefer WhatsApp? Order there
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
             </div>
           </>
         )}
@@ -211,56 +326,66 @@ export function CartSheet() {
   );
 }
 
-export function CartItem({ line }: { line: ReturnType<typeof useCart>["lines"][number] }) {
+export function CartItem({ line }: { line: CartLine }) {
   const cart = useCart();
+  const details = lineDetails(line);
+  const photo = isPhotoAsset(line.image) || /^https?:/.test(line.image);
   return (
     <li className="flex gap-3 py-4">
-      <img
-        src={line.image}
-        alt={line.name}
-        className="h-16 w-16 rounded-xl border border-border bg-card object-contain p-1 shrink-0"
-        loading="lazy"
-        width={64}
-        height={64}
-      />
+      {line.image ? (
+        <img
+          src={cardImage(line.image)}
+          alt=""
+          className={cn(
+            "h-16 w-16 shrink-0 rounded-xl border border-border bg-white",
+            photo ? "object-cover" : "object-contain p-1",
+          )}
+          loading="lazy"
+          width={64}
+          height={64}
+        />
+      ) : (
+        <span
+          className="h-16 w-16 shrink-0 rounded-xl border border-border bg-surface"
+          aria-hidden
+        />
+      )}
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-tight text-foreground">{line.name}</p>
-        {(line.variantName || line.optionNames.length > 0) && (
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {[line.variantName, ...line.optionNames].filter(Boolean).join(" · ")}
-          </p>
-        )}
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          {/* Quantity Controls with min 44x44px Touch Target */}
+        {details && <p className="mt-0.5 break-words text-xs text-muted-foreground">{details}</p>}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center rounded-xl border border-border bg-surface">
             <button
-              className="flex min-h-11 min-w-11 items-center justify-center text-foreground hover:text-primary active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-l-xl"
+              type="button"
+              className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-l-xl text-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
               aria-label={`Decrease quantity of ${line.name}`}
               onClick={() => cart.setQty(line.key, line.quantity - 1)}
             >
-              <Minus className="h-4 w-4" />
+              <Minus className="h-4 w-4" aria-hidden />
             </button>
-            <span className="w-8 text-center text-xs font-bold">{line.quantity}</span>
+            <span className="w-8 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
             <button
-              className="flex min-h-11 min-w-11 items-center justify-center text-foreground hover:text-primary active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-r-xl"
+              type="button"
+              disabled={line.quantity >= MAX_LINE_QTY}
+              className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-r-xl text-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:opacity-40"
               aria-label={`Increase quantity of ${line.name}`}
               onClick={() => cart.setQty(line.key, line.quantity + 1)}
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden />
             </button>
           </div>
-          <span className="font-price font-bold text-foreground">
+          <span className="font-price text-foreground">
             {formatRs(line.unitPrice * line.quantity)}
           </span>
         </div>
       </div>
-      {/* Remove Button with min 44x44px Touch Target */}
       <button
+        type="button"
         aria-label={`Remove ${line.name} from cart`}
-        className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-destructive shrink-0 self-start"
+        className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center self-start rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
         onClick={() => cart.remove(line.key)}
       >
-        <Trash2 className="h-4 w-4" />
+        <Trash2 className="h-4 w-4" aria-hidden />
       </button>
     </li>
   );

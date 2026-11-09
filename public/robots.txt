@@ -4,5 +4,7 @@ Disallow: /admin
 Disallow: /pos
 Disallow: /staff
 Disallow: /auth/
+Disallow: /checkout
+Disallow: /order-confirmation
 
 Sitemap: https://www.yumboxpizzeria.com/sitemap.xml

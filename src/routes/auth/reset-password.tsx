@@ -97,7 +97,7 @@ function ResetPassword() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="flex w-full max-w-sm flex-col items-center justify-center rounded-2xl border border-border bg-card p-8 text-center shadow-card">
           <Logo size="md" />
-          <Loader2 className="mt-8 h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="mt-8 h-8 w-8 animate-spin text-primary-text" />
           <p className="mt-4 text-sm text-muted-foreground">Checking security token…</p>
         </div>
       </div>
@@ -194,7 +194,7 @@ function ResetPassword() {
         </div>
 
         <div className="mt-6 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary-text">
             <KeyRound className="h-6 w-6" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold tracking-tight text-foreground">

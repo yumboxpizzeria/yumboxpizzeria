@@ -249,7 +249,7 @@ function Staff() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="flex w-full max-w-sm flex-col items-center justify-center rounded-2xl border border-border bg-card p-8 text-center shadow-card">
           <Logo size="md" />
-          <Loader2 className="mt-8 h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="mt-8 h-8 w-8 animate-spin text-primary-text" />
         </div>
       </div>
     );
@@ -272,7 +272,7 @@ function Staff() {
 
             {roles === null ? (
               <div className="flex justify-center py-4">
-                <Loader2 className="animate-spin text-primary" />
+                <Loader2 className="animate-spin text-primary-text" />
               </div>
             ) : roles.length === 0 ? (
               <p className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm text-warning">
@@ -303,7 +303,7 @@ function Staff() {
                 <button
                   type="button"
                   onClick={() => setShowChangePassword(true)}
-                  className="flex items-center text-xs text-primary hover:underline font-medium"
+                  className="flex items-center text-xs text-primary-text hover:underline font-medium"
                 >
                   <KeyRound className="mr-1.5 h-3.5 w-3.5" /> Change Password
                 </button>
@@ -396,7 +396,7 @@ function Staff() {
                   {mode === "in" && (
                     <button
                       type="button"
-                      className="text-xs text-primary hover:underline"
+                      className="text-xs text-primary-text hover:underline"
                       onClick={() => {
                         setMode("forgot");
                         setErr(null);
@@ -464,7 +464,7 @@ function Staff() {
             {mode === "forgot" ? (
               <button
                 type="button"
-                className="flex items-center text-xs text-primary underline"
+                className="flex items-center text-xs text-primary-text underline"
                 onClick={() => {
                   setMode("in");
                   setErr(null);
@@ -476,7 +476,7 @@ function Staff() {
             ) : (
               <button
                 type="button"
-                className="text-xs text-primary underline block"
+                className="text-xs text-primary-text underline block"
                 onClick={() => {
                   setMode(mode === "in" ? "up" : "in");
                   setErr(null);

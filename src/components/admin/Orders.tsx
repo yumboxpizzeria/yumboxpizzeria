@@ -103,14 +103,14 @@ export function Orders({ canCash }: { canCash: boolean }) {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return "bg-amber-500/10 text-amber-700 border-amber-500/30 dark:text-amber-400";
+        return "bg-amber-500/10 text-amber-700 border-amber-500/30";
       case "accepted":
       case "preparing":
       case "ready":
       case "out_for_delivery":
-        return "bg-primary/10 text-primary border-primary/30";
+        return "bg-primary/10 text-primary-text border-primary/30";
       case "completed":
-        return "bg-emerald-500/10 text-emerald-700 border-emerald-500/30 dark:text-emerald-400";
+        return "bg-emerald-500/10 text-emerald-700 border-emerald-500/30";
       case "cancelled":
         return "bg-destructive/10 text-destructive border-destructive/30";
       default:
@@ -214,7 +214,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
                       )}
                     >
                       {/* Order Number */}
-                      <td className="px-4 py-3 font-display font-bold text-foreground group-hover:text-primary transition-colors">
+                      <td className="px-4 py-3 font-display font-bold text-foreground group-hover:text-primary-text transition-colors">
                         <div className="flex items-center gap-1.5">
                           <span>{o.order_number}</span>
                           {isPending && (
@@ -236,7 +236,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
                           <span className="text-muted-foreground/60">·</span>
                           <span className="text-muted-foreground">{typeLabel[o.order_type]}</span>
                           {o.table_number && (
-                            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold text-primary-text">
                               T-{o.table_number}
                             </span>
                           )}
@@ -259,7 +259,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
                       <td className="whitespace-nowrap px-4 py-3 text-right font-display font-bold tabular-nums text-foreground">
                         <div>{formatRs(o.total)}</div>
                         {o.discount_amount != null && o.discount_amount > 0 && (
-                          <div className="text-[11px] font-normal text-amber-600 dark:text-amber-400">
+                          <div className="text-[11px] font-normal text-amber-600">
                             -{formatRs(o.discount_amount)}
                           </div>
                         )}
@@ -273,10 +273,10 @@ export function Orders({ canCash }: { canCash: boolean }) {
                               className={cn(
                                 "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
                                 p.status === "paid"
-                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
                                   : p.status === "void"
                                     ? "border-border bg-muted text-muted-foreground"
-                                    : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                                    : "border-amber-500/30 bg-amber-500/10 text-amber-700",
                               )}
                             >
                               <CreditCard className="h-3 w-3" />
@@ -300,7 +300,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
                                 e.stopPropagation();
                                 setPayingOrder(o);
                               }}
-                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all cursor-pointer shadow-2xs"
+                              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700 hover:bg-emerald-500/20 transition-all cursor-pointer shadow-2xs"
                             >
                               Mark Paid
                             </button>
@@ -340,7 +340,7 @@ export function Orders({ canCash }: { canCash: boolean }) {
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-3 text-xs font-semibold text-muted-foreground">
                 <span>Subtotal {formatRs(sel.subtotal)}</span>
                 {sel.discount_amount != null && sel.discount_amount > 0 && (
-                  <span className="text-amber-600 dark:text-amber-400">
+                  <span className="text-amber-600">
                     Discount -{formatRs(sel.discount_amount)}
                   </span>
                 )}
@@ -461,7 +461,7 @@ export function Customers() {
                   <p className="font-display text-base font-bold text-foreground">
                     {c.full_name || "Unnamed Customer"}
                   </p>
-                  <p className="font-mono text-xs font-semibold text-primary">{c.phone}</p>
+                  <p className="font-mono text-xs font-semibold text-primary-text">{c.phone}</p>
                 </div>
                 <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
                   {c.orders.length} {c.orders.length === 1 ? "order" : "orders"}

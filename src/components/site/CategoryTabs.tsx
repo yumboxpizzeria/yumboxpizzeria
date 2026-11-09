@@ -1,25 +1,103 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { PIZZA_SLUGS, type Category } from "@/lib/menu";
-import { categoryFoodImage, isPhotoAsset } from "@/lib/images";
-import dealImg from "@/assets/deal-t.webp";
-import combosImg from "@/assets/cat-combos-t.webp";
+import { isPizzaCategory, orderedCategories, type Category, type Product } from "@/lib/menu";
+import { categoryFoodImage, isPhotoAsset, cardImage } from "@/lib/images";
+import sidesThumb from "@/assets/thumbs/cat-sides-t-240.webp";
+import drinksThumb from "@/assets/thumbs/cat-drinks-t-240.webp";
+import combosThumb from "@/assets/thumbs/cat-combos-t-240.webp";
+import dealThumb from "@/assets/thumbs/deal-t-240.webp";
+import sidesFull from "@/assets/cat-sides-t.webp";
+import drinksFull from "@/assets/cat-drinks-t.webp";
 import { cn } from "@/lib/utils";
 
+/** Small versions of the cut-out illustrations: the tiles are only ~100px wide. */
+const THUMBS: Record<string, string> = { [sidesFull]: sidesThumb, [drinksFull]: drinksThumb };
+
+export type CategoryTab = { id: string; slug: string; name: string; image: string; anchor: string };
+
+/** Menu tabs: pizza ranges collapse into one "Pizza" tab that jumps to the first pizza section. */
+export function buildCategoryTabs(categories: Category[], products?: Product[]): CategoryTab[] {
+  const ordered = orderedCategories(categories, products);
+  const pizzas = ordered.filter((c) => isPizzaCategory(c.slug));
+  const tidy = (n: string) => n.replace(/\s*\(.*?\)\s*/g, " ").trim();
+  const tab = (c: Category, name = tidy(c.name), slug = c.slug): CategoryTab => {
+    const src = categoryFoodImage(slug === "pizza" ? "pizzas" : c.slug, c.name);
+    return { id: c.id, slug, name, image: THUMBS[src] ?? src, anchor: c.slug };
+  };
+  const tabs: CategoryTab[] = [];
+  if (pizzas.length > 1) tabs.push(tab(pizzas[0]!, "Pizza", "pizza"));
+  for (const c of ordered) {
+    if (pizzas.length > 1 && isPizzaCategory(c.slug)) continue;
+    tabs.push(tab(c));
+  }
+  return tabs;
+}
+
+const tileClass =
+  "group flex w-[76px] shrink-0 snap-start flex-col items-center rounded-2xl pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:w-[88px] md:w-[96px]";
+
+function Tile({ image, label, active }: { image: string; label: string; active: boolean }) {
+  return (
+    <>
+      <span
+        className={cn(
+          "relative block aspect-square w-full overflow-hidden rounded-2xl bg-white transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none",
+          active
+            ? "ring-2 ring-primary-cta ring-offset-2 ring-offset-background"
+            : "border border-black/[0.06]",
+        )}
+      >
+        <img
+          src={cardImage(image)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          width={96}
+          height={96}
+          className={cn(
+            "h-full w-full",
+            isPhotoAsset(image) ? "object-cover" : "object-contain p-1 mix-blend-multiply",
+          )}
+        />
+      </span>
+      <span
+        className={cn(
+          "mt-2 line-clamp-2 text-center text-xs font-bold leading-tight transition-colors sm:text-[13px]",
+          active ? "text-primary-text" : "text-foreground group-hover:text-primary-text",
+        )}
+      >
+        {label}
+      </span>
+    </>
+  );
+}
+
+/**
+ * Horizontal category strip.
+ * - mode "link" (homepage): each tile opens the menu at that section.
+ * - mode "anchor" (menu page): each tile scrolls to its section; `active` follows the scroll.
+ */
 export function CategoryTabs({
   categories,
+  products,
   active,
   showAll = true,
+  mode = "link",
+  onJump,
 }: {
   categories: Category[];
+  products?: Product[] | undefined;
   active?: string | undefined;
   showAll?: boolean;
+  mode?: "link" | "anchor";
+  onJump?: (anchor: string) => void;
 }) {
   const navRef = useRef<HTMLElement>(null);
   const activeTabRef = useRef<HTMLAnchorElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
+  const tabs = buildCategoryTabs(categories, products);
 
   const updateArrows = useCallback(() => {
     const el = navRef.current;
@@ -35,7 +113,16 @@ export function CategoryTabs({
     const ro = new ResizeObserver(updateArrows);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [updateArrows, categories.length]);
+  }, [updateArrows, tabs.length]);
+
+  // Keep the active tile in view inside the strip (without scrolling the page).
+  useEffect(() => {
+    const strip = navRef.current;
+    const tile = activeTabRef.current;
+    if (!strip || !tile) return;
+    const left = tile.offsetLeft - strip.clientWidth / 2 + tile.clientWidth / 2;
+    strip.scrollTo({ left, behavior: "smooth" });
+  }, [active]);
 
   const scrollByPage = (dir: 1 | -1) => {
     const el = navRef.current;
@@ -44,48 +131,26 @@ export function CategoryTabs({
     el.scrollBy({ left: dir * el.clientWidth * 0.75, behavior: reduce ? "auto" : "smooth" });
   };
 
-  useEffect(() => {
-    if (activeTabRef.current && navRef.current) {
-      activeTabRef.current.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest",
-      });
-    }
-  }, [active]);
+  const isActive = (t: CategoryTab) =>
+    active === t.slug ||
+    active === t.anchor ||
+    (t.slug === "pizza" && !!active && isPizzaCategory(active));
 
-  // Ensure Pizza categories are prioritized first in the order
-  // Pizza sub-categories collapse into one "Pizza" tile; the rest keep their own tile.
-  const base = [...categories].sort((x, y) => {
-    if (PIZZA_SLUGS.includes(x.slug) && !PIZZA_SLUGS.includes(y.slug)) return -1;
-    if (PIZZA_SLUGS.includes(y.slug) && !PIZZA_SLUGS.includes(x.slug)) return 1;
-    return x.sort_order - y.sort_order;
-  });
-  const pizzaCats = base.filter((c) => PIZZA_SLUGS.includes(c.slug));
-  const sorted: Category[] =
-    pizzaCats.length > 1
-      ? [
-          { ...pizzaCats[0]!, id: "group-pizza", slug: "pizza", name: "Pizza" },
-          ...base.filter((c) => !PIZZA_SLUGS.includes(c.slug)),
-        ]
-      : base;
-  const tidy = (n: string) => n.replace(/\s*\(.*?\)\s*/g, " ").trim();
+  const arrow =
+    "absolute top-[38px] z-20 hidden h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border/70 bg-card text-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:top-[44px] md:flex md:top-[48px]";
 
   return (
-    <div className="relative group/slider">
-      {/* Scroll Left Button */}
+    <div className="relative">
       {canLeft && (
         <button
           type="button"
           onClick={() => scrollByPage(-1)}
           aria-label="Scroll categories left"
-          className="absolute -left-2 top-10 sm:top-11 md:top-12 z-20 hidden md:flex h-9 w-9 sm:h-10 sm:w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-card text-foreground shadow-lg border border-border/70 hover:bg-surface hover:scale-105 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className={cn(arrow, "-left-2")}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
         </button>
       )}
-
-      {/* Scroll Right Button (Floating Circle Arrow) */}
       {canRight && (
         <>
           <span
@@ -96,7 +161,7 @@ export function CategoryTabs({
             type="button"
             onClick={() => scrollByPage(1)}
             aria-label="Scroll categories right"
-            className="absolute -right-2 top-10 sm:top-11 md:top-12 z-20 hidden md:flex h-9 w-9 sm:h-10 sm:w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-card text-foreground shadow-lg border border-border/70 hover:bg-surface hover:scale-105 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className={cn(arrow, "-right-2")}
           >
             <ArrowRight className="h-4 w-4" aria-hidden />
           </button>
@@ -107,111 +172,51 @@ export function CategoryTabs({
         ref={navRef}
         onScroll={updateArrows}
         aria-label="Menu categories"
-        className="no-scrollbar -mx-4 sm:-mx-6 lg:-mx-8 flex gap-3 sm:gap-4 md:gap-5 snap-x snap-mandatory overflow-x-auto px-4 sm:px-6 lg:px-8 py-2 scroll-pl-4 sm:scroll-pl-6 lg:scroll-pl-8"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 py-2 sm:-mx-6 sm:scroll-pl-6 sm:gap-4 sm:px-6 lg:-mx-8 lg:scroll-pl-8 lg:px-8"
       >
-        {/* "All" Category Tile */}
-        {showAll && (
+        {showAll && mode === "link" && (
           <Link
             ref={!active ? activeTabRef : undefined}
             to="/menu"
-            search={{}}
-            className="group flex w-[78px] sm:w-[90px] md:w-[100px] shrink-0 snap-start flex-col items-center transition-transform duration-150 focus-visible:outline-none"
+            className={tileClass}
+            aria-current={!active ? "page" : undefined}
           >
-            <div
-              className={cn(
-                "relative aspect-square w-full overflow-hidden rounded-2xl transition-all duration-200 group-hover:scale-105",
-                !active
-                  ? "ring-2 ring-primary ring-offset-2 ring-offset-background shadow-xs"
-                  : "border border-black/[0.04] dark:border-white/5",
-              )}
-            >
-              <img
-                src={combosImg}
-                alt=""
-                width={100}
-                height={100}
-                className="h-full w-full object-contain p-0.5 mix-blend-multiply transition-transform duration-300 group-hover:scale-110"
-              />
-            </div>
-            <span
-              className={cn(
-                "mt-2 text-center text-xs sm:text-[13px] font-bold leading-tight line-clamp-2 transition-colors",
-                !active ? "text-primary-text" : "text-foreground group-hover:text-primary-text",
-              )}
-            >
-              All Items
-            </span>
+            <Tile image={combosThumb} label="All Items" active={!active} />
           </Link>
         )}
 
-        {/* Real Food Category Tiles */}
-        {sorted.map((c) => {
-          const isSelected =
-            active === c.slug || (c.slug === "pizza" && !!active && PIZZA_SLUGS.includes(active));
-          const foodImg = categoryFoodImage(c.slug === "pizza" ? "pizzas" : c.slug, c.name);
-
-          return (
-            <Link
-              ref={isSelected ? activeTabRef : undefined}
-              key={c.id}
-              to="/menu"
-              search={{ category: c.slug }}
-              className="group flex w-[78px] sm:w-[90px] md:w-[100px] shrink-0 snap-start flex-col items-center transition-transform duration-150 focus-visible:outline-none"
+        {tabs.map((t) => {
+          const on = isActive(t);
+          return mode === "anchor" ? (
+            <a
+              key={t.id}
+              ref={on ? activeTabRef : undefined}
+              href={`#${t.anchor}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onJump?.(t.anchor);
+              }}
+              aria-current={on ? "true" : undefined}
+              className={tileClass}
             >
-              <div
-                className={cn(
-                  "relative aspect-square w-full overflow-hidden rounded-2xl transition-all duration-200 group-hover:scale-105",
-                  isSelected
-                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background shadow-xs"
-                    : "border border-black/[0.04] dark:border-white/5",
-                )}
-              >
-                <img
-                  src={foodImg}
-                  alt=""
-                  loading="lazy"
-                  width={100}
-                  height={100}
-                  className={cn(
-                    "h-full w-full transition-transform duration-300 group-hover:scale-110",
-                    isPhotoAsset(foodImg)
-                      ? "object-cover"
-                      : "object-contain p-0.5 mix-blend-multiply",
-                  )}
-                />
-              </div>
-
-              <span
-                className={cn(
-                  "mt-2 text-center text-xs sm:text-[13px] font-bold leading-tight line-clamp-2 transition-colors",
-                  isSelected
-                    ? "text-primary-text"
-                    : "text-foreground group-hover:text-primary-text",
-                )}
-              >
-                {tidy(c.name)}
-              </span>
+              <Tile image={t.image} label={t.name} active={on} />
+            </a>
+          ) : (
+            <Link
+              key={t.id}
+              ref={on ? activeTabRef : undefined}
+              to="/menu"
+              hash={t.anchor}
+              aria-current={on ? "true" : undefined}
+              className={tileClass}
+            >
+              <Tile image={t.image} label={t.name} active={on} />
             </Link>
           );
         })}
 
-        {/* "Offers / Special Deals" Category Tile */}
-        <Link
-          to="/deals"
-          className="group flex w-[78px] sm:w-[90px] md:w-[100px] shrink-0 snap-start flex-col items-center transition-transform duration-150 focus-visible:outline-none"
-        >
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl transition-all duration-200 group-hover:scale-105">
-            <img
-              src={dealImg}
-              alt=""
-              width={100}
-              height={100}
-              className="h-full w-full object-contain p-0.5 mix-blend-multiply transition-transform duration-300 group-hover:scale-110"
-            />
-          </div>
-          <span className="mt-2 text-center text-xs sm:text-[13px] font-bold leading-tight line-clamp-2 text-foreground group-hover:text-primary-text transition-colors">
-            Special Deals
-          </span>
+        <Link to="/deals" className={tileClass}>
+          <Tile image={dealThumb} label="Deals" active={false} />
         </Link>
       </nav>
     </div>

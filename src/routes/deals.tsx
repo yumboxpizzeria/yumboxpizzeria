@@ -4,67 +4,68 @@ import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { DealCard } from "@/components/site/DealCard";
 import { PageHero } from "@/components/site/PageHero";
 import { Button } from "@/components/ui/button";
-import { dealsQuery } from "@/lib/menu";
+import { dealsQuery, menuQuery, settingsQuery } from "@/lib/menu";
+import { pageHead } from "@/lib/seo";
 import hero from "@/assets/hero.webp";
 
 export const Route = createFileRoute("/deals")({
-  head: () => ({
-    meta: [
-      { title: "Offers & Deals — YUMBOX Peshawar" },
-      {
-        name: "description",
-        content: "Pizza, wings, shawarma and drink deals from Rs. 1,199 at YUMBOX Peshawar.",
-      },
-      { property: "og:title", content: "YUMBOX Offers & Deals" },
-      {
-        property: "og:description",
-        content: "Pizza, wings, shawarma and drink deals at YUMBOX Peshawar.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.yumboxpizzeria.com/deals" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [{ rel: "canonical", href: "https://www.yumboxpizzeria.com/deals" }],
-  }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(dealsQuery),
+  head: () =>
+    pageHead({
+      path: "/deals",
+      title: "Deals — YUMBOX Peshawar | Pizza, Burger & Midnight Deals",
+      description:
+        "Pizza, wings, burger and midnight deals from YUMBOX Peshawar. Choose your flavours and order online for delivery or pickup.",
+    }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(dealsQuery),
+      context.queryClient.ensureQueryData(menuQuery),
+      context.queryClient.ensureQueryData(settingsQuery),
+    ]),
   component: DealsPage,
 });
 
 function DealsPage() {
   const { data } = useSuspenseQuery(dealsQuery);
+  const [first, ...rest] = data;
   return (
     <SiteLayout>
       <PageHero
-        eyebrow="YUMBOX Specials"
+        eyebrow="YUMBOX deals"
         title="Best Deals"
         highlight="In Peshawar"
         image={hero}
-        text="Pizza, wings, shawarma and drinks bundled together — more food for less."
+        compactMobile
+        text="Pizza, wings, burgers and drinks bundled together. More food for less."
       >
-        <Button asChild variant="pill" size="lg" className="min-h-12 font-bold px-7">
-          <Link to="/menu">Order Now</Link>
+        <Button asChild variant="pill" size="lg" className="min-h-12 px-7 font-bold">
+          <Link to="/menu">Browse the full menu</Link>
         </Button>
       </PageHero>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 md:pt-16 pb-16">
-        <SectionTitle title="All Offers" tagline="Share with friends and family." />
-        {data[0] && <DealCard deal={data[0]} feature />}
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
-          {data.slice(1).map((d, i, rest) => {
-            // Last row of an uneven 3-up grid stretches to fill the width instead of leaving a gap.
-            const tail = rest.length % 3;
-            const wide = tail !== 0 && i >= rest.length - tail;
-            return (
-              <div
-                key={d.id}
-                className={
-                  wide ? (tail === 2 ? "lg:col-span-3" : "lg:col-span-6") : "lg:col-span-2"
-                }
-              >
-                <DealCard deal={d} />
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-10 sm:px-6 md:pt-14 lg:px-8">
+        <SectionTitle
+          title="All deals"
+          tagline={`${data.length} ${data.length === 1 ? "deal" : "deals"} · choose your flavours when you add`}
+        />
+        {data.length === 0 ? (
+          <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">
+            No deals are running right now.{" "}
+            <Link to="/menu" className="font-semibold text-primary-link hover:underline">
+              See the full menu
+            </Link>
+          </p>
+        ) : (
+          <>
+            {first && <DealCard deal={first} feature />}
+            {rest.length > 0 && (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+                {rest.map((d) => (
+                  <DealCard key={d.id} deal={d} />
+                ))}
               </div>
-            );
-          })}
-        </div>
+            )}
+          </>
+        )}
       </div>
     </SiteLayout>
   );

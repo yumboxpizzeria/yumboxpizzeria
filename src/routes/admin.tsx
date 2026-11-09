@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
-  Loader2,
   LayoutDashboard,
   ClipboardList,
   UtensilsCrossed,
@@ -18,7 +17,7 @@ import {
   User,
   Bike,
 } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -28,6 +27,7 @@ import { useQueueRealtime } from "@/components/pos/OrderQueue";
 import { Dashboard } from "@/components/admin/Dashboard";
 import { Loading } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
+import { PizzaLoader } from "@/components/site/PizzaLoader";
 
 // Lazy-load secondary admin tabs on demand to drastically reduce initial bundle size
 const Orders = lazy(() => import("@/components/admin/Orders").then((m) => ({ default: m.Orders })));
@@ -54,20 +54,21 @@ const Staff = lazy(() => import("@/components/admin/Staff").then((m) => ({ defau
 const Audit = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Audit })));
 
 const TABS = [
-  { k: "dashboard", l: "Dashboard", icon: LayoutDashboard },
-  { k: "orders", l: "Orders", icon: ClipboardList },
-  { k: "foodpanda", l: "Foodpanda", icon: Bike },
-  { k: "menu", l: "Menu", icon: UtensilsCrossed },
-  { k: "deals", l: "Deals", icon: Sparkles },
-  { k: "areas", l: "Delivery areas", icon: MapPin },
-  { k: "settings", l: "Shop settings", icon: Store },
-  { k: "reports", l: "Reports", icon: BarChart3 },
-  { k: "expenses", l: "Expenses", icon: Wallet },
-  { k: "shifts", l: "Shifts", icon: Clock },
-  { k: "customers", l: "Customers", icon: Users },
-  { k: "staff", l: "Staff", icon: ShieldCheck, admin: true },
-  { k: "audit", l: "Activity log", icon: History },
+  { k: "dashboard", l: "Dashboard", icon: LayoutDashboard, g: "Operations" },
+  { k: "orders", l: "Orders", icon: ClipboardList, g: "Operations" },
+  { k: "shifts", l: "Shifts", icon: Clock, g: "Operations" },
+  { k: "menu", l: "Menu", icon: UtensilsCrossed, g: "Catalogue" },
+  { k: "deals", l: "Deals", icon: Sparkles, g: "Catalogue" },
+  { k: "areas", l: "Delivery areas", icon: MapPin, g: "Catalogue" },
+  { k: "reports", l: "Reports", icon: BarChart3, g: "Money" },
+  { k: "expenses", l: "Expenses", icon: Wallet, g: "Money" },
+  { k: "foodpanda", l: "Foodpanda", icon: Bike, g: "Money" },
+  { k: "settings", l: "Shop settings", icon: Store, g: "Store" },
+  { k: "customers", l: "Customers", icon: Users, g: "Store" },
+  { k: "staff", l: "Staff", icon: ShieldCheck, g: "Store", admin: true },
+  { k: "audit", l: "Activity log", icon: History, g: "Store" },
 ] as const;
+const GROUPS = ["Operations", "Catalogue", "Money", "Store"] as const;
 
 type Tab = (typeof TABS)[number]["k"];
 
@@ -91,7 +92,9 @@ function Admin() {
   if (st.loading)
     return (
       <Center>
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div role="status" aria-label="Loading admin">
+          <PizzaLoader />
+        </div>
       </Center>
     );
   if (!st.session) {
@@ -152,96 +155,164 @@ function Shell({
   const nav = useNavigate({ from: "/admin" });
   const tabs = TABS.filter((t) => !("admin" in t) || isAdmin);
 
+  const active = TABS.find((t) => t.k === tab);
+  // Admin is client-only (ssr: false), so a media query can pick the one nav that fits.
+  const wide = useMediaQuery("(min-width: 1024px)");
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface/60">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-card/95 px-4 py-2.5 backdrop-blur-md sm:px-6">
-        <div className="flex items-center gap-3">
-          <Logo size="sm" />
-          <div className="h-4 w-px bg-border hidden sm:block" />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-            {isAdmin ? "Admin / Owner" : "Manager"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            asChild
-            size="sm"
-            className="gap-1.5 bg-primary font-semibold text-primary-foreground hover:bg-primary/90 shadow-xs"
-          >
-            <Link to="/pos">
-              <Monitor className="h-4 w-4" />
-              <span>Open POS</span>
-            </Link>
-          </Button>
-
-          <div className="hidden items-center gap-1.5 rounded-lg border border-border/60 bg-surface/50 px-2.5 py-1 text-xs text-muted-foreground md:flex">
-            <User className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="max-w-44 truncate font-medium text-foreground">{email}</span>
+    <div className="min-h-screen bg-surface/60">
+      {/* One sticky block: no hard-coded offsets, so a wrapped header never hides the tabs. */}
+      <div className="sticky top-0 z-30 border-b border-border/80 bg-card/95 backdrop-blur-md">
+        <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Logo size="sm" />
+            <div className="hidden h-4 w-px bg-border sm:block" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary-text">
+              {isAdmin ? "Admin / Owner" : "Manager"}
+            </span>
           </div>
-
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => supabase.auth.signOut()}
-            className="gap-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Sign out</span>
-          </Button>
-        </div>
-      </header>
-
-      {/* Tabs Navigation */}
-      <nav className="sticky top-[53px] z-20 flex gap-1.5 overflow-x-auto border-b border-border/80 bg-card px-4 py-2 scrollbar-none sm:px-6">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.k;
-          return (
-            <button
-              key={t.k}
-              type="button"
-              onClick={() => nav({ search: { tab: t.k } })}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-150",
-                active
-                  ? "bg-primary text-primary-foreground shadow-xs shadow-primary/20"
-                  : "text-muted-foreground hover:bg-surface hover:text-foreground",
-              )}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Button asChild size="sm" className="h-10 gap-1.5 font-semibold">
+              <Link to="/pos">
+                <Monitor className="h-4 w-4" aria-hidden />
+                <span>Open POS</span>
+              </Link>
+            </Button>
+            <div className="hidden items-center gap-1.5 rounded-lg border border-border/60 bg-surface/50 px-2.5 py-1 text-xs text-muted-foreground md:flex">
+              <User className="h-3.5 w-3.5" aria-hidden />
+              <span className="max-w-44 truncate font-medium text-foreground">{email}</span>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => supabase.auth.signOut()}
+              className="h-10 gap-1 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
             >
-              <Icon
-                className={cn(
-                  "h-3.5 w-3.5",
-                  active ? "text-primary-foreground" : "text-muted-foreground",
-                )}
-              />
-              <span>{t.l}</span>
-            </button>
-          );
-        })}
-      </nav>
+              <LogOut className="h-3.5 w-3.5" aria-hidden />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
+          </div>
+        </header>
 
-      {/* Main Content Area */}
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">
-        <Suspense fallback={<Loading text="Loading section..." />}>
-          {tab === "dashboard" && <Dashboard />}
-          {tab === "orders" && <Orders canCash={canCash} />}
-          {tab === "foodpanda" && <Foodpanda />}
-          {tab === "menu" && <Menu />}
-          {tab === "deals" && <Deals />}
-          {tab === "areas" && <Areas />}
-          {tab === "settings" && <ShopSettings />}
-          {tab === "reports" && <Reports />}
-          {tab === "expenses" && <Expenses />}
-          {tab === "shifts" && <Shifts />}
-          {tab === "customers" && <Customers />}
-          {tab === "staff" && isAdmin && <Staff myId={myId} />}
-          {tab === "audit" && <Audit />}
-        </Suspense>
-      </main>
+        {/* Tabs strip: phones, tablets and small laptops */}
+        {!wide && (
+          <AdminNav
+            tabs={tabs}
+            tab={tab}
+            onSelect={(k) => nav({ search: { tab: k } })}
+            variant="strip"
+          />
+        )}
+      </div>
+
+      <div className="mx-auto flex w-full max-w-[1440px] gap-6 lg:px-6">
+        {wide && (
+          <AdminNav
+            tabs={tabs}
+            tab={tab}
+            onSelect={(k) => nav({ search: { tab: k } })}
+            variant="sidebar"
+          />
+        )}
+        <main
+          className="min-w-0 flex-1 p-4 sm:p-6 lg:px-0 lg:py-8"
+          aria-label={active?.l ?? "Admin"}
+        >
+          <Suspense fallback={<Loading text="Loading section..." />}>
+            {tab === "dashboard" && <Dashboard />}
+            {tab === "orders" && <Orders canCash={canCash} />}
+            {tab === "foodpanda" && <Foodpanda />}
+            {tab === "menu" && <Menu />}
+            {tab === "deals" && <Deals />}
+            {tab === "areas" && <Areas />}
+            {tab === "settings" && <ShopSettings />}
+            {tab === "reports" && <Reports />}
+            {tab === "expenses" && <Expenses />}
+            {tab === "shifts" && <Shifts />}
+            {tab === "customers" && <Customers />}
+            {tab === "staff" && isAdmin && <Staff myId={myId} />}
+            {tab === "audit" && <Audit />}
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
+}
+
+function AdminNav({
+  tabs,
+  tab,
+  onSelect,
+  variant,
+}: {
+  tabs: ReadonlyArray<(typeof TABS)[number]>;
+  tab: Tab;
+  onSelect: (k: Tab) => void;
+  variant: "strip" | "sidebar";
+}) {
+  const item = (t: (typeof TABS)[number]) => {
+    const Icon = t.icon;
+    const on = tab === t.k;
+    return (
+      <button
+        key={t.k}
+        type="button"
+        onClick={() => onSelect(t.k)}
+        aria-current={on ? "page" : undefined}
+        className={cn(
+          "inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          variant === "sidebar" && "w-full",
+          on
+            ? "bg-secondary text-secondary-foreground shadow-xs"
+            : "text-muted-foreground hover:bg-surface hover:text-foreground",
+        )}
+      >
+        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+        <span>{t.l}</span>
+      </button>
+    );
+  };
+
+  if (variant === "strip") {
+    return (
+      <nav aria-label="Admin sections" className="flex gap-1.5 overflow-x-auto px-4 pb-2 sm:px-6">
+        {tabs.map(item)}
+      </nav>
+    );
+  }
+  return (
+    <nav
+      aria-label="Admin sections"
+      className="sticky top-[72px] h-fit w-56 shrink-0 space-y-5 py-8"
+    >
+      {GROUPS.map((g) => {
+        const items = tabs.filter((t) => t.g === g);
+        if (!items.length) return null;
+        return (
+          <div key={g}>
+            <p className="mb-1.5 px-3.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              {g}
+            </p>
+            <div className="flex flex-col gap-0.5">{items.map(item)}</div>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+function useMediaQuery(query: string) {
+  const [match, setMatch] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setMatch(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, [query]);
+  return match;
 }
 
 function Center({ children }: { children: React.ReactNode }) {

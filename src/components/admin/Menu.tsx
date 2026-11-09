@@ -145,7 +145,7 @@ export function Menu() {
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading">
               Menu Management
             </h1>
-            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary-text">
               Operations
             </span>
           </div>
@@ -156,13 +156,13 @@ export function Menu() {
           {/* Accurate Real-Data Stat Counters */}
           <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 font-medium text-foreground border border-border/60">
-              <FolderTree className="h-3.5 w-3.5 text-primary" />
+              <FolderTree className="h-3.5 w-3.5 text-primary-text" />
               <span>
                 <strong>{totalCats}</strong> Categories ({activeCatsCount} Active)
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 font-medium text-foreground border border-border/60">
-              <UtensilsCrossed className="h-3.5 w-3.5 text-primary" />
+              <UtensilsCrossed className="h-3.5 w-3.5 text-primary-text" />
               <span>
                 <strong>{totalProducts}</strong> Items ({activeProductsCount} Active)
               </span>
@@ -270,7 +270,7 @@ export function Menu() {
                       className={cn(
                         "h-8 rounded-lg px-2.5 text-xs font-semibold capitalize transition-colors cursor-pointer",
                         statusFilter === st
-                          ? "bg-primary text-white"
+                          ? "bg-primary-cta text-white"
                           : "bg-card border border-border text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -362,7 +362,7 @@ export function Menu() {
                                     <span className="text-muted-foreground font-semibold">
                                       {v.name}:
                                     </span>
-                                    <strong className="text-primary font-price">
+                                    <strong className="text-primary-text font-price">
                                       {formatRs(v.price)}
                                     </strong>
                                   </span>
@@ -372,7 +372,7 @@ export function Menu() {
                                   <span className="text-muted-foreground font-semibold">
                                     Price:
                                   </span>
-                                  <strong className="text-primary font-price">
+                                  <strong className="text-primary-text font-price">
                                     {formatRs(p.base_price)}
                                   </strong>
                                 </span>
@@ -405,7 +405,7 @@ export function Menu() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-7 px-2.5 font-semibold text-xs cursor-pointer hover:border-primary hover:text-primary"
+                            className="h-7 px-2.5 font-semibold text-xs cursor-pointer hover:border-primary hover:text-primary-text"
                             onClick={() => setEditProduct(p)}
                           >
                             <Pencil className="mr-1 h-3 w-3" /> Edit
@@ -520,7 +520,7 @@ function CategoryManager({
               className={cn(
                 "group flex items-center justify-between gap-2 rounded-lg p-2 transition-all border",
                 isActive
-                  ? "border-primary/40 bg-primary/5 text-primary shadow-2xs font-semibold"
+                  ? "border-primary/40 bg-primary/5 text-primary-text shadow-2xs font-semibold"
                   : "border-transparent bg-transparent hover:bg-surface/60 text-foreground",
                 !c.is_active && "opacity-60",
               )}
@@ -529,7 +529,7 @@ function CategoryManager({
               <button
                 type="button"
                 onClick={() => onSelect(c.id)}
-                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none"
+                className="flex min-h-10 items-center gap-2 min-w-0 flex-1 rounded-lg text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{c.name}</p>
@@ -584,7 +584,7 @@ function CategoryManager({
                   type="button"
                   onClick={() => onOpenEdit(c)}
                   aria-label={`Rename ${c.name}`}
-                  className="p-1.5 text-muted-foreground hover:text-primary rounded hover:bg-surface cursor-pointer"
+                  className="p-1.5 text-muted-foreground hover:text-primary-text rounded hover:bg-surface cursor-pointer"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -860,7 +860,7 @@ function OptionRow({ o }: { o: { id: string; name: string; price: number } }) {
           size="sm"
           disabled={!isChanged || saving}
           onClick={() => save({ price: Number(price) })}
-          className={cn("h-8.5 px-3 text-xs font-semibold", isChanged && "bg-primary text-white")}
+          className={cn("h-8.5 px-3 text-xs font-semibold", isChanged && "bg-primary-cta text-white")}
         >
           {saving ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -1165,7 +1165,7 @@ function ProductDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="text-xs h-8.5 font-semibold text-primary hover:bg-primary/10 border-primary/30"
+                    className="text-xs h-8.5 font-semibold text-primary-text hover:bg-primary/10 border-primary/30"
                     onClick={() =>
                       setVariants((vs) => [
                         ...vs,
@@ -1215,7 +1215,7 @@ function ProductDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-xs h-7 font-semibold text-primary hover:bg-primary/10"
+                  className="text-xs h-7 font-semibold text-primary-text hover:bg-primary/10"
                   onClick={() =>
                     setVariants([
                       {
@@ -1312,7 +1312,7 @@ export function ImagePicker({
         className="h-20 w-20 rounded-xl bg-surface object-contain border border-border/80 p-1 shrink-0"
       />
       <div className="space-y-2">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold hover:border-primary hover:text-primary transition-colors shadow-2xs">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold hover:border-primary hover:text-primary-text transition-colors shadow-2xs">
           {uploading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (

@@ -68,7 +68,7 @@ function AuthVerify() {
         </div>
 
         <div className="mt-8 flex flex-col items-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary-text">
             <Mail className="h-8 w-8" />
           </div>
 
@@ -96,7 +96,7 @@ function AuthVerify() {
               className={`mt-4 w-full rounded-lg p-3 text-xs ${
                 statusMessage.isError
                   ? "border border-destructive/30 bg-destructive/10 text-destructive"
-                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
               }`}
             >
               {statusMessage.text}

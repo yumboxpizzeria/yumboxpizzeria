@@ -28,7 +28,7 @@ export function Panel({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 pb-3">
           <div className="flex items-center gap-2.5">
             {Icon && (
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
                 <Icon className="h-4 w-4" />
               </div>
             )}
@@ -61,7 +61,7 @@ export function Stat({
   subtext?: string;
 }) {
   const toneMap = {
-    primary: "text-primary bg-primary/10 border-primary/20",
+    primary: "text-primary-text bg-primary/10 border-primary/20",
     success: "text-emerald-600 bg-emerald-500/10 border-emerald-500/20",
     warning: "text-amber-600 bg-amber-500/10 border-amber-500/20",
     destructive: "text-destructive bg-destructive/10 border-destructive/20",
@@ -87,7 +87,7 @@ export function Stat({
         className={cn(
           "mt-2 font-display text-2xl font-bold tracking-tight tabular-nums",
           tone === "primary"
-            ? "text-primary"
+            ? "text-primary-text"
             : tone === "success"
               ? "text-emerald-600"
               : tone === "destructive"
@@ -106,7 +106,7 @@ export function Loading({ label, text }: { label?: string; text?: string }) {
   const displayLabel = label ?? text ?? "Loading data...";
   return (
     <div className="flex flex-col items-center justify-center gap-2 p-12 text-center">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <Loader2 className="h-6 w-6 animate-spin text-primary-text" />
       <span className="text-xs font-medium text-muted-foreground">{displayLabel}</span>
     </div>
   );
@@ -166,7 +166,7 @@ export function Toggle({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50",
         on
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20"
           : "border-border bg-surface text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >

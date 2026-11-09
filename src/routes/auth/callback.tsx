@@ -158,7 +158,7 @@ function AuthCallback() {
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="flex w-full max-w-sm flex-col items-center justify-center rounded-2xl border border-border bg-card p-8 text-center shadow-card">
           <Logo size="md" />
-          <Loader2 className="mt-8 h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="mt-8 h-8 w-8 animate-spin text-primary-text" />
           <h2 className="mt-4 font-display text-lg font-bold">Verifying your link…</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Please wait while we securely connect your YUMBOX account.

@@ -1,4 +1,5 @@
 import { Clock, Flame } from "lucide-react";
+import { useShop } from "@/lib/shop";
 import pizza from "@/assets/photos/pizza-thin-crust.webp";
 import burger from "@/assets/photos/burger.webp";
 import wings from "@/assets/photos/wings.webp";
@@ -8,6 +9,7 @@ import wings from "@/assets/photos/wings.webp";
  * phones show text only so the first menu items appear without scrolling.
  */
 export function MenuHero({ itemCount }: { itemCount: number }) {
+  const shop = useShop();
   return (
     <section className="relative overflow-hidden bg-secondary text-secondary-foreground">
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-6 sm:px-6 md:grid-cols-[1.1fr_1fr] md:py-12 lg:px-8">
@@ -26,7 +28,7 @@ export function MenuHero({ itemCount }: { itemCount: number }) {
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-secondary-foreground/85 sm:text-sm md:mt-5">
             <li>{itemCount} items</li>
             <li className="inline-flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-primary" aria-hidden /> 12:00 PM – 4:00 AM daily
+              <Clock className="h-4 w-4 text-primary" aria-hidden /> {shop.hours}
             </li>
           </ul>
         </div>
@@ -45,7 +47,7 @@ export function MenuHero({ itemCount }: { itemCount: number }) {
             alt=""
             width={1000}
             height={750}
-            fetchPriority="high"
+            decoding="async"
             className="absolute right-0 top-0 h-52 w-64 rounded-2xl object-cover shadow-lift ring-4 ring-secondary lg:h-60 lg:w-72"
           />
           <img

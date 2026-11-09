@@ -331,7 +331,7 @@ export function Reports() {
                 type="button"
                 disabled={printingReport}
                 onClick={handlePrintDaily}
-                className="ml-2 inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary hover:bg-primary/20 transition-all cursor-pointer disabled:opacity-50"
+                className="ml-2 inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary-text hover:bg-primary/20 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Printer className="h-3 w-3" />
                 <span>Print Daily Report (80mm)</span>
@@ -365,7 +365,7 @@ export function Reports() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-primary" />
+                <Clock className="h-4 w-4 text-primary-text" />
                 <span>Select Shift:</span>
               </span>
 
@@ -378,7 +378,7 @@ export function Reports() {
                     "px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
                     effectiveShiftId === activeShift.id
                       ? "bg-emerald-600 text-white shadow-xs"
-                      : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20",
+                      : "border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20",
                   )}
                 >
                   🟢 Current Active Shift
@@ -427,7 +427,7 @@ export function Reports() {
                 type="button"
                 disabled={printingReport}
                 onClick={() => handlePrintShift(shiftQ.data)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/20 transition-all cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary-text hover:bg-primary/20 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Printer className="h-3.5 w-3.5" />
                 <span>Print Shift Report (80mm)</span>
@@ -451,7 +451,7 @@ export function Reports() {
                     <span className="h-2 w-2 rounded-full bg-slate-400" /> Closed
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
+                  <span className="inline-flex items-center gap-1 text-emerald-600 font-bold">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" /> Live Active
                   </span>
                 )}
@@ -494,7 +494,7 @@ export function Reports() {
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                 (+) Counter Cash
               </span>
-              <span className="font-display text-base sm:text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+              <span className="font-display text-base sm:text-lg font-bold tabular-nums text-emerald-600 mt-0.5 block">
                 {formatRs(shiftQ.data.drawer.cash_sales_counter)}
               </span>
               <span className="text-[11px] text-muted-foreground">Walk-in &amp; takeaway</span>
@@ -503,7 +503,7 @@ export function Reports() {
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                 (+) Rider Cash
               </span>
-              <span className="font-display text-base sm:text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+              <span className="font-display text-base sm:text-lg font-bold tabular-nums text-emerald-600 mt-0.5 block">
                 {formatRs(shiftQ.data.drawer.cash_sales_rider)}
               </span>
               <span className="text-[11px] text-muted-foreground">Settled cash on delivery</span>
@@ -512,7 +512,7 @@ export function Reports() {
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                 (−) Cash Expenses
               </span>
-              <span className="font-display text-base sm:text-lg font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-0.5 block">
+              <span className="font-display text-base sm:text-lg font-bold tabular-nums text-rose-600 mt-0.5 block">
                 -{formatRs(shiftQ.data.drawer.cash_expenses)}
               </span>
               <span className="text-[11px] text-muted-foreground">Out of drawer payouts</span>
@@ -521,10 +521,10 @@ export function Reports() {
 
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-border/60 pt-3">
             <div className="rounded-xl border-2 border-primary/40 bg-primary/5 p-3">
-              <span className="text-[11px] font-bold text-primary uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-primary-text uppercase tracking-wider block">
                 Expected Drawer Cash
               </span>
-              <span className="font-display text-xl font-extrabold tabular-nums text-primary mt-0.5 block">
+              <span className="font-display text-xl font-extrabold tabular-nums text-primary-text mt-0.5 block">
                 {formatRs(shiftQ.data.drawer.expected_cash)}
               </span>
               <span className="text-[11px] text-muted-foreground">Opening + Cash In − Cash Out</span>
@@ -540,7 +540,7 @@ export function Reports() {
                 <span className="text-[11px] text-muted-foreground">Physically counted by cashier</span>
               </div>
             ) : shiftQ.data.is_closed ? (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-amber-700 dark:text-amber-400">
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-amber-700">
                 <span className="text-[11px] font-bold uppercase tracking-wider block">
                   Pending Reconciliation
                 </span>
@@ -555,10 +555,10 @@ export function Reports() {
                 className={cn(
                   "rounded-xl border p-3",
                   shiftQ.data.drawer.difference === 0
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600"
                     : shiftQ.data.drawer.difference < 0
-                      ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                      : "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                      ? "border-rose-500/40 bg-rose-500/10 text-rose-600"
+                      : "border-amber-500/40 bg-amber-500/10 text-amber-600",
                 )}
               >
                 <span className="text-[11px] font-bold uppercase tracking-wider block">
@@ -592,7 +592,7 @@ export function Reports() {
         <div className="rounded-2xl border border-border/80 bg-card p-3.5 shadow-xs space-y-2.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
             <span className="font-bold text-foreground flex items-center gap-1.5">
-              <Calendar className="h-4 w-4 text-primary" />
+              <Calendar className="h-4 w-4 text-primary-text" />
               <span>Custom Date &amp; Time Range (PKT)</span>
             </span>
           </div>
@@ -783,7 +783,7 @@ export function ReportView({
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 💵 Cash
               </span>
-              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                 {totalReceived > 0 ? Math.round(((d.by_method["cash"] ?? 0) / totalReceived) * 100) : 0}%
               </span>
             </div>
@@ -798,7 +798,7 @@ export function ReportView({
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 📱 EasyPaisa
               </span>
-              <span className="rounded bg-emerald-600/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="rounded bg-emerald-600/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                 {totalReceived > 0 ? Math.round(((d.by_method["easypaisa"] ?? 0) / totalReceived) * 100) : 0}%
               </span>
             </div>
@@ -813,7 +813,7 @@ export function ReportView({
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 📱 JazzCash
               </span>
-              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-400">
+              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
                 {totalReceived > 0 ? Math.round(((d.by_method["jazzcash"] ?? 0) / totalReceived) * 100) : 0}%
               </span>
             </div>
@@ -828,7 +828,7 @@ export function ReportView({
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 💳 Card / POS
               </span>
-              <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-400">
+              <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
                 {totalReceived > 0 ? Math.round(((d.by_method["card"] ?? 0) / totalReceived) * 100) : 0}%
               </span>
             </div>
@@ -881,7 +881,7 @@ export function ReportView({
           />
           <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-sm font-bold">
             <span className="text-foreground">Total Cleared</span>
-            <span className="font-display text-base tabular-nums text-primary">
+            <span className="font-display text-base tabular-nums text-primary-text">
               {formatRs(totalReceived)}
             </span>
           </div>
@@ -961,7 +961,7 @@ export function ReportView({
                   >
                     <td className="py-2.5 pr-4 pl-1 font-mono text-xs text-muted-foreground">
                       {idx < 3 ? (
-                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-600 dark:text-amber-400">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-600">
                           {idx + 1}
                         </span>
                       ) : (

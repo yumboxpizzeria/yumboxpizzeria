@@ -1,4 +1,4 @@
-import type { Deal, Product } from "@/lib/menu";
+import type { Category, Deal, Product } from "@/lib/menu";
 
 export type DealSlot = {
   id: string;
@@ -36,25 +36,46 @@ const STANDARD_DRINKS = ["Coke", "Sprite", "Fanta", "Diet Coke"];
 const LITRE_DRINKS = ["1-Litre Coke", "1-Litre Sprite", "1-Litre Fanta"];
 const LARGE_DRINKS = ["1.5-Litre Coke", "1.5-Litre Sprite", "1.5-Litre Fanta"];
 
+/** Pizza ranges offered inside deals, by menu category slug. */
+const PAN_CATEGORY = "the-ultimate-pan";
+const STUFFED_CATEGORY = "the-thin-edge";
+
 /**
- * Extract available flavours from live menu products if present, or fallback to standard official flavours
+ * Flavours offered inside deals. With the live menu, these are the active products of the pan
+ * and stuffed-crust (Thin Edge) categories, so a deactivated pizza can never be picked and new
+ * pizzas appear automatically. The fixed lists are only used if the menu has not loaded.
  */
-export function getPizzaFlavours(products?: Product[]): {
+export function getPizzaFlavours(
+  products?: Product[],
+  categories?: Category[],
+): {
   pan: string[];
   stuffed: string[];
 } {
   if (!products || !products.length) {
     return { pan: DEFAULT_PAN_FLAVOURS, stuffed: DEFAULT_STUFFED_FLAVOURS };
   }
-
-  const pan = products
-    .filter((p) => p.slug.includes("pan") || p.description?.toLowerCase().includes("pan") || DEFAULT_PAN_FLAVOURS.includes(p.name))
-    .map((p) => p.name);
-
-  const stuffed = products
-    .filter((p) => p.slug.includes("thin-edge") || p.slug.includes("stuffed") || DEFAULT_STUFFED_FLAVOURS.includes(p.name))
-    .map((p) => p.name);
-
+  const bySlug = (slug: string) => {
+    const cat = categories?.find((c) => c.slug === slug);
+    return cat ? products.filter((p) => p.category_id === cat.id).map((p) => p.name) : [];
+  };
+  let pan = bySlug(PAN_CATEGORY);
+  let stuffed = bySlug(STUFFED_CATEGORY);
+  if (!pan.length) {
+    pan = products
+      .filter((p) => p.slug.includes("pan") || DEFAULT_PAN_FLAVOURS.includes(p.name))
+      .map((p) => p.name);
+  }
+  if (!stuffed.length) {
+    stuffed = products
+      .filter(
+        (p) =>
+          p.slug.includes("thin-edge") ||
+          p.slug.includes("stuffed") ||
+          DEFAULT_STUFFED_FLAVOURS.includes(p.name),
+      )
+      .map((p) => p.name);
+  }
   return {
     pan: pan.length ? Array.from(new Set(pan)) : DEFAULT_PAN_FLAVOURS,
     stuffed: stuffed.length ? Array.from(new Set(stuffed)) : DEFAULT_STUFFED_FLAVOURS,
@@ -65,15 +86,22 @@ export function getPizzaFlavours(products?: Product[]): {
  * Returns the configurable slots for a deal (e.g. Pizza 1 Flavour, Pizza 2 Flavour, Drink).
  * Returns empty array if deal does not require configuration.
  */
-export function getDealConfigurableSlots(deal: Deal, products?: Product[]): DealSlot[] {
-  const { pan, stuffed } = getPizzaFlavours(products);
+export function getDealConfigurableSlots(
+  deal: Deal,
+  products?: Product[],
+  categories?: Category[],
+): DealSlot[] {
+  const { pan, stuffed } = getPizzaFlavours(products, categories);
   const text = `${deal.name} ${deal.description}`.toLowerCase();
   const slug = deal.slug.toLowerCase();
 
   const slots: DealSlot[] = [];
 
   // Night Bite: 1 large pizza, 1 medium pizza, 1.5-liter drink
-  if (slug === "night-bite" || (text.includes("1 large pizza") && text.includes("1 medium pizza"))) {
+  if (
+    slug === "night-bite" ||
+    (text.includes("1 large pizza") && text.includes("1 medium pizza"))
+  ) {
     slots.push({
       id: "pizza_1",
       title: "Large Pizza Flavour",
@@ -96,7 +124,11 @@ export function getDealConfigurableSlots(deal: Deal, products?: Product[]): Deal
   }
 
   // Stuffed crust deals (YUM Deal 4: 10" stuffed crust; YUM Deal 5: 13" stuffed crust)
-  if (slug === "yum-deal-4" || text.includes("10\" stuffed crust") || text.includes("10 inch stuffed")) {
+  if (
+    slug === "yum-deal-4" ||
+    text.includes('10" stuffed crust') ||
+    text.includes("10 inch stuffed")
+  ) {
     slots.push({
       id: "pizza_1",
       title: '10" Stuffed Crust Flavour',
@@ -112,7 +144,11 @@ export function getDealConfigurableSlots(deal: Deal, products?: Product[]): Deal
     return slots;
   }
 
-  if (slug === "yum-deal-5" || text.includes("13\" stuffed crust") || text.includes("13 inch stuffed")) {
+  if (
+    slug === "yum-deal-5" ||
+    text.includes('13" stuffed crust') ||
+    text.includes("13 inch stuffed")
+  ) {
     slots.push({
       id: "pizza_1",
       title: '13" Stuffed Crust Flavour',

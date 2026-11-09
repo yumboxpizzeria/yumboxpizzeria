@@ -45,7 +45,7 @@ export function Dashboard() {
           <p className="mt-1 text-xs text-muted-foreground sm:text-sm flex items-center gap-1.5 flex-wrap">
             <span>{todayDateFormatted}</span>
             <span>·</span>
-            <span className="font-semibold text-primary">Shift: 12 PM – 4 AM PKT</span>
+            <span className="font-semibold text-primary-text">Shift: 12 PM – 4 AM PKT</span>
             <span>·</span>
             <span>Real-time order synchronization</span>
           </p>
@@ -112,7 +112,7 @@ export function Dashboard() {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-muted-foreground">Kitchen & Prep</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
               <ChefHat className="h-4 w-4" />
             </div>
           </div>
@@ -165,7 +165,7 @@ export function Dashboard() {
           className="flex items-center justify-between rounded-xl border border-border/80 bg-card p-3.5 text-left transition-all hover:border-primary/40 hover:bg-surface"
         >
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary-text">
               <UtensilsCrossed className="h-4 w-4" />
             </div>
             <div>

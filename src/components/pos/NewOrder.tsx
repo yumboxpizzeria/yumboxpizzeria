@@ -33,11 +33,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { dealsQuery, formatRs, menuQuery, type Deal, type Product } from "@/lib/menu";
+import { dealsQuery, formatRs, menuQuery, orderedCategories, type Deal, type Product } from "@/lib/menu";
 import { imageFor, dealImage } from "@/lib/images";
 import type { PosLine, QueueOrder } from "@/lib/pos";
 import { cn } from "@/lib/utils";
+import { isPkMobile, normalizePkMobile } from "@/lib/phone";
 import { OptionsDialog } from "./OptionsDialog";
+import { PosDealCard, PosProductCard } from "./PosCatalogCards";
 import { DealOptionsDialog } from "@/components/site/DealOptionsDialog";
 import { getDealConfigurableSlots } from "@/lib/dealsConfig";
 import { currentShiftQuery, ShiftButton } from "./ShiftButton";
@@ -89,6 +91,8 @@ export function NewOrder({
   const hasActiveShift = !!shiftQ.data;
   const idem = useRef(crypto.randomUUID());
   const catsRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!editingOrder) return;
@@ -266,7 +270,7 @@ export function NewOrder({
   };
 
   const tapDeal = (d: Deal) => {
-    const slots = getDealConfigurableSlots(d, menu?.products);
+    const slots = getDealConfigurableSlots(d, menu?.products, menu?.categories);
     if (slots.length > 0) {
       setPickingDeal(d);
     } else {
@@ -297,8 +301,8 @@ export function NewOrder({
   };
 
   const findCustomer = async () => {
-    const phone = cust.phone.replace(/[\s-]/g, "").replace(/^\+92/, "0");
-    if (!/^03\d{9}$/.test(phone)) {
+    const phone = normalizePkMobile(cust.phone);
+    if (!isPkMobile(phone)) {
       setLookup("Enter a valid 11-digit mobile number");
       return;
     }
@@ -499,16 +503,31 @@ export function NewOrder({
       });
   };
 
+  submitRef.current = submit;
+
+  // Ctrl/Cmd+Enter saves the order from anywhere on the New Order screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        submitRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const cats = [
     { id: "all", name: "All" },
     { id: "deals", name: "🔥 Deals" },
-    ...(menu?.categories ?? []),
+    // Same order as the website menu; empty categories are hidden.
+    ...(menu ? orderedCategories(menu.categories, menu.products) : []),
   ];
 
   return (
-    <div className="flex flex-col gap-2.5 h-auto lg:h-full min-h-0 min-w-0">
+    <div className="flex flex-col gap-2.5 h-auto md:h-full min-h-0 min-w-0">
       {!editingOrder && !hasActiveShift && (
-        <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-xl bg-amber-500/15 border-2 border-dashed border-amber-500/50 p-3 sm:px-4 sm:py-2.5 text-amber-950 dark:text-amber-200 shadow-sm gap-3">
+        <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-xl bg-amber-500/15 border-2 border-dashed border-amber-500/50 p-3 sm:px-4 sm:py-2.5 text-amber-950 shadow-sm gap-3">
           <div className="flex items-center gap-3">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-white font-bold shrink-0 shadow-2xs">
               <AlertTriangle className="h-4 w-4" />
@@ -518,11 +537,11 @@ export function NewOrder({
                 <span className="font-extrabold text-sm tracking-tight">
                   NO ACTIVE SHIFT — ORDER CREATION BLOCKED
                 </span>
-                <span className="rounded-md bg-amber-500/30 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-900 dark:text-amber-200">
+                <span className="rounded-md bg-amber-500/30 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-900">
                   Required
                 </span>
               </div>
-              <p className="text-xs text-amber-900/80 dark:text-amber-300">
+              <p className="text-xs text-amber-900/80">
                 Operational shifts run 12:00 PM to 04:00 AM (PKT). An authorized cashier must start a shift to accept new orders.
               </p>
             </div>
@@ -533,7 +552,7 @@ export function NewOrder({
         </div>
       )}
       {editingOrder && (
-        <div className="shrink-0 flex items-center justify-between rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-amber-700 dark:text-amber-400 shadow-2xs">
+        <div className="shrink-0 flex items-center justify-between rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-amber-700 shadow-2xs">
           <div className="flex items-center gap-2.5">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-white font-black text-xs shrink-0 shadow-2xs">
               <Pencil className="h-4 w-4" />
@@ -543,7 +562,7 @@ export function NewOrder({
                 <span className="font-extrabold text-sm tracking-tight">
                   Editing Order #{editingOrder.order_number}
                 </span>
-                <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
                   Edit Mode
                 </span>
               </div>
@@ -567,9 +586,9 @@ export function NewOrder({
         </div>
       )}
 
-      <div className="grid flex-1 h-auto lg:h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(360px,390px)] xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="grid flex-1 h-auto md:h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_minmax(360px,390px)] xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
       {/* Left Column: Catalog, Categories & Search */}
-      <section className="flex h-[500px] lg:h-full min-h-0 min-w-0 flex-col gap-2.5">
+      <section className="flex h-[520px] md:h-full min-h-0 min-w-0 flex-col gap-2.5">
         {/* Search Bar & Fast Filter */}
         <div className="shrink-0 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
           <div className="relative flex-1">
@@ -577,14 +596,29 @@ export function NewOrder({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search food by name (e.g. tikka, burger, wings, loaded)..."
-              className="h-10 pl-10 pr-9 text-sm rounded-xl bg-card border-border/80 shadow-2xs"
+              ref={searchRef}
+              autoFocus
+              aria-label="Search menu items"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setSearch("");
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  const first = shown[0];
+                  if (first) {
+                    tapProduct(first);
+                    setSearch("");
+                  }
+                }
+              }}
+              placeholder="Search food by name · Enter adds the first match"
+              className="h-11 pl-10 pr-11 text-base sm:text-sm rounded-xl bg-card border-border/80 shadow-2xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Clear search"
+                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -598,7 +632,7 @@ export function NewOrder({
             <button
               type="button"
               onClick={() => scrollCats("left")}
-              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs mr-1.5 shrink-0 cursor-pointer"
+              className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs mr-1.5 shrink-0 cursor-pointer"
               aria-label="Scroll left"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -613,9 +647,9 @@ export function NewOrder({
                   type="button"
                   onClick={() => setCat(c.id)}
                   className={cn(
-                    "whitespace-nowrap rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-[13px] font-bold transition-all cursor-pointer border shrink-0",
+                    "inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-4 text-sm font-bold transition-all cursor-pointer border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                     cat === c.id
-                      ? "border-primary bg-primary text-white shadow-xs font-bold"
+                      ? "border-primary-cta bg-primary-cta text-white shadow-xs font-bold"
                       : "border-border/80 bg-card text-muted-foreground hover:text-foreground hover:bg-surface",
                   )}
                 >
@@ -626,7 +660,7 @@ export function NewOrder({
             <button
               type="button"
               onClick={() => scrollCats("right")}
-              className="hidden sm:flex h-8 w-8 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs ml-1.5 shrink-0 cursor-pointer"
+              className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs ml-1.5 shrink-0 cursor-pointer"
               aria-label="Scroll right"
             >
               <ChevronRight className="h-4 w-4" />
@@ -637,14 +671,14 @@ export function NewOrder({
         {/* Search Result Banner */}
         {search && (
           <div className="shrink-0 flex items-center justify-between rounded-xl bg-primary/10 border border-primary/20 px-3.5 py-1.5">
-            <span className="text-xs font-semibold text-primary">
+            <span className="text-xs font-semibold text-primary-text">
               Search results for <strong>&ldquo;{search}&rdquo;</strong> ({shown.length}{" "}
               {shown.length === 1 ? "item" : "items"})
             </span>
             <button
               type="button"
               onClick={() => setSearch("")}
-              className="text-xs font-bold text-primary hover:underline cursor-pointer"
+              className="text-xs font-bold text-primary-text hover:underline cursor-pointer"
             >
               Clear Search
             </button>
@@ -652,7 +686,7 @@ export function NewOrder({
         )}
 
         {/* Product and Deal Cards Grid */}
-        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 content-start auto-rows-max gap-2.5 sm:gap-3 overflow-y-auto overscroll-contain pb-4 pr-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">
+        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 content-start auto-rows-max gap-2.5 sm:gap-3 overflow-y-auto overscroll-contain pb-4 pr-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">
           {!search && cat === "deals" ? (
             deals.length === 0 ? (
               <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
@@ -688,7 +722,7 @@ export function NewOrder({
       </section>
 
       {/* Right Column: Active Order Summary & Checkout Panel */}
-      <aside className="flex h-[640px] lg:h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-3 shadow-sm overflow-hidden">
+      <aside aria-label="Current order" className="flex h-[680px] md:h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-3 shadow-sm overflow-hidden">
         {/* Top Pinned: Source Segmented Switch */}
         <div className="shrink-0 pb-2 border-b border-border/60">
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 border border-border/70">
@@ -699,9 +733,9 @@ export function NewOrder({
                 setPaidNow(true);
               }}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer lg:text-sm",
                 source === "walk_in"
-                  ? "bg-primary/10 text-primary border border-primary/25 shadow-2xs font-extrabold"
+                  ? "bg-primary-soft text-primary-text border border-primary/25 shadow-2xs font-extrabold"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -715,9 +749,9 @@ export function NewOrder({
                 setPaidNow(false);
               }}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer lg:text-sm",
                 source === "phone"
-                  ? "bg-primary/10 text-primary border border-primary/25 shadow-2xs font-extrabold"
+                  ? "bg-primary-soft text-primary-text border border-primary/25 shadow-2xs font-extrabold"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -741,7 +775,7 @@ export function NewOrder({
                     onChange={(e) => setCust({ ...cust, phone: e.target.value })}
                     placeholder="03XX-XXXXXXX"
                     inputMode="tel"
-                    className="pl-8 text-xs h-8 bg-card"
+                    className="pl-8 text-sm h-10 bg-card"
                   />
                 </div>
                 <Button
@@ -749,7 +783,7 @@ export function NewOrder({
                   variant="outline"
                   size="sm"
                   onClick={findCustomer}
-                  className="h-8 px-2.5 text-xs font-bold shrink-0 hover:bg-card"
+                  className="h-10 px-3 text-sm font-bold shrink-0 hover:bg-card"
                 >
                   Find
                 </Button>
@@ -760,7 +794,7 @@ export function NewOrder({
                   className={cn(
                     "text-[11px] font-semibold px-2 py-0.5 rounded truncate",
                     lookup.includes("Returning")
-                      ? "text-emerald-700 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40"
+                      ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
                       : "text-muted-foreground bg-surface",
                   )}
                 >
@@ -775,7 +809,7 @@ export function NewOrder({
                   value={cust.full_name}
                   onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
                   placeholder="Customer full name"
-                  className="pl-8 text-xs h-8 bg-card"
+                  className="pl-8 text-sm h-10 bg-card"
                 />
               </div>
 
@@ -787,9 +821,9 @@ export function NewOrder({
                     type="button"
                     onClick={() => setType(t)}
                     className={cn(
-                      "flex items-center justify-center gap-1.5 rounded-lg border py-1 text-xs font-bold capitalize transition-all cursor-pointer",
+                      "flex min-h-10 items-center justify-center gap-1.5 rounded-lg border text-sm font-bold capitalize transition-all cursor-pointer",
                       type === t
-                        ? "border-primary/30 bg-primary/10 text-primary shadow-2xs font-extrabold"
+                        ? "border-primary/30 bg-primary-soft text-primary-text shadow-2xs font-extrabold"
                         : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -830,7 +864,7 @@ export function NewOrder({
                           onChange={(e) => setFeeInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
                           placeholder="0"
                           inputMode="numeric"
-                          className="pl-7 text-xs font-price font-bold h-7.5 bg-card"
+                          className="pl-7 text-xs font-price font-bold h-10 bg-card"
                         />
                       </div>
                     </div>
@@ -840,7 +874,7 @@ export function NewOrder({
                         value={riderName}
                         onChange={(e) => setRiderName(e.target.value.slice(0, 50))}
                         placeholder="Rider name"
-                        className="text-xs h-7.5 bg-card"
+                        className="text-xs h-10 bg-card"
                       />
                     </div>
                   </div>
@@ -854,7 +888,7 @@ export function NewOrder({
                     value={cust.instructions}
                     onChange={(e) => setCust({ ...cust, instructions: e.target.value })}
                     placeholder="Pickup note (e.g. Waiting outside, Call when ready)"
-                    className="text-xs h-7.5 bg-card"
+                    className="text-xs h-10 bg-card"
                   />
                 </div>
               )}
@@ -862,14 +896,14 @@ export function NewOrder({
           ) : (
             /* Walk-in Customer Context */
             <div className="rounded-xl bg-surface/40 p-2.5 border border-border/70 space-y-1.5">
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-1 gap-1.5 lg:grid-cols-2">
                 <div className="relative">
                   <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                   <Input
                     value={cust.full_name}
                     onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
                     placeholder="Customer name"
-                    className="pl-8 text-xs h-8 bg-card"
+                    className="pl-8 text-sm h-10 bg-card"
                   />
                 </div>
                 <div className="relative">
@@ -878,7 +912,7 @@ export function NewOrder({
                     value={tableNo}
                     onChange={(e) => setTableNo(e.target.value)}
                     placeholder="Table # / Token"
-                    className="pl-8 text-xs h-8 bg-card font-semibold"
+                    className="pl-8 text-sm h-10 bg-card font-semibold"
                   />
                 </div>
               </div>
@@ -888,7 +922,7 @@ export function NewOrder({
                   value={cust.phone}
                   onChange={(e) => setCust({ ...cust, phone: e.target.value })}
                   placeholder="Mobile 03xx-xxxxxxx (optional)"
-                  className="pl-8 text-xs h-8 bg-card"
+                  className="pl-8 text-sm h-10 bg-card"
                 />
               </div>
             </div>
@@ -900,7 +934,7 @@ export function NewOrder({
               <span className="text-xs font-bold uppercase tracking-wider text-foreground">
                 Current Order
               </span>
-              <span className="rounded-full bg-primary/10 px-2 py-0.2 text-[11px] font-bold text-primary">
+              <span className="rounded-full bg-primary/10 px-2 py-0.2 text-[11px] font-bold text-primary-text">
                 {totalItemsCount} {totalItemsCount === 1 ? "item" : "items"}
               </span>
             </div>
@@ -937,7 +971,7 @@ export function NewOrder({
                         {l.detail}
                       </p>
                     )}
-                    <span className="text-[11px] font-price font-semibold text-primary">
+                    <span className="text-[11px] font-price font-semibold text-primary-text">
                       {formatRs(l.unit)}
                     </span>
                   </div>
@@ -954,11 +988,11 @@ export function NewOrder({
                           ),
                         )
                       }
-                      className="p-1 hover:text-primary active:scale-95 cursor-pointer text-muted-foreground"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg hover:text-primary-text active:scale-95 cursor-pointer text-foreground"
                     >
-                      <Minus className="h-3 w-3" />
+                      <Minus className="h-4 w-4" aria-hidden />
                     </button>
-                    <span className="w-5 text-center text-xs font-bold tabular-nums">{l.qty}</span>
+                    <span className="w-7 text-center text-sm font-bold tabular-nums">{l.qty}</span>
                     <button
                       type="button"
                       aria-label="Increase quantity"
@@ -967,9 +1001,9 @@ export function NewOrder({
                           ls.map((x) => (x.key === l.key ? { ...x, qty: x.qty + 1 } : x)),
                         )
                       }
-                      className="p-1 hover:text-primary active:scale-95 cursor-pointer text-muted-foreground"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg hover:text-primary-text active:scale-95 cursor-pointer text-foreground"
                     >
-                      <Plus className="h-3 w-3" />
+                      <Plus className="h-4 w-4" aria-hidden />
                     </button>
                   </div>
 
@@ -989,9 +1023,9 @@ export function NewOrder({
                       }
                       setLines((ls) => ls.filter((x) => x.key !== l.key));
                     }}
-                    className="text-muted-foreground/60 hover:text-destructive p-1 cursor-pointer shrink-0 transition-colors"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive cursor-pointer shrink-0 transition-colors"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
                 </li>
               ))
@@ -1005,7 +1039,7 @@ export function NewOrder({
               onChange={(e) => setCust({ ...cust, instructions: e.target.value })}
               placeholder="Special instructions for kitchen..."
               maxLength={500}
-              className="text-xs h-7.5 bg-surface/30 border-border/70 placeholder:text-muted-foreground/70"
+              className="text-sm h-10 bg-surface/30 border-border/70 placeholder:text-muted-foreground/70"
             />
           </div>
 
@@ -1021,14 +1055,14 @@ export function NewOrder({
                   type="button"
                   onClick={() => setMethod(m.v)}
                   className={cn(
-                    "rounded-lg border py-1 px-1 text-center text-xs font-semibold transition-all cursor-pointer flex flex-col items-center gap-0.5",
+                    "min-h-12 rounded-lg border px-1 text-center text-xs font-semibold transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5",
                     method === m.v
-                      ? "border-primary/50 bg-primary/10 text-primary shadow-2xs ring-1 ring-primary/30 font-bold"
+                      ? "border-primary/50 bg-primary-soft text-primary-text shadow-2xs ring-1 ring-primary/30 font-bold"
                       : "border-border/80 bg-surface/40 text-muted-foreground hover:text-foreground hover:bg-surface",
                   )}
                 >
                   <m.icon className="h-3.5 w-3.5" />
-                  <span className="text-[11px] truncate max-w-full">{m.l}</span>
+                  <span className="text-xs truncate max-w-full">{m.l}</span>
                 </button>
               ))}
             </div>
@@ -1046,7 +1080,7 @@ export function NewOrder({
                   type="checkbox"
                   checked={paidNow}
                   onChange={(e) => setPaidNow(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-primary rounded cursor-pointer"
+                  className="h-5 w-5 accent-[var(--primary-cta)] rounded cursor-pointer"
                 />
                 <span className="text-foreground">
                   {editingOrder && alreadyPaid > 0
@@ -1057,7 +1091,7 @@ export function NewOrder({
 
               {paidNow && method === "cash" && (
                 <div className="flex items-center gap-1.5">
-                  <div className="relative w-24">
+                  <div className="relative w-28">
                     <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground">
                       Rs.
                     </span>
@@ -1066,7 +1100,7 @@ export function NewOrder({
                       onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))}
                       placeholder="Received"
                       inputMode="numeric"
-                      className="pl-6 text-xs font-price font-bold h-6.5 bg-card px-1"
+                      className="pl-7 text-sm font-price font-bold h-10 bg-card px-1"
                     />
                   </div>
                   {change !== null && (
@@ -1103,9 +1137,9 @@ export function NewOrder({
                   type="button"
                   onClick={() => setDiscountPreset(pct)}
                   className={cn(
-                    "rounded-md border py-0.5 text-center text-xs font-bold transition-all cursor-pointer",
+                    "min-h-10 rounded-lg border text-center text-sm font-bold transition-all cursor-pointer",
                     discountPreset === pct
-                      ? "border-primary/50 bg-primary/10 text-primary shadow-2xs font-bold"
+                      ? "border-primary/50 bg-primary-soft text-primary-text shadow-2xs font-bold"
                       : "border-border/70 bg-card text-muted-foreground hover:bg-surface",
                   )}
                 >
@@ -1116,9 +1150,9 @@ export function NewOrder({
                 type="button"
                 onClick={() => setDiscountPreset("custom")}
                 className={cn(
-                  "rounded-md border py-0.5 text-center text-xs font-bold transition-all cursor-pointer",
+                  "min-h-10 rounded-lg border text-center text-sm font-bold transition-all cursor-pointer",
                   discountPreset === "custom"
-                    ? "border-primary/50 bg-primary/10 text-primary shadow-2xs font-bold"
+                    ? "border-primary/50 bg-primary-soft text-primary-text shadow-2xs font-bold"
                     : "border-border/70 bg-card text-muted-foreground hover:bg-surface",
                 )}
               >
@@ -1133,12 +1167,12 @@ export function NewOrder({
                     onChange={(e) => setCustomDiscount(e.target.value.replace(/\D/g, ""))}
                     placeholder={discountType === "percent" ? "% (e.g. 20)" : "Rs Amount"}
                     inputMode="numeric"
-                    className="text-xs h-7 bg-card font-price font-bold"
+                    className="text-sm h-10 bg-card font-price font-bold"
                   />
                   <button
                     type="button"
                     onClick={() => setDiscountType(discountType === "percent" ? "fixed" : "percent")}
-                    className="px-2 h-7 border rounded text-xs font-bold bg-card shrink-0 hover:bg-surface"
+                    className="px-3 h-10 min-w-10 border rounded-lg text-sm font-bold bg-card shrink-0 hover:bg-surface"
                   >
                     {discountType === "percent" ? "%" : "Rs"}
                   </button>
@@ -1147,7 +1181,7 @@ export function NewOrder({
                   value={discountReason}
                   onChange={(e) => setDiscountReason(e.target.value)}
                   placeholder="Reason (optional)"
-                  className="text-xs h-7 bg-card"
+                  className="text-sm h-10 bg-card"
                 />
               </div>
             )}
@@ -1198,7 +1232,7 @@ export function NewOrder({
               </span>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-black text-primary font-price tabular-nums tracking-tight">
+              <span className="text-2xl font-black text-primary-text font-price tabular-nums tracking-tight">
                 {formatRs(total)}
               </span>
             </div>
@@ -1219,7 +1253,7 @@ export function NewOrder({
                 ? "bg-amber-600/70 hover:bg-amber-600 text-white cursor-not-allowed"
                 : editingOrder
                   ? "bg-amber-600 hover:bg-amber-700 text-white"
-                  : "bg-primary hover:bg-primary/90",
+                  : "bg-primary-cta hover:bg-primary-cta-hover",
             )}
           >
             {busy ? (
@@ -1249,6 +1283,8 @@ export function NewOrder({
         open={!!pickingDeal}
         onOpenChange={(o) => !o && setPickingDeal(null)}
         products={menu?.products}
+        categories={menu?.categories}
+        preselectAll
         onConfirm={(choices, summary, options) => {
           if (!pickingDeal) return;
           addLine({
@@ -1307,121 +1343,3 @@ export function NewOrder({
 /* =========================================================================
    Polished POS Product Card Component
    ========================================================================= */
-function PosProductCard({
-  product,
-  categorySlug,
-  onClick,
-}: {
-  product: Product;
-  categorySlug?: string | undefined;
-  onClick: () => void;
-}) {
-  const img = imageFor(product.image_url, categorySlug, product.name);
-  const minPrice = product.variants.length
-    ? Math.min(...product.variants.map((v) => v.price))
-    : product.base_price;
-  const hasOptions = product.variants.length > 0 || product.modifiers.length > 0;
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group relative flex min-h-[210px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-2 sm:p-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/50 active:scale-[0.98] cursor-pointer"
-    >
-      <div className="w-full">
-        {/* Compact Food Image Container */}
-        <div className="relative h-24 sm:h-26 w-full shrink-0 overflow-hidden rounded-xl bg-surface/60 flex items-center justify-center p-1.5">
-          <img
-            src={img}
-            alt={product.name}
-            loading="lazy"
-            className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
-          />
-          {hasOptions && (
-            <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
-              {product.variants.length > 0 ? `${product.variants.length} Sizes` : "Options"}
-            </span>
-          )}
-        </div>
-
-        {/* Product Details */}
-        <div className="pt-2">
-          <p className="font-heading text-xs sm:text-[13px] font-bold uppercase tracking-tight text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
-            {product.name}
-          </p>
-          {product.description && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
-              {product.description}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Pricing & Add Action */}
-      <div className="mt-2 flex shrink-0 items-center justify-between border-t border-border/50 pt-1.5 w-full">
-        <span className="font-price text-xs sm:text-sm font-extrabold text-primary">
-          {product.variants.length
-            ? `from ${formatRs(minPrice ?? 0)}`
-            : minPrice != null
-              ? formatRs(minPrice)
-              : "—"}
-        </span>
-        <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all shadow-2xs font-bold shrink-0">
-          <Plus className="h-3.5 w-3.5" />
-        </span>
-      </div>
-    </button>
-  );
-}
-
-/* =========================================================================
-   Polished POS Deal Card Component
-   ========================================================================= */
-function PosDealCard({ deal, onClick }: { deal: Deal; onClick: () => void }) {
-  const img = dealImage(deal.image_url, deal.name, deal.description);
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group relative flex min-h-[210px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-card p-2 sm:p-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/50 active:scale-[0.98] cursor-pointer"
-    >
-      <div className="w-full">
-        {/* Deal Image Vessel with Special Deal Ribbon */}
-        <div className="relative h-24 sm:h-26 w-full shrink-0 overflow-hidden rounded-xl bg-surface/60 flex items-center justify-center p-1.5">
-          <img
-            src={img}
-            alt={deal.name}
-            loading="lazy"
-            className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-105 drop-shadow-xs"
-          />
-          <span className="absolute top-1.5 left-1.5 rounded-md bg-primary px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xs">
-            DEAL
-          </span>
-        </div>
-
-        {/* Deal Details */}
-        <div className="pt-2">
-          <p className="font-heading text-xs sm:text-[13px] font-bold uppercase tracking-tight text-foreground line-clamp-1 leading-tight group-hover:text-primary transition-colors">
-            {deal.name}
-          </p>
-          {deal.description && (
-            <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 leading-tight">
-              {deal.description}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Pricing & Add Action */}
-      <div className="mt-2 flex shrink-0 items-center justify-between border-t border-border/50 pt-1.5 w-full">
-        <span className="font-price text-xs sm:text-sm font-extrabold text-primary">
-          {formatRs(deal.price)}
-        </span>
-        <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all shadow-2xs font-bold shrink-0">
-          <Plus className="h-3.5 w-3.5" />
-        </span>
-      </div>
-    </button>
-  );
-}

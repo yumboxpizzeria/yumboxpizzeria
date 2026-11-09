@@ -1,30 +1,33 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { Loader2, MapPin, Bike, Store, Clock } from "lucide-react";
+import { Loader2, MapPin, Bike, Store, Clock, ChevronDown, AlertCircle } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { CartItem } from "@/components/site/CartSheet";
+import { RadioChips } from "@/components/site/ChoiceChips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/lib/cart";
 import { formatRs } from "@/lib/menu";
-import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY, isOpenNow, SHOP_ADDRESS } from "@/lib/config";
+import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
 import { useFreeDelivery } from "@/lib/delivery";
+import { useOpenNow, useShop } from "@/lib/shop";
+import { normalizePkMobile } from "@/lib/phone";
+import { friendlyOrderError } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
+import { pageHead } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => ({
-    meta: [
-      { title: "Checkout — YUMBOX Peshawar" },
-      { name: "description", content: "Complete your YUMBOX order for delivery or collection." },
-      { property: "og:title", content: "Checkout — YUMBOX" },
-      { property: "og:description", content: "Complete your YUMBOX order." },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      path: "/checkout",
+      title: "Checkout — YUMBOX Peshawar",
+      description: "Complete your YUMBOX order for delivery or pickup.",
+      noindex: true,
+    }),
   component: Checkout,
 });
 
@@ -33,14 +36,7 @@ const schema = z.object({
   phone: z
     .string()
     .trim()
-    .transform((v) => {
-      const digits = v.replace(/[\s-]/g, "");
-      if (digits.startsWith("+92")) return "0" + digits.slice(3);
-      if (digits.startsWith("0092")) return "0" + digits.slice(4);
-      if (digits.startsWith("92") && digits.length === 12) return "0" + digits.slice(2);
-      if (digits.length === 10 && digits.startsWith("3")) return "0" + digits;
-      return digits;
-    })
+    .transform(normalizePkMobile)
     .pipe(z.string().regex(/^03\d{9}$/, "Enter a valid mobile number, e.g. 0321-2719719")),
   email: z.union([z.literal(""), z.string().trim().email("Enter a valid email").max(255)]),
   address: z.string().trim().max(300),
@@ -48,51 +44,83 @@ const schema = z.object({
   instructions: z.string().trim().max(500),
 });
 
-const methods = [
-  { v: "cash", l: "Cash on Delivery" },
-  { v: "jazzcash", l: "JazzCash" },
-  { v: "easypaisa", l: "EasyPaisa" },
-  { v: "card", l: "Card on Delivery" },
-] as const;
+type Method = "cash" | "jazzcash" | "easypaisa" | "card";
+const FIELD_ORDER = ["full_name", "phone", "email", "address"] as const;
+const SAVED_DETAILS = "yumbox-customer-v1";
+
+const emptyForm = {
+  full_name: "",
+  phone: "",
+  email: "",
+  address: "",
+  area_id: "",
+  instructions: "",
+};
 
 function Checkout() {
   const cart = useCart();
   const freeDelivery = useFreeDelivery();
+  const shop = useShop();
+  const openNow = useOpenNow();
   const navigate = useNavigate();
-  const [type, setType] = useState<"delivery" | "collection">(cart.orderType);
-  const [method, setMethod] = useState<(typeof methods)[number]["v"]>("cash");
-  const [form, setForm] = useState({
-    full_name: "",
-    phone: "",
-    email: "",
-    address: "",
-    area_id: "",
-    instructions: "",
-  });
-  const [errors, setErrors] = useState<{ [k: string]: string | undefined }>({});
+  const type = cart.orderType;
+  const [method, setMethod] = useState<Method>("cash");
+  const [form, setForm] = useState(emptyForm);
+  const [remember, setRemember] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const idemKey = useRef<string>(crypto.randomUUID());
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [idemKey] = useState(() => crypto.randomUUID());
+  const errorRef = useRef<HTMLDivElement>(null);
 
-  const handleTypeChange = (t: "delivery" | "collection") => {
-    setType(t);
-    cart.setOrderType(t);
-  };
+  // Opt-in "remember my details" lives only on this device.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SAVED_DETAILS);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<typeof emptyForm>;
+      setForm((f) => ({
+        ...f,
+        full_name: saved.full_name ?? "",
+        phone: saved.phone ?? "",
+        email: saved.email ?? "",
+        address: saved.address ?? "",
+      }));
+      setRemember(true);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const set =
-    (k: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  if (!cart.loaded) {
+    return (
+      <SiteLayout>
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8" aria-busy="true">
+          <span className="sr-only">Loading your cart…</span>
+          <div className="shimmer h-10 w-48 rounded-lg" />
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="shimmer h-96 rounded-2xl" />
+            <div className="shimmer h-72 rounded-2xl" />
+          </div>
+        </div>
+      </SiteLayout>
+    );
+  }
 
   if (cart.lines.length === 0) {
     return (
       <SiteLayout>
         <div className="mx-auto max-w-md px-4 py-24 text-center">
-          <h1 className="text-3xl font-bold">Your cart is empty.</h1>
+          <h1 className="text-3xl">Your cart is empty</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Add items from the menu before checking out.
           </p>
-          <Button asChild size="lg" variant="pill" className="mt-6 min-h-12 font-bold px-7">
+          <Button asChild size="lg" variant="pill" className="mt-6 min-h-12 px-7 font-bold">
             <Link to="/menu">Browse Menu</Link>
           </Button>
         </div>
@@ -100,21 +128,21 @@ function Checkout() {
     );
   }
 
-  const openNow = isOpenNow();
-  const isBelowMin = type === "delivery" && cart.subtotal < MIN_ORDER_DELIVERY;
+  const isDelivery = type === "delivery";
+  const isBelowMin = isDelivery && cart.subtotal < MIN_ORDER_DELIVERY;
   const diffMin = MIN_ORDER_DELIVERY - cart.subtotal;
+  const feePending = isDelivery && !freeDelivery;
+  const totalLabel = feePending ? "Total (excl. delivery)" : "Total";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-
-    if (type === "delivery" && cart.subtotal < MIN_ORDER_DELIVERY) {
+    if (isBelowMin) {
       setServerError(
         `Minimum delivery order is Rs. ${MIN_ORDER_DELIVERY}. Please add more items or choose pickup.`,
       );
       return;
     }
-
     setServerError(null);
     const parsed = schema.safeParse(form);
     const errs: Record<string, string> = {};
@@ -123,28 +151,35 @@ function Checkout() {
         errs[String(i.path[0])] ??= i.message;
       });
     }
-    if (type === "delivery" && form.address.trim().length < 5) {
+    if (isDelivery && form.address.trim().length < 5)
       errs["address"] = "Please enter your delivery address";
-    }
     setErrors(errs);
 
     if (Object.keys(errs).length || !parsed.success) {
-      // Auto-scroll to the first invalid input so mobile users are never left confused
-      const firstKey = Object.keys(errs)[0];
-      if (firstKey) {
-        const el = document.getElementById(`field-${firstKey}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          el.focus();
-        }
+      const firstKey = FIELD_ORDER.find((k) => errs[k]);
+      const el = firstKey && document.getElementById(`field-${firstKey}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus({ preventScroll: true });
       }
       return;
+    }
+
+    try {
+      if (remember) {
+        const { full_name, phone, email, address } = parsed.data;
+        localStorage.setItem(SAVED_DETAILS, JSON.stringify({ full_name, phone, email, address }));
+      } else {
+        localStorage.removeItem(SAVED_DETAILS);
+      }
+    } catch {
+      /* storage unavailable */
     }
 
     setSubmitting(true);
     const { data, error } = await supabase.rpc("place_order", {
       p: {
-        idempotency_key: idemKey.current,
+        idempotency_key: idemKey,
         order_type: type,
         payment_method: method,
         customer: { ...parsed.data, area_id: null },
@@ -167,7 +202,8 @@ function Checkout() {
     });
     if (error) {
       setSubmitting(false);
-      setServerError(error.message || "We couldn't place your order. Please try again.");
+      setServerError(friendlyOrderError(error));
+      requestAnimationFrame(() => errorRef.current?.focus());
       return;
     }
     const res = data as { tracking_token: string };
@@ -182,329 +218,417 @@ function Checkout() {
     navigate({ to: "/order-confirmation", search: { t: res.tracking_token }, replace: true });
   };
 
+  const fieldErrorCount = Object.values(errors).filter(Boolean).length;
+  const submitLabel = submitting ? (
+    <>
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Placing order…
+    </>
+  ) : isBelowMin ? (
+    `Add Rs. ${diffMin} more for delivery`
+  ) : (
+    `Place Order · ${formatRs(cart.subtotal)}`
+  );
+
   return (
-    <SiteLayout>
+    <SiteLayout hideCartBar>
       <form
         onSubmit={submit}
         noValidate
-        className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:px-8 py-10 lg:grid-cols-[1fr_400px]"
+        className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 pb-32 pt-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:px-8 lg:py-10"
       >
-        <div className="space-y-6">
-          {!openNow && (
-            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-3">
-              <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" aria-hidden />
-              <div>
-                <p className="font-bold">We are closed right now</p>
-                <p className="text-xs mt-0.5 leading-relaxed">
-                  Orders placed now will be prepared when we open at 12:00 PM.
-                </p>
-              </div>
-            </div>
+        <div className="min-w-0 space-y-5">
+          <h1 className="text-3xl text-foreground sm:text-4xl">Checkout</h1>
+
+          {openNow === false && (
+            <Notice icon={<Clock className="h-5 w-5" aria-hidden />} title="We're closed right now">
+              You can still place your order. We'll confirm it when we open at {shop.opensLabel}.
+            </Notice>
+          )}
+          {!shop.acceptingOrders && (
+            <Notice
+              icon={<AlertCircle className="h-5 w-5" aria-hidden />}
+              title="Online orders are paused"
+            >
+              The restaurant has paused online orders for now. Please call {shop.phone} to order.
+            </Notice>
           )}
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold uppercase tracking-[0.01em] text-foreground">
-            Checkout
-          </h1>
+          {fieldErrorCount > 0 && (
+            <p
+              role="alert"
+              className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive"
+            >
+              {fieldErrorCount === 1
+                ? "1 field needs attention."
+                : `${fieldErrorCount} fields need attention.`}
+            </p>
+          )}
 
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="mb-3 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">
-              Fulfillment Type
-            </h2>
-            <div role="radiogroup" aria-label="Fulfillment Type" className="grid grid-cols-2 gap-3">
-              {(["delivery", "collection"] as const).map((t) => (
-                <button
-                  type="button"
-                  key={t}
-                  role="radio"
-                  aria-checked={type === t}
-                  onClick={() => handleTypeChange(t)}
-                  className={cn(
-                    "rounded-xl border p-4 text-left font-semibold capitalize transition-all focus-visible:ring-2 focus-visible:ring-primary",
-                    type === t
-                      ? "border-primary bg-primary/10 text-primary shadow-xs font-bold"
-                      : "border-border bg-surface text-foreground hover:border-foreground/30",
-                  )}
-                >
-                  <span className="flex items-center gap-2 text-base font-bold">
-                    {t === "delivery" ? (
-                      <>
-                        <Bike className="h-4 w-4 shrink-0" aria-hidden /> Delivery
-                      </>
-                    ) : (
-                      <>
-                        <Store className="h-4 w-4 shrink-0" aria-hidden /> Pickup
-                      </>
-                    )}
-                  </span>
-                  <span className="block text-xs font-normal text-muted-foreground mt-0.5">
-                    {t === "delivery" ? "Doorstep delivery" : "Store collection"}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="grid gap-4.5 sm:grid-cols-2 rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground sm:col-span-2">
-              Contact & Details
-            </h2>
-
+          <Section title="Delivery or pickup">
+            <RadioChips
+              label="Delivery or pickup"
+              value={type}
+              onValueChange={(v) => cart.setOrderType(v)}
+              className="grid-cols-2"
+              options={[
+                {
+                  value: "delivery",
+                  label: "Delivery",
+                  sub: "Doorstep delivery",
+                  icon: <Bike className="h-5 w-5 shrink-0" aria-hidden />,
+                },
+                {
+                  value: "collection",
+                  label: "Pickup",
+                  sub: "Store collection",
+                  icon: <Store className="h-5 w-5 shrink-0" aria-hidden />,
+                },
+              ]}
+            />
             {type === "collection" && (
-              <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm sm:col-span-2">
-                <div className="flex items-start gap-2.5">
-                  <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-foreground">Pickup Location</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{SHOP_ADDRESS}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Service: Takeaway / Store Pickup (Cash only)
-                    </p>
-                    <p className="text-xs text-primary font-semibold mt-1">
-                      Open 12:00 PM – 4:00 AM Daily
-                    </p>
-                  </div>
+              <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-surface p-3.5 text-sm">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden />
+                <div>
+                  <p className="font-semibold text-foreground">Pickup from YUMBOX</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{shop.address}</p>
+                  {/* Payment wording kept as configured; see owner decision on payment policy. */}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Service: Takeaway / Store Pickup (Cash only)
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-foreground">Open {shop.hours}</p>
                 </div>
               </div>
             )}
+          </Section>
 
-            <Field id="field-full_name" label="Full Name *" error={errors["full_name"]}>
-              <Input
-                id="field-full_name"
-                value={form.full_name}
-                onChange={set("full_name")}
-                autoComplete="name"
-                placeholder="Muhammad Ali"
-                aria-invalid={!!errors["full_name"]}
-                aria-describedby={errors["full_name"] ? "err-full_name" : undefined}
-              />
-            </Field>
-
-            <Field id="field-phone" label="Phone Number *" error={errors["phone"]}>
-              <Input
-                id="field-phone"
-                value={form.phone}
-                onChange={set("phone")}
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="0321-2719719"
-                aria-invalid={!!errors["phone"]}
-                aria-describedby={errors["phone"] ? "err-phone" : undefined}
-              />
-            </Field>
-
-            <Field
-              id="field-email"
-              label="Email Address (Optional)"
-              error={errors["email"]}
-              className="sm:col-span-2"
-            >
-              <Input
-                id="field-email"
-                type="email"
-                value={form.email}
-                onChange={set("email")}
-                autoComplete="email"
-                placeholder="name@example.com"
-                aria-invalid={!!errors["email"]}
-                aria-describedby={errors["email"] ? "err-email" : undefined}
-              />
-            </Field>
-
-            {type === "delivery" && (
+          <Section title="Your details">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="field-full_name" label="Full name" required error={errors["full_name"]}>
+                <Input
+                  id="field-full_name"
+                  value={form.full_name}
+                  onChange={set("full_name")}
+                  autoComplete="name"
+                  placeholder="Muhammad Ali"
+                  aria-required="true"
+                  aria-invalid={!!errors["full_name"]}
+                  aria-describedby={errors["full_name"] ? "err-full_name" : undefined}
+                />
+              </Field>
               <Field
-                id="field-address"
-                label="Delivery Address *"
-                error={errors["address"]}
+                id="field-phone"
+                label="Mobile number"
+                required
+                error={errors["phone"]}
+                hint="We'll call this number to confirm."
+              >
+                <Input
+                  id="field-phone"
+                  type="tel"
+                  value={form.phone}
+                  onChange={set("phone")}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="0321-2719719"
+                  aria-required="true"
+                  aria-invalid={!!errors["phone"]}
+                  aria-describedby={errors["phone"] ? "err-phone" : "hint-phone"}
+                />
+              </Field>
+              {isDelivery && (
+                <Field
+                  id="field-address"
+                  label="Delivery address"
+                  required
+                  error={errors["address"]}
+                  className="sm:col-span-2"
+                >
+                  <Input
+                    id="field-address"
+                    value={form.address}
+                    onChange={set("address")}
+                    autoComplete="street-address"
+                    placeholder="House / Street #, Sector / Colony, Peshawar"
+                    aria-required="true"
+                    aria-invalid={!!errors["address"]}
+                    aria-describedby={errors["address"] ? "err-address" : undefined}
+                  />
+                </Field>
+              )}
+              <Field
+                id="field-email"
+                label="Email (optional)"
+                error={errors["email"]}
                 className="sm:col-span-2"
               >
                 <Input
-                  id="field-address"
-                  value={form.address}
-                  onChange={set("address")}
-                  autoComplete="street-address"
-                  placeholder="House / Street #, Sector / Colony, Peshawar"
-                  aria-invalid={!!errors["address"]}
-                  aria-describedby={errors["address"] ? "err-address" : undefined}
+                  id="field-email"
+                  type="email"
+                  value={form.email}
+                  onChange={set("email")}
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  aria-invalid={!!errors["email"]}
+                  aria-describedby={errors["email"] ? "err-email" : undefined}
                 />
               </Field>
-            )}
-
-            <Field
-              id="field-instructions"
-              label="Order Instructions (Optional)"
-              className="sm:col-span-2"
-            >
-              <Textarea
+              <Field
                 id="field-instructions"
-                value={form.instructions}
-                onChange={set("instructions")}
-                maxLength={500}
-                rows={2}
-                placeholder="Special instructions for cooking or delivery directions..."
-              />
-            </Field>
-          </section>
-
-          <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
-            <h2 className="mb-1 font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">
-              Payment Method
-            </h2>
-            <p className="mb-3.5 text-xs text-muted-foreground">
-              {method === "cash"
-                ? "Pay cash directly to the rider at your door or at the pickup counter."
-                : method === "card"
-                  ? "Pay with card upon rider arrival or at the store counter."
-                  : "Pay digitally upon delivery via mobile wallet. No advance payment needed."}
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {methods.map((m) => (
-                <button
-                  type="button"
-                  key={m.v}
-                  onClick={() => setMethod(m.v)}
-                  aria-pressed={method === m.v}
-                  className={cn(
-                    "rounded-xl border p-3 text-center transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-primary min-h-12",
-                    method === m.v
-                      ? "border-primary bg-primary/10 text-primary-text shadow-xs font-bold"
-                      : "border-border bg-surface text-foreground hover:border-foreground/30",
-                  )}
-                >
-                  <span className="block text-sm font-bold">{m.l}</span>
-                </button>
-              ))}
+                label="Instructions (optional)"
+                className="sm:col-span-2"
+              >
+                <Textarea
+                  id="field-instructions"
+                  value={form.instructions}
+                  onChange={set("instructions")}
+                  maxLength={500}
+                  rows={2}
+                  placeholder="Cooking requests or directions for the rider"
+                />
+              </Field>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-foreground sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-5 w-5 cursor-pointer accent-[var(--primary-cta)]"
+                />
+                Remember my details on this device
+              </label>
             </div>
+          </Section>
 
-            {(method === "jazzcash" || method === "easypaisa") && (
-              <div className="mt-3.5 rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-xs text-foreground leading-relaxed">
-                <p className="font-semibold text-primary-text">
-                  Pay on delivery via {method === "jazzcash" ? "JazzCash" : "EasyPaisa"}
-                </p>
-                <p className="mt-1 text-muted-foreground">
-                  Pay on delivery via JazzCash/EasyPaisa. Our rider will share the Till ID / QR at
-                  your door, or we will send the account number when we confirm your order by phone.
-                  No advance payment needed.
-                </p>
-              </div>
-            )}
-          </section>
+          <Section
+            title="Payment"
+            hint="You pay when your order arrives or at pickup. No advance payment."
+          >
+            <RadioChips
+              label="Payment method"
+              value={method}
+              onValueChange={setMethod}
+              className="grid-cols-2 sm:grid-cols-4"
+              itemClassName="justify-center text-center"
+              showTick={false}
+              options={[
+                { value: "cash", label: "Cash" },
+                { value: "jazzcash", label: "JazzCash" },
+                { value: "easypaisa", label: "EasyPaisa" },
+                { value: "card", label: "Card" },
+              ]}
+            />
+            <p className="mt-3 text-xs text-muted-foreground">
+              {method === "cash"
+                ? isDelivery
+                  ? "Pay cash to the rider at your door."
+                  : "Pay cash at the pickup counter."
+                : method === "card"
+                  ? "Pay by card when the rider arrives or at the counter."
+                  : `Pay via ${method === "jazzcash" ? "JazzCash" : "EasyPaisa"} on delivery or pickup. We share the account or QR when we confirm your order.`}
+            </p>
+          </Section>
         </div>
 
-        <aside className="h-fit rounded-2xl border border-border bg-card p-5 shadow-card lg:sticky lg:top-24">
-          <h2 className="font-display text-base sm:text-lg font-bold normal-case tracking-normal text-foreground">
-            Order Summary
-          </h2>
-          <ul className="divide-y divide-border">
-            {cart.lines.map((l) => (
-              <CartItem key={l.key} line={l} />
-            ))}
-          </ul>
-          <dl className="space-y-2 border-t border-border pt-4 text-sm">
-            <div className="flex justify-between text-subtle">
-              <dt>Subtotal</dt>
-              <dd className="font-price font-bold">{formatRs(cart.subtotal)}</dd>
-            </div>
-            {type === "delivery" && (
+        <aside className="h-fit min-w-0 rounded-2xl border border-border bg-card shadow-card lg:sticky lg:top-24">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between gap-3 p-5 text-left lg:pointer-events-none"
+            aria-expanded={summaryOpen}
+            aria-controls="order-summary-list"
+            onClick={() => setSummaryOpen((v) => !v)}
+          >
+            <span>
+              <span className="block font-display text-lg text-foreground">Order summary</span>
+              <span className="text-xs text-muted-foreground">
+                {cart.count} {cart.count === 1 ? "item" : "items"} · {formatRs(cart.subtotal)}
+              </span>
+            </span>
+            <ChevronDown
+              className={cn(
+                "h-5 w-5 text-muted-foreground transition-transform lg:hidden",
+                summaryOpen && "rotate-180",
+              )}
+              aria-hidden
+            />
+          </button>
+          <div id="order-summary-list" className={cn("px-5", !summaryOpen && "hidden lg:block")}>
+            <ul className="divide-y divide-border border-t border-border">
+              {cart.lines.map((l) => (
+                <CartItem key={l.key} line={l} />
+              ))}
+            </ul>
+          </div>
+
+          <div className="space-y-3 border-t border-border p-5">
+            <dl className="space-y-2 text-sm">
               <div className="flex justify-between text-subtle">
-                <dt>Delivery</dt>
-                <dd className="font-semibold text-foreground">
-                  {freeDelivery ? "Free" : `From Rs. ${DELIVERY_FEE_FROM}`}
-                </dd>
+                <dt>Subtotal</dt>
+                <dd className="font-price">{formatRs(cart.subtotal)}</dd>
+              </div>
+              {isDelivery && (
+                <div className="flex justify-between gap-3 text-subtle">
+                  <dt>Delivery</dt>
+                  <dd className="text-right font-semibold text-foreground">
+                    {freeDelivery ? "Free" : `From Rs. ${DELIVERY_FEE_FROM}, confirmed by phone`}
+                  </dd>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-border/60 pt-2 text-lg">
+                <dt className="font-bold">{totalLabel}</dt>
+                <dd className="font-price text-foreground">{formatRs(cart.subtotal)}</dd>
+              </div>
+            </dl>
+            {feePending && (
+              <p className="rounded-xl bg-surface p-3 text-xs text-muted-foreground">
+                The delivery charge depends on your location. We'll tell you the exact amount when
+                we call to confirm, before anything is prepared.
+              </p>
+            )}
+
+            {isBelowMin && (
+              <div className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs text-foreground">
+                <p className="font-semibold">Minimum delivery order is Rs. {MIN_ORDER_DELIVERY}.</p>
+                <p className="mt-1">
+                  Add Rs. {diffMin} more, or{" "}
+                  <button
+                    type="button"
+                    onClick={() => cart.setOrderType("collection")}
+                    className="inline-flex min-h-6 cursor-pointer items-center font-bold text-primary-link underline"
+                  >
+                    switch to pickup (no minimum)
+                  </button>
+                  .
+                </p>
               </div>
             )}
-            <div className="flex justify-between text-lg pt-2 border-t border-border/60">
-              <dt className="font-bold">Total</dt>
-              <dd className="font-price font-bold text-primary-text">{formatRs(cart.subtotal)}</dd>
-            </div>
-          </dl>
-          {type === "delivery" && (
-            <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted-foreground">
-              {freeDelivery
-                ? "Delivery is free on this order."
-                : `Delivery charges (from Rs. ${DELIVERY_FEE_FROM}) are confirmed by phone according to your exact location.`}
-            </p>
-          )}
 
-          {isBelowMin && (
-            <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
-              <p className="font-semibold">Minimum delivery order is Rs. {MIN_ORDER_DELIVERY}.</p>
-              <p className="mt-1">
-                Add Rs. {diffMin} more to reach minimum order, or{" "}
-                <button
-                  type="button"
-                  onClick={() => handleTypeChange("collection")}
-                  className="font-bold text-primary-text underline hover:text-primary cursor-pointer"
-                >
-                  switch to store pickup (no minimum)
-                </button>
-                .
-              </p>
-            </div>
-          )}
-
-          {serverError && (
-            <p
-              role="alert"
-              className="mt-4 rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {serverError}
-            </p>
-          )}
-          <Button
-            type="submit"
-            variant="pill"
-            size="lg"
-            className="mt-5 w-full min-h-12 font-bold text-base shadow-card"
-            disabled={submitting || isBelowMin}
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Placing Order…
-              </>
-            ) : isBelowMin ? (
-              `Add Rs. ${diffMin} more for delivery (min Rs. ${MIN_ORDER_DELIVERY})`
-            ) : !openNow ? (
-              "Pre-order for 12:00 PM"
-            ) : (
-              "Place Order"
+            {serverError && (
+              <div
+                ref={errorRef}
+                tabIndex={-1}
+                role="alert"
+                className="rounded-xl border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive focus:outline-none"
+              >
+                {serverError}
+              </div>
             )}
-          </Button>
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Fast preparation & hot doorstep delivery.
-          </p>
+
+            <Button
+              type="submit"
+              variant="pill"
+              size="lg"
+              className="hidden min-h-12 w-full text-base font-bold lg:inline-flex"
+              disabled={submitting || isBelowMin}
+            >
+              {submitLabel}
+            </Button>
+          </div>
         </aside>
+
+        {/* Phones and tablets: the order button is always in reach */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lift backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-2xl items-center gap-3">
+            <div className="min-w-0 shrink-0">
+              <p className="text-[11px] font-semibold text-muted-foreground">{totalLabel}</p>
+              <p className="font-price text-lg text-foreground">{formatRs(cart.subtotal)}</p>
+            </div>
+            <Button
+              type="submit"
+              variant="pill"
+              size="lg"
+              className="min-h-12 flex-1 whitespace-normal text-sm font-bold"
+              disabled={submitting || isBelowMin}
+            >
+              {submitting
+                ? submitLabel
+                : isBelowMin
+                  ? `Add Rs. ${diffMin} more for delivery`
+                  : "Place Order"}
+            </Button>
+          </div>
+        </div>
       </form>
     </SiteLayout>
+  );
+}
+
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-card sm:p-6">
+      <h2 className="font-display text-lg normal-case tracking-normal text-foreground">{title}</h2>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Notice({
+  icon,
+  title,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm text-foreground">
+      <span className="mt-0.5 shrink-0 text-warning-foreground">{icon}</span>
+      <div>
+        <p className="font-bold">{title}</p>
+        <p className="mt-0.5 text-xs leading-relaxed">{children}</p>
+      </div>
+    </div>
   );
 }
 
 function Field({
   id,
   label,
+  required = false,
+  hint,
   error,
   className,
   children,
 }: {
   id: string;
   label: string;
+  required?: boolean;
+  hint?: string;
   error?: string | undefined;
   className?: string;
   children: React.ReactNode;
 }) {
+  const key = id.replace(/^field-/, "");
   return (
     <div className={cn("space-y-1.5", className)}>
       <label htmlFor={id} className="block text-sm font-semibold text-foreground">
         {label}
+        {required && (
+          <span className="text-destructive" aria-hidden>
+            {" "}
+            *
+          </span>
+        )}
       </label>
       {children}
-      {error && (
-        <p
-          id={`err-${id.replace(/^field-/, "")}`}
-          role="alert"
-          className="text-xs font-semibold text-destructive"
-        >
+      {error ? (
+        <p id={`err-${key}`} className="text-xs font-semibold text-destructive">
           {error}
         </p>
+      ) : (
+        hint && (
+          <p id={`hint-${key}`} className="text-xs text-muted-foreground">
+            {hint}
+          </p>
+        )
       )}
     </div>
   );

@@ -33,7 +33,7 @@ export function PageHero({
     <section className="relative overflow-hidden bg-hero">
       <img
         src={image}
-        alt="YUMBOX fresh food"
+        alt=""
         width={1600}
         height={912}
         fetchPriority="high"
@@ -49,7 +49,7 @@ export function PageHero({
         >
           {title}
           <br />
-          <span className="font-script inline-block pb-1 text-primary">{highlight}</span>
+          <span className="font-script inline-block pb-1 text-primary-text">{highlight}</span>
         </H>
         <p
           className={`mt-4 max-w-[28rem] text-sm sm:text-base leading-relaxed text-muted-foreground ${compactMobile ? "hidden md:block" : ""}`}
@@ -60,10 +60,9 @@ export function PageHero({
         {mobileImage && (
           <img
             src={mobSrc}
-            alt="YUMBOX fresh food"
+            alt=""
             width={800}
             height={456}
-            fetchPriority="high"
             decoding="async"
             className="-mx-4 mt-8 -mb-10 aspect-[16/10] w-[calc(100%+2rem)] max-w-none object-cover object-right md:hidden"
           />

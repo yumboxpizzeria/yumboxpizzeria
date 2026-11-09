@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { normalizePkMobile } from "@/lib/phone";
 
 export type OrderStatus =
   "pending" | "accepted" | "preparing" | "ready" | "out_for_delivery" | "completed" | "cancelled";
@@ -59,7 +60,8 @@ export async function getOrderByToken(token: string) {
 export async function trackOrder(orderNumber: string, phone: string) {
   const { data, error } = await supabase.rpc("track_order", {
     _order_number: orderNumber,
-    _phone: phone,
+    // Same normalisation as checkout, so "3001234567" or "+92 300…" find the order too.
+    _phone: normalizePkMobile(phone),
   });
   if (error) throw error;
   return data as unknown as OrderSummary | null;

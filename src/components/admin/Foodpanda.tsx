@@ -24,7 +24,7 @@ export function Foodpanda() {
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="border-pink-500/30 bg-pink-500/10 text-pink-600 font-bold px-2.5 py-0.5">
-                <Clock className="mr-1 h-3 w-3 animate-spin" /> Coming Soon
+                <Clock className="mr-1 h-3 w-3" aria-hidden /> Coming Soon
               </Badge>
               <Badge variant="secondary" className="font-semibold text-xs">
                 Accrual & Settlement Architecture
@@ -111,7 +111,7 @@ export function Foodpanda() {
 
           <Card className="border-pink-500/30 bg-pink-500/5 col-span-2 sm:col-span-1">
             <CardHeader className="p-4 pb-2">
-              <CardDescription className="text-xs font-bold text-pink-700 dark:text-pink-300">
+              <CardDescription className="text-xs font-bold text-pink-700">
                 Outstanding Receivable
               </CardDescription>
               <CardTitle className="font-display text-xl sm:text-2xl font-bold text-pink-600">
@@ -200,3 +200,4 @@ export function Foodpanda() {
     </div>
   );
 }
+
