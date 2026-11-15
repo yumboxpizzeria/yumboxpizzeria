@@ -15,11 +15,12 @@ import { Button } from "@/components/ui/button";
 import { settingsQuery } from "@/lib/menu";
 import { GOOGLE_REVIEWS_URL, GOOGLE_MAPS_URL } from "@/lib/config";
 import { telHref, useOpenNow, useShop } from "@/lib/shop";
-import { pageHead } from "@/lib/seo";
+import { PUBLIC_PAGE_CACHE, pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import storefront from "@/assets/brand/yumbox-storefront-720.webp";
 
 export const Route = createFileRoute("/contact")({
+  headers: () => ({ ...PUBLIC_PAGE_CACHE }),
   head: () =>
     pageHead({
       path: "/contact",

@@ -3,12 +3,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { SiteLayout, SectionTitle } from "@/components/site/SiteLayout";
 import { DealCard } from "@/components/site/DealCard";
 import { PageHero } from "@/components/site/PageHero";
-import { Button } from "@/components/ui/button";
 import { dealsQuery, menuQuery, settingsQuery } from "@/lib/menu";
-import { pageHead } from "@/lib/seo";
+import { PUBLIC_PAGE_CACHE, pageHead } from "@/lib/seo";
 import hero from "@/assets/hero.webp";
 
 export const Route = createFileRoute("/deals")({
+  headers: () => ({ ...PUBLIC_PAGE_CACHE }),
   head: () =>
     pageHead({
       path: "/deals",
@@ -30,23 +30,31 @@ function DealsPage() {
   const [first, ...rest] = data;
   return (
     <SiteLayout>
-      <PageHero
-        eyebrow="YUMBOX deals"
-        title="Best Deals"
-        highlight="In Peshawar"
-        image={hero}
-        compactMobile
-        text="Pizza, wings, burgers and drinks bundled together. More food for less."
-      >
-        <Button asChild variant="pill" size="lg" className="min-h-12 px-7 font-bold">
-          <Link to="/menu">Browse the full menu</Link>
-        </Button>
-      </PageHero>
-      <div className="mx-auto max-w-7xl px-4 pb-4 pt-10 sm:px-6 md:pt-14 lg:px-8">
-        <SectionTitle
-          title="All deals"
-          tagline={`${data.length} ${data.length === 1 ? "deal" : "deals"} · choose your flavours when you add`}
+      {/* Tablets and desktop get the full hero. Phones (where ad visitors land) skip it so the
+          first deal, its price and its button are on the first screen. */}
+      <div className="hidden md:block">
+        <PageHero
+          eyebrow="YUMBOX deals"
+          title="Best Deals"
+          highlight="In Peshawar"
+          image={hero}
+          text="Pizza, wings, burgers and drinks bundled together. More food for less."
         />
+      </div>
+      <div className="mx-auto max-w-7xl px-4 pb-4 pt-4 sm:px-6 md:pt-14 lg:px-8">
+        <div className="md:hidden">
+          <SectionTitle
+            as="h1"
+            title="Deals"
+            tagline={`${data.length} deals · pick your flavours, order in a minute`}
+          />
+        </div>
+        <div className="hidden md:block">
+          <SectionTitle
+            title="All deals"
+            tagline={`${data.length} ${data.length === 1 ? "deal" : "deals"} · choose your flavours when you add`}
+          />
+        </div>
         {data.length === 0 ? (
           <p className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">
             No deals are running right now.{" "}

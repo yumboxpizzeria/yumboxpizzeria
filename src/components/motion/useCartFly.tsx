@@ -1,21 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useCallback } from "react";
 
-interface Flight {
-  id: number;
-  startX: number;
-  startY: number;
-  deltaX: number;
-  deltaY: number;
-  image?: string | undefined;
-}
-
-// One shared flight list for the whole page, rendered by a single <CartFlyLayer /> in the
-// site layout. Cards only call triggerFly; they no longer each own a portal and state.
-let flights: Flight[] = [];
-const listeners = new Set<(f: Flight[]) => void>();
-const emit = () => listeners.forEach((l) => l(flights));
+/**
+ * "Added to cart" animation: a small food thumbnail arcs from the tapped button to the cart.
+ *
+ * Uses the browser's built-in Web Animations API (no animation library), so it adds no
+ * JavaScript to the page bundle and never delays the first tap. Skipped entirely for people
+ * who prefer reduced motion.
+ */
 
 function targetPoint() {
   const mobileBar = document.getElementById("mobile-cart-bar");
@@ -30,83 +21,60 @@ function targetPoint() {
     : { x: window.innerWidth - 45, y: 35 };
 }
 
-export function useCartFly() {
-  const prefersReduced = useReducedMotion();
-  const triggerFly = useCallback(
-    (startElement: HTMLElement | null, image?: string) => {
-      if (prefersReduced || !startElement || typeof window === "undefined") return;
-      const s = startElement.getBoundingClientRect();
-      const startX = s.left + s.width / 2;
-      const startY = s.top + s.height / 2;
-      const t = targetPoint();
-      flights = [
-        ...flights,
-        {
-          id: Date.now() + Math.random(),
-          startX,
-          startY,
-          deltaX: t.x - startX,
-          deltaY: t.y - startY,
-          image,
-        },
-      ];
-      emit();
-    },
-    [prefersReduced],
+export function flyToCart(startElement: HTMLElement | null, image?: string) {
+  if (typeof window === "undefined" || !startElement) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const s = startElement.getBoundingClientRect();
+  const startX = s.left + s.width / 2;
+  const startY = s.top + s.height / 2;
+  const t = targetPoint();
+  const dx = t.x - startX;
+  const dy = t.y - startY;
+  const midY = dy < 0 ? dy * 0.5 - 50 : -60;
+
+  const el = document.createElement("div");
+  el.setAttribute("aria-hidden", "true");
+  el.className =
+    "pointer-events-none fixed z-[9999] flex h-11 w-11 items-center justify-center rounded-full bg-white p-1 shadow-2xl ring-2 ring-primary";
+  el.style.left = `${startX - 22}px`;
+  el.style.top = `${startY - 22}px`;
+  if (image) {
+    const img = document.createElement("img");
+    img.src = image;
+    img.alt = "";
+    img.className = "h-full w-full rounded-full object-cover";
+    el.appendChild(img);
+  } else {
+    const dot = document.createElement("div");
+    dot.className = "h-4 w-4 rounded-full bg-primary";
+    el.appendChild(dot);
+  }
+  document.body.appendChild(el);
+
+  const anim = el.animate(
+    [
+      { transform: "translate(0px, 0px) scale(0.8)", opacity: 0 },
+      {
+        transform: `translate(${dx * 0.1}px, ${midY * 0.4}px) scale(1.05)`,
+        opacity: 1,
+        offset: 0.1,
+      },
+      {
+        transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) scale(0.4)`,
+        opacity: 0.95,
+        offset: 0.85,
+      },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.28)`, opacity: 0 },
+    ],
+    { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   );
-  return { triggerFly };
+  const cleanup = () => el.remove();
+  anim.onfinish = cleanup;
+  anim.oncancel = cleanup;
 }
 
-/** Renders every in-flight "added to cart" animation. Mount once per page layout. */
-export function CartFlyLayer() {
-  const [list, setList] = useState<Flight[]>([]);
-  useEffect(() => {
-    listeners.add(setList);
-    return () => {
-      listeners.delete(setList);
-    };
-  }, []);
-  if (list.length === 0 || typeof document === "undefined") return null;
-  const done = (id: number) => {
-    flights = flights.filter((f) => f.id !== id);
-    emit();
-  };
-  return createPortal(
-    <div className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden" aria-hidden="true">
-      <AnimatePresence>
-        {list.map((f) => {
-          const midY = f.deltaY < 0 ? f.deltaY * 0.5 - 50 : -60;
-          return (
-            <motion.div
-              key={f.id}
-              initial={{ x: 0, y: 0, scale: 0.8, opacity: 0 }}
-              animate={{
-                x: f.deltaX,
-                y: [0, midY, f.deltaY],
-                scale: [0.8, 1.05, 0.28],
-                opacity: [0, 1, 0.95, 0],
-              }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], times: [0, 0.1, 0.85, 1] }}
-              onAnimationComplete={() => done(f.id)}
-              style={{
-                position: "fixed",
-                left: f.startX - 22,
-                top: f.startY - 22,
-                width: 44,
-                height: 44,
-              }}
-              className="flex items-center justify-center rounded-full bg-white p-1 shadow-2xl ring-2 ring-primary"
-            >
-              {f.image ? (
-                <img src={f.image} alt="" className="h-full w-full rounded-full object-cover" />
-              ) : (
-                <div className="h-4 w-4 rounded-full bg-primary" />
-              )}
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
-    </div>,
-    document.body,
-  );
+/** Hook form kept for existing callers. */
+export function useCartFly() {
+  const triggerFly = useCallback(flyToCart, []);
+  return { triggerFly };
 }

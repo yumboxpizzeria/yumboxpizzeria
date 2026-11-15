@@ -45,7 +45,7 @@ export function PageHero({
       >
         <p className="eyebrow">{eyebrow}</p>
         <H
-          className={`mt-3 font-extrabold uppercase leading-[1.05] tracking-[0.01em] text-foreground ${tall ? "text-[38px] sm:text-5xl lg:text-[60px]" : "text-3xl sm:text-4xl lg:text-5xl"}`}
+          className={`mt-3 font-extrabold leading-[1.05] tracking-tight text-foreground ${tall ? "text-[38px] sm:text-5xl lg:text-[60px]" : "text-3xl sm:text-4xl lg:text-5xl"}`}
         >
           {title}
           <br />

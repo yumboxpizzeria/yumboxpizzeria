@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Minus, Plus, Trash2, MessageCircle, Clock, Bike, Store } from "lucide-react";
-import { toast } from "sonner";
 import emptyCart from "@/assets/cart-empty.webp";
 import {
   Sheet,
@@ -133,7 +132,6 @@ function Addons() {
                     value: price,
                     source: "cart_addon",
                   });
-                  toast.success(`${p.name} added`);
                 }}
                 aria-label={`Add ${p.name} for ${formatRs(price)}`}
                 className="flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border border-primary-cta px-3 text-sm font-bold text-primary-text transition-colors hover:bg-primary-cta hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

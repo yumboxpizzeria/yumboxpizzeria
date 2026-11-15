@@ -52,6 +52,7 @@ function Tile({ image, label, active }: { image: string; label: string; active: 
           src={cardImage(image)}
           alt=""
           loading="lazy"
+          fetchPriority="low"
           decoding="async"
           width={96}
           height={96}

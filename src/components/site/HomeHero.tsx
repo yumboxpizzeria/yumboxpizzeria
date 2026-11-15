@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ShoppingBag, ChevronRight, Check, Plus, Clock } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
 import {
@@ -101,7 +100,7 @@ export function HomeHero({ products, categories }: HomeHeroProps) {
             </span>
           </p>
 
-          <h1 className="mt-3 text-[34px] font-extrabold uppercase leading-[1.04] tracking-tight text-foreground sm:text-5xl lg:text-[52px] xl:text-[60px]">
+          <h1 className="mt-3 text-[36px] font-extrabold leading-[1.02] tracking-tight text-foreground sm:text-5xl lg:text-[52px] xl:text-[60px]">
             Pizza &amp; Burgers
             <span className="sr-only">, </span>
             <span className="mt-1 block font-script text-[34px] leading-normal text-primary-text sm:mt-2 sm:text-5xl lg:text-[56px] xl:text-[64px]">
@@ -223,9 +222,6 @@ function HeroFeaturedCard({
       image: img,
     });
     trackEvent("add_to_cart", { item_name: product.name, id: product.id, value: unitPrice });
-    toast.success(`${product.name} added to cart`, {
-      action: { label: "View Cart", onClick: () => cart.setOpen(true) },
-    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };

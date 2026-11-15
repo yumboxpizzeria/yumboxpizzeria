@@ -7,11 +7,12 @@ import { menuQuery, settingsQuery } from "@/lib/menu";
 import { buildCategoryTabs } from "@/components/site/CategoryTabs";
 import { categoryFoodImage, isPhotoAsset, cardImage } from "@/lib/images";
 import { telHref, useShop } from "@/lib/shop";
-import { pageHead } from "@/lib/seo";
+import { PUBLIC_PAGE_CACHE, pageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import storefront from "@/assets/brand/yumbox-storefront-720.webp";
 
 export const Route = createFileRoute("/about")({
+  headers: () => ({ ...PUBLIC_PAGE_CACHE }),
   head: () =>
     pageHead({
       path: "/about",
@@ -97,6 +98,7 @@ function About() {
                     src={cardImage(img)}
                     alt=""
                     loading="lazy"
+                    fetchPriority="low"
                     width={640}
                     height={480}
                     className={cn(

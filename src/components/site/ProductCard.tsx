@@ -17,10 +17,42 @@ import { cn } from "@/lib/utils";
 import { useCartFly } from "@/components/motion/useCartFly";
 import { CheckChips, RadioChips } from "./ChoiceChips";
 
+/**
+ * Labels the owner already writes at the start of a description in Admin → Menu
+ * ("YumBox Special. …", "Top selling. …", "Extra spicy. …"). Shown as a small badge instead of
+ * eating the one-line preview. Nothing is invented: no prefix, no badge.
+ */
+const BADGES = [
+  { re: /^yumbox special\.?\s*/i, label: "Signature" },
+  { re: /^top selling\.?\s*/i, label: "Top seller" },
+  { re: /^extra spicy\.?\s*/i, label: "Spicy" },
+] as const;
+
+export function productBadge(product: Product): string | null {
+  const d = product.description?.trim() ?? "";
+  return BADGES.find((b) => b.re.test(d))?.label ?? null;
+}
+
+export function ProductBadge({ label }: { label: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-bold",
+        label === "Spicy"
+          ? "bg-destructive/10 text-destructive"
+          : "bg-primary-soft text-primary-text",
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 /** Description shown on cards and in the dialog: the menu's own text, else what can be chosen. */
 export function getProductInfoText(product: Product): string {
-  const d = product.description?.trim();
-  if (d) return d;
+  let d = product.description?.trim() ?? "";
+  for (const b of BADGES) d = d.replace(b.re, "");
+  if (d) return d.charAt(0).toUpperCase() + d.slice(1);
   if (product.variants.length > 1)
     return `Available in ${product.variants.map((v) => v.name).join(" · ")}.`;
   if (product.modifiers.length > 0)
@@ -38,10 +70,13 @@ const fitClass = (img: string, own: boolean) =>
 export function ProductCard({
   product,
   categorySlug,
+  layout = "card",
 }: {
   product: Product;
   categorySlug?: string | undefined;
   categoryName?: string | undefined;
+  /** "row": text-first menu row, photo only when the item has its own uploaded photo. */
+  layout?: "card" | "row";
 }) {
   const cart = useCart();
   const { triggerFly } = useCartFly();
@@ -76,12 +111,99 @@ export function ProductCard({
       image: img,
     });
     trackEvent("add_to_cart", { item_name: product.name, value: unitPrice });
-    toast.success(`${product.name} added to cart`, {
-      action: { label: "View Cart", onClick: () => cart.setOpen(true) },
-    });
     setAdded(true);
     setTimeout(() => setAdded(false), 1500);
   };
+
+  const badge = productBadge(product);
+  const addButton = (
+    <button
+      type="button"
+      disabled={!available}
+      onClick={(e) => quickAdd(e.currentTarget)}
+      aria-label={
+        needsChoices
+          ? `Choose options for ${product.name}`
+          : `Add ${product.name} to cart for ${formatRs(from ?? 0)}`
+      }
+      className={cn(
+        "relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border shadow-2xs transition-[background-color,color,border-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50",
+        added
+          ? "border-success bg-success text-white"
+          : "border-primary-cta/35 bg-card text-primary-text hover:border-primary-cta hover:bg-primary-cta hover:text-white",
+      )}
+    >
+      {added ? <Check className="h-5 w-5" aria-hidden /> : <Plus className="h-5 w-5" aria-hidden />}
+    </button>
+  );
+  const price = (
+    <span className="min-w-0 leading-tight">
+      {from !== null && product.variants.length > 1 && (
+        <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          From
+        </span>
+      )}
+      <span className="block whitespace-nowrap font-price text-[15px] text-foreground sm:text-base">
+        {from === null ? "Unavailable" : formatRs(from)}
+      </span>
+    </span>
+  );
+  const title = (
+    // The whole card opens the details: the button's ::after stretches over the card.
+    <button
+      type="button"
+      onClick={openDetails}
+      className="cursor-pointer text-left transition-colors after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-primary-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+      aria-haspopup="dialog"
+    >
+      {product.name}
+    </button>
+  );
+
+  if (layout === "row") {
+    return (
+      <article className="group relative flex h-full gap-3.5 rounded-2xl border border-border/70 bg-card p-3.5 shadow-xs transition-[box-shadow,border-color] duration-200 hover:border-border hover:shadow-card sm:p-4">
+        {/* The item's own photo when staff have uploaded one; until then the category photo.
+            Uploading a real photo in Admin → Menu replaces it automatically. */}
+        <img
+          src={cardImage(img)}
+          alt=""
+          loading="lazy"
+          fetchPriority="low"
+          decoding="async"
+          width={96}
+          height={96}
+          onError={(e) => {
+            // Expired/missing upload: fall back to the category photo, then hide if that fails too.
+            const fallback = cardImage(categoryFoodImage(categorySlug, product.name));
+            if (e.currentTarget.src !== new URL(fallback, location.href).href) {
+              e.currentTarget.src = fallback;
+            } else {
+              e.currentTarget.style.display = "none";
+            }
+          }}
+          className={cn(
+            "h-24 w-24 shrink-0 rounded-xl bg-white",
+            fitClass(img, !!product.image_url),
+          )}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="font-display text-base leading-snug text-foreground">{title}</h3>
+            {badge && <ProductBadge label={badge} />}
+          </div>
+          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted-foreground">
+            {getProductInfoText(product)}
+          </p>
+          <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+            {price}
+            {addButton}
+          </div>
+        </div>
+        {open && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
+      </article>
+    );
+  }
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition-[transform,box-shadow] duration-200 ease-out focus-within:shadow-card hover:-translate-y-0.5 hover:shadow-card motion-reduce:transition-none motion-reduce:hover:translate-y-0">
@@ -90,6 +212,7 @@ export function ProductCard({
           src={cardImage(img)}
           alt=""
           loading="lazy"
+          fetchPriority="low"
           decoding="async"
           width={640}
           height={480}
@@ -104,17 +227,14 @@ export function ProductCard({
         />
       </div>
 
+      {badge && (
+        <span className="pointer-events-none absolute left-2.5 top-2.5 z-[1]">
+          <ProductBadge label={badge} />
+        </span>
+      )}
       <div className="px-3 pt-3">
         <h3 className="line-clamp-2 font-display text-[15px] leading-tight text-foreground sm:text-base">
-          {/* The whole card opens the details: the button's ::after stretches over the card. */}
-          <button
-            type="button"
-            onClick={openDetails}
-            className="cursor-pointer text-left transition-colors after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-primary-text focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
-            aria-haspopup="dialog"
-          >
-            {product.name}
-          </button>
+          {title}
         </h3>
         <p className="mt-1 line-clamp-1 text-xs leading-snug text-muted-foreground sm:line-clamp-2">
           {getProductInfoText(product)}
@@ -122,36 +242,8 @@ export function ProductCard({
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-1.5 px-3 pb-3 pt-2.5 sm:gap-2">
-        <span className="min-w-0 leading-tight">
-          {from !== null && product.variants.length > 1 && (
-            <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              From
-            </span>
-          )}
-          <span className="block whitespace-nowrap font-price text-[15px] text-foreground sm:text-base">
-            {from === null ? "Unavailable" : formatRs(from)}
-          </span>
-        </span>
-        <button
-          type="button"
-          disabled={!available}
-          onClick={(e) => quickAdd(e.currentTarget)}
-          aria-label={
-            needsChoices
-              ? `Choose options for ${product.name}`
-              : `Add ${product.name} to cart for ${formatRs(from ?? 0)}`
-          }
-          className={cn(
-            "relative z-10 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-white shadow-2xs transition-[background-color,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50",
-            added ? "bg-success" : "bg-primary-cta hover:bg-primary-cta-hover",
-          )}
-        >
-          {added ? (
-            <Check className="h-5 w-5" aria-hidden />
-          ) : (
-            <Plus className="h-5 w-5" aria-hidden />
-          )}
-        </button>
+        {price}
+        {addButton}
       </div>
 
       {open && <ProductDialog product={product} img={img} open={open} onOpenChange={setOpen} />}
@@ -223,9 +315,6 @@ export function ProductDialog({
       qty,
     );
     trackEvent("add_to_cart", { item_name: product.name, value: unit * qty });
-    toast.success(`${product.name} added to cart`, {
-      action: { label: "View Cart", onClick: () => cart.setOpen(true) },
-    });
     onOpenChange(false);
   };
 
@@ -242,7 +331,10 @@ export function ProductDialog({
           </div>
           <div className="p-5 sm:p-6">
             <DialogHeader className="text-left">
-              <DialogTitle className="font-display text-2xl">{product.name}</DialogTitle>
+              <div className="flex items-start justify-between gap-3">
+                <DialogTitle className="font-display text-2xl">{product.name}</DialogTitle>
+                {productBadge(product) && <ProductBadge label={productBadge(product)!} />}
+              </div>
               <DialogDescription className="mt-1 text-sm">
                 {getProductInfoText(product)}
               </DialogDescription>

@@ -19,6 +19,9 @@ export const getRouter = () => {
     context: { queryClient },
     scrollRestoration: true,
     defaultPreloadStaleTime: 30_000,
+    // Fetch a page's code and data as soon as a link to it is touched/hovered, so split pages
+    // (checkout, contact, tracking) open instantly.
+    defaultPreload: "intent",
     // Send the server's query cache (menu, deals, shop settings loaded by route loaders) to the
     // browser, so the first client render matches the server HTML exactly (no hydration
     // mismatch, no refetch flash).

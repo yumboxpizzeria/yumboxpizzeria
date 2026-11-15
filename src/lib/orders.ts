@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { publicDb } from "@/integrations/supabase/public";
 import { normalizePkMobile } from "@/lib/phone";
 
 export type OrderStatus =
@@ -53,12 +53,12 @@ export function stepIndex(s: OrderStatus): number {
 }
 
 export async function getOrderByToken(token: string) {
-  const { data, error } = await supabase.rpc("get_order_by_token", { _token: token });
+  const { data, error } = await publicDb().rpc("get_order_by_token", { _token: token });
   if (error) throw error;
   return data as unknown as OrderSummary | null;
 }
 export async function trackOrder(orderNumber: string, phone: string) {
-  const { data, error } = await supabase.rpc("track_order", {
+  const { data, error } = await publicDb().rpc("track_order", {
     _order_number: orderNumber,
     // Same normalisation as checkout, so "3001234567" or "+92 300…" find the order too.
     _phone: normalizePkMobile(phone),

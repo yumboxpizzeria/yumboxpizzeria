@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { X, ShoppingCart } from "lucide-react";
-import { toast } from "sonner";
 import { dealsQuery, formatRs, menuQuery } from "@/lib/menu";
-import { dealImage, cardImage } from "@/lib/images";
+import { dealImage } from "@/lib/images";
 import { useCart } from "@/lib/cart";
 import { getDealConfigurableSlots } from "@/lib/dealsConfig";
 import { cn } from "@/lib/utils";
 import { DealOptionsDialog } from "./DealOptionsDialog";
+import { DealVisual } from "./DealVisual";
 
 const SEEN_KEY = "yumbox-deal-seen";
 const SNOOZE_MS = 24 * 60 * 60 * 1000; // once per day
@@ -76,9 +76,6 @@ export function DealPopup() {
       unitPrice: deal.price,
       image: img,
     });
-    toast.success(`${deal.name} added to cart`, {
-      action: { label: "View Cart", onClick: () => cart.setOpen(true) },
-    });
     dismiss();
   };
 
@@ -119,21 +116,14 @@ export function DealPopup() {
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
-          <img
-            src={cardImage(img)}
-            alt=""
-            width={64}
-            height={64}
-            className={cn(
-              "h-16 w-16 shrink-0 rounded-xl bg-white",
-              deal.image_url ? "object-cover" : "object-contain p-1 mix-blend-multiply",
-            )}
-          />
+          <span className="h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+            <DealVisual deal={deal} compact />
+          </span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary-text">
               Today's deal
             </p>
-            <p className="truncate font-heading text-base uppercase leading-tight text-foreground">
+            <p className="truncate font-heading text-base leading-tight text-foreground">
               {deal.name}
             </p>
             <div className="mt-1.5 flex items-center gap-2">

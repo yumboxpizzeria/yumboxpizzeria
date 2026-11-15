@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { Loader2, MapPin, Bike, Store, Clock, ChevronDown, AlertCircle } from "lucide-react";
 import { SiteLayout } from "@/components/site/SiteLayout";
@@ -9,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/lib/cart";
-import { formatRs } from "@/lib/menu";
+import { dealsQuery, formatRs, menuQuery } from "@/lib/menu";
+import { dealLineFromChoices } from "@/lib/dealOrder";
 import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
 import { useFreeDelivery } from "@/lib/delivery";
 import { useOpenNow, useShop } from "@/lib/shop";
@@ -17,10 +19,26 @@ import { normalizePkMobile } from "@/lib/phone";
 import { friendlyOrderError } from "@/lib/errors";
 import { trackEvent } from "@/lib/analytics";
 import { pageHead } from "@/lib/seo";
-import { supabase } from "@/integrations/supabase/client";
+import { publicDb } from "@/integrations/supabase/public";
 import { cn } from "@/lib/utils";
 
+const text = z
+  .union([z.string(), z.number()])
+  .transform((v) => String(v))
+  .optional();
+
 export const Route = createFileRoute("/checkout")({
+  // Deal landing pages submit here as a plain form (works before JavaScript loads):
+  // /checkout?add=<deal-slug>&o0=<choice>&o1=<choice>
+  validateSearch: z.object({ add: text, o0: text, o1: text, o2: text }),
+  loaderDeps: ({ search }) => ({ add: search.add }),
+  loader: async ({ context, deps }) => {
+    if (!deps.add) return;
+    await Promise.all([
+      context.queryClient.ensureQueryData(dealsQuery),
+      context.queryClient.ensureQueryData(menuQuery),
+    ]);
+  },
   head: () =>
     pageHead({
       path: "/checkout",
@@ -73,6 +91,39 @@ function Checkout() {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [idemKey] = useState(() => crypto.randomUUID());
   const errorRef = useRef<HTMLDivElement>(null);
+  const search = Route.useSearch();
+  const [pendingAdd, setPendingAdd] = useState(!!search.add);
+  const deals = useQuery({ ...dealsQuery, enabled: !!search.add });
+  const menu = useQuery({ ...menuQuery, enabled: !!search.add });
+
+  // A deal landing form submitted before JavaScript was ready: add that deal now, with the
+  // choices re-checked against the live menu, then clean the address bar.
+  useEffect(() => {
+    if (!pendingAdd || !cart.loaded || !deals.data || !menu.data) return;
+    const deal = deals.data.find((d) => d.slug === search.add);
+    const line =
+      deal &&
+      dealLineFromChoices(deal, menu.data.products, menu.data.categories, [
+        search.o0,
+        search.o1,
+        search.o2,
+      ]);
+    setPendingAdd(false);
+    if (deal && line) {
+      cart.add(line);
+      trackEvent("add_to_cart", {
+        item_name: deal.name,
+        id: deal.id,
+        value: deal.price,
+        source: "deal_landing",
+      });
+      navigate({ to: "/checkout", search: {}, replace: true });
+    } else if (deal) {
+      navigate({ to: "/deal/$slug", params: { slug: deal.slug }, replace: true });
+    } else {
+      navigate({ to: "/deals", replace: true });
+    }
+  }, [pendingAdd, cart, deals.data, menu.data, search, navigate]);
 
   // Opt-in "remember my details" lives only on this device.
   useEffect(() => {
@@ -97,7 +148,7 @@ function Checkout() {
     (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (!cart.loaded) {
+  if (!cart.loaded || pendingAdd) {
     return (
       <SiteLayout>
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8" aria-busy="true">
@@ -177,7 +228,7 @@ function Checkout() {
     }
 
     setSubmitting(true);
-    const { data, error } = await supabase.rpc("place_order", {
+    const { data, error } = await publicDb().rpc("place_order", {
       p: {
         idempotency_key: idemKey,
         order_type: type,

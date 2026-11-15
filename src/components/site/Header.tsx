@@ -54,26 +54,26 @@ export function AnnouncementBar() {
   const dealText = a.text.replace(/^\p{Extended_Pictographic}️?\s*/u, "");
 
   return (
-    <aside aria-label="Announcement" className="bg-primary text-secondary">
+    <aside aria-label="Announcement" className="bg-secondary text-secondary-foreground">
       <div className="mx-auto flex min-h-10 max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-sm font-semibold sm:px-6 lg:px-8">
         <Link
           to="/deals"
           className="group flex min-h-8 min-w-0 items-center gap-2 hover:opacity-95"
           aria-label={`${dealText}. View deals.`}
         >
-          <Tag className="h-4 w-4 shrink-0" aria-hidden />
+          <Tag className="h-4 w-4 shrink-0 text-primary" aria-hidden />
           <span className="truncate">{dealText}</span>
-          <span className="hidden shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground sm:inline-flex">
+          <span className="hidden shrink-0 rounded-full bg-primary-cta px-2.5 py-0.5 text-xs font-bold text-white sm:inline-flex">
             View deals →
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-3 text-xs sm:text-sm">
           {open !== null && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/45 px-2.5 py-0.5 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold">
               <span
                 className={cn(
                   "h-2 w-2 rounded-full",
-                  open ? "bg-emerald-800 motion-safe:animate-pulse" : "bg-amber-900",
+                  open ? "bg-emerald-400 motion-safe:animate-pulse" : "bg-amber-400",
                 )}
                 aria-hidden
               />
@@ -81,7 +81,7 @@ export function AnnouncementBar() {
             </span>
           )}
           {a.subtext && (
-            <span className="hidden items-center gap-1.5 lg:flex">
+            <span className="hidden items-center gap-1.5 text-secondary-foreground/80 lg:flex">
               <MapPin className="h-3.5 w-3.5" aria-hidden />
               {a.subtext}
             </span>

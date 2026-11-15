@@ -10,9 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { statusLabel, trackOrder } from "@/lib/orders";
 import { isPkMobile, normalizePkMobile } from "@/lib/phone";
-import { pageHead } from "@/lib/seo";
+import { PUBLIC_PAGE_CACHE, pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/track-order")({
+  headers: () => ({ ...PUBLIC_PAGE_CACHE }),
   validateSearch: z.object({ order: z.string().optional() }),
   head: () =>
     pageHead({

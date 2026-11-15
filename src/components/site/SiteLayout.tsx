@@ -5,7 +5,6 @@ import { formatRs } from "@/lib/menu";
 import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { PageTransition } from "@/components/motion/PageTransition";
-import { CartFlyLayer } from "@/components/motion/useCartFly";
 import { CartSheet } from "./CartSheet";
 import { DealPopup } from "./DealPopup";
 import { AnnouncementBar, Header } from "./Header";
@@ -81,14 +80,16 @@ export function SiteLayout({
       </main>
       <Footer />
       {!hideCartBar && <StickyMobileCartBar />}
+      <p className="sr-only" role="status" aria-live="polite">
+        {cart.announcement}
+      </p>
       <CartSheet />
       <DealPopup />
-      <CartFlyLayer />
     </div>
   );
 }
 
-/** Section heading: short orange rule above an uppercase title, optional action on the right. */
+/** Section heading: short orange rule above the title, optional action on the right. */
 export function SectionTitle({
   title,
   tagline,

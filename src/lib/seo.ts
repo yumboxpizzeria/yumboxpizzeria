@@ -8,6 +8,17 @@ export const SITE_URL = (
 const absolute = (path: string) => (/^https?:\/\//.test(path) ? path : `${SITE_URL}${path}`);
 
 /**
+ * CDN caching for public pages (menu, deals, landing pages). Their HTML is the same for every
+ * visitor (cart and "open now" are worked out in the browser), so Vercel's edge can serve it in
+ * milliseconds instead of rebuilding it in the function region for each ad click.
+ * Fresh for 60s, then served stale while a new copy is built in the background (max 10 min).
+ * Prices are always re-checked by the database when an order is placed.
+ */
+export const PUBLIC_PAGE_CACHE = {
+  "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600",
+} as const;
+
+/**
  * Title, description, Open Graph/Twitter tags and exactly one canonical link for a route.
  * Private or per-visitor pages pass `noindex` and get no canonical.
  */

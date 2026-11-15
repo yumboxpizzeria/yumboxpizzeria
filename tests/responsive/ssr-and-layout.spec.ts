@@ -67,7 +67,8 @@ for (const width of widths) {
     test(`no horizontal overflow on ${path} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
-      await expect(page.locator("h1").first()).toBeVisible();
+      // Some pages show a different h1 on phones and desktop (the other one is display:none).
+      await expect(page.locator("h1:visible").first()).toBeVisible();
       const offenders = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;
         return [...document.querySelectorAll("main *")]

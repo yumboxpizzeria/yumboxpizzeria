@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { publicDb } from "@/integrations/supabase/public";
 
 export type Category = {
   id: string;
@@ -58,19 +58,19 @@ export const menuQuery = queryOptions({
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
     const [cats, prods, mods] = await Promise.all([
-      supabase
+      publicDb()
         .from("categories")
         .select("id,name,slug,icon,sort_order")
         .eq("is_active", true)
         .order("sort_order"),
-      supabase
+      publicDb()
         .from("products")
         .select(
           "id,category_id,name,slug,description,image_url,base_price,sort_order,product_variants(id,name,price,sort_order),product_modifiers(modifier_id)",
         )
         .eq("is_active", true)
         .order("sort_order"),
-      supabase
+      publicDb()
         .from("modifiers")
         .select("id,name,max_select,modifier_options(id,name,price,sort_order)")
         .eq("is_active", true),
@@ -112,7 +112,7 @@ export const dealsQuery = queryOptions({
   staleTime: PUBLIC_STALE_TIME,
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
-    const { data, error } = await supabase
+    const { data, error } = await publicDb()
       .from("deals")
       .select("id,name,slug,description,price,image_url")
       .eq("is_active", true)
@@ -127,7 +127,7 @@ export const areasQuery = queryOptions({
   staleTime: PUBLIC_STALE_TIME,
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
-    const { data, error } = await supabase
+    const { data, error } = await publicDb()
       .from("delivery_areas")
       .select("id,name,fee")
       .eq("is_active", true)
@@ -143,7 +143,7 @@ export const settingsQuery = queryOptions({
   staleTime: PUBLIC_STALE_TIME,
   gcTime: PUBLIC_GC_TIME,
   queryFn: async () => {
-    const { data, error } = await supabase
+    const { data, error } = await publicDb()
       .from("settings")
       .select("key,value")
       .in("key", ["announcement", "shop"]);

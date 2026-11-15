@@ -31,6 +31,8 @@ type CartCtx = {
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
+  /** Polite screen-reader message for the latest add ("Zinger Burger added to cart"). */
+  announcement: string;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
@@ -102,6 +104,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [orderType, setOrderTypeState] = useState<"delivery" | "collection">("delivery");
   const [loaded, setLoaded] = useState(false);
   const [repriced, setRepriced] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
 
   useEffect(() => {
     try {
@@ -164,8 +167,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       orderType,
       setOrderType,
       setOpen,
+      announcement,
       add: (line, qty = 1) => {
         const key = cartLineKey(line);
+        // A trailing zero-width space alternates so repeating the same item is announced again.
+        setAnnouncement(
+          (prev) =>
+            `${qty > 1 ? `${qty} × ` : ""}${line.name} added to cart${prev.endsWith("\u200b") ? "" : "\u200b"}`,
+        );
         setLines((prev) => {
           const ex = prev.find((l) => l.key === key);
           if (ex)
@@ -187,7 +196,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       clear: () => setLines([]),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lines, open, orderType, loaded],
+    [lines, open, orderType, loaded, announcement],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { PrivacyContent } from "@/components/site/LegalContent";
 import { settingsQuery } from "@/lib/menu";
-import { pageHead } from "@/lib/seo";
+import { PUBLIC_PAGE_CACHE, pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
+  headers: () => ({ ...PUBLIC_PAGE_CACHE }),
   head: () =>
     pageHead({
       path: "/privacy",

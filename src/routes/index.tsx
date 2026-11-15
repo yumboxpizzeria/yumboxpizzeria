@@ -11,9 +11,10 @@ import { dealsQuery, menuQuery, onePerCategory, settingsQuery } from "@/lib/menu
 import { DELIVERY_FEE_FROM, MIN_ORDER_DELIVERY } from "@/lib/config";
 import { useFreeDelivery } from "@/lib/delivery";
 import { useShop } from "@/lib/shop";
-import { pageHead } from "@/lib/seo";
+import { PUBLIC_PAGE_CACHE, pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
+  headers: () => ({ ...PUBLIC_PAGE_CACHE }),
   head: () => {
     const head = pageHead({
       path: "/",
@@ -124,7 +125,7 @@ function Home() {
 
       <section className="mt-16 bg-secondary text-secondary-foreground md:mt-20">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 md:py-16 lg:px-8">
-          <h2 className="max-w-xl text-[28px] font-extrabold uppercase leading-tight text-secondary-foreground sm:text-4xl lg:text-[42px]">
+          <h2 className="max-w-xl text-[28px] font-extrabold leading-tight text-secondary-foreground sm:text-4xl lg:text-[42px]">
             Fast food, done <span className="font-script text-primary">properly.</span>
           </h2>
           <ul className="mt-10 grid gap-y-8 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-secondary-foreground/15">

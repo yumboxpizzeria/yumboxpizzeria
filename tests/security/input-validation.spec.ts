@@ -69,9 +69,12 @@ test.describe("Security, Edge Cases & Robust Input Validation", () => {
 
     for (let i = 0; i < Math.min(count, 5); i++) {
       const img = images.nth(i);
-      const naturalWidth = await img.evaluate((el: HTMLImageElement) => el.naturalWidth);
+      // Menu images are lazy-loaded: bring each into view and wait for it to finish loading.
+      await img.scrollIntoViewIfNeeded();
       // Fallback images should have rendered with positive width
-      expect(naturalWidth).toBeGreaterThan(0);
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => (el.complete ? el.naturalWidth : 0)))
+        .toBeGreaterThan(0);
     }
   });
 });

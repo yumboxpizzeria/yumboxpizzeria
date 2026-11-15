@@ -12,20 +12,22 @@ export function MenuHero({ itemCount }: { itemCount: number }) {
   const shop = useShop();
   return (
     <section className="relative overflow-hidden bg-secondary text-secondary-foreground">
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-6 sm:px-6 md:grid-cols-[1.1fr_1fr] md:py-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-5 sm:px-6 md:grid-cols-[1.1fr_1fr] md:py-12 lg:px-8">
         <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-primary">
+          <p className="hidden items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-primary sm:inline-flex">
             <Flame className="h-3.5 w-3.5" aria-hidden /> Fresh • Hot • Made for Peshawar
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold uppercase leading-[1.05] text-secondary-foreground sm:text-4xl lg:text-5xl">
-            Our Menu
-            <br />
-            <span className="font-script inline-block pb-1 text-primary">Real Flavours</span>
+          <h1 className="text-[28px] font-extrabold leading-[1.05] text-secondary-foreground sm:mt-2 sm:text-4xl lg:text-5xl">
+            Our menu
+            <span className="hidden sm:inline">
+              <br />
+              <span className="text-primary">Real flavours</span>
+            </span>
           </h1>
           <p className="mt-3 hidden max-w-md text-base leading-relaxed text-secondary-foreground/80 md:block">
             Pizzas, burgers, wings, wraps and more, cooked fresh when you order.
           </p>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-secondary-foreground/85 sm:text-sm md:mt-5">
+          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-secondary-foreground/85 sm:mt-3 sm:text-sm md:mt-5">
             <li>{itemCount} items</li>
             <li className="inline-flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-primary" aria-hidden /> {shop.hours}

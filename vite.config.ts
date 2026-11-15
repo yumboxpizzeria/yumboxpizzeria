@@ -9,7 +9,19 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * Pages people land on from ads and search. Their code ships in the main bundle so the HTML
+ * preloads it all at once. Other pages (checkout, contact, legal, tracking) stay split and are
+ * preloaded when a link to them is touched, so the first screen runs less JavaScript.
+ */
+const LANDING_ROUTES = new Set<string>(["__root__", "/", "/menu", "/deals", "/deal/$slug"]);
+
 export default defineConfig(({ command }) => ({
+  server: {
+    watch: {
+      ignored: ["**/.output/**", "**/.nitro/**", "**/dist/**"],
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -28,8 +40,21 @@ export default defineConfig(({ command }) => ({
     tailwindcss(),
     tanstackStart({
       server: { entry: "server" },
+      router: {
+        codeSplittingOptions: {
+          // Landing pages are not split: splitting made phones fetch the page code only after
+          // the main bundle had run (a request "waterfall"), delaying working buttons by
+          // seconds on mobile data. Everything else (incl. POS/admin) stays split.
+          splitBehavior: ({ routeId }) => (LANDING_ROUTES.has(routeId) ? [] : undefined),
+        },
+      },
     }),
     viteReact(),
-    command === "build" && nitro(),
+    command === "build" &&
+      nitro({
+        // Run server rendering in Singapore, next to the Supabase database (ap-southeast-1),
+        // instead of Vercel's default US East. Ignored by non-Vercel builds.
+        vercel: { functions: { regions: ["sin1"] } },
+      }),
   ].filter(Boolean),
 }));

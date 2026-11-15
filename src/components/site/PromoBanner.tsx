@@ -18,6 +18,7 @@ export function PromoBanner() {
             src={cardImage(wings)}
             alt="Crispy hot wings"
             loading="lazy"
+            fetchPriority="low"
             width={640}
             height={477}
             className="aspect-[4/3] w-full rounded-xl bg-white object-cover"
@@ -26,6 +27,7 @@ export function PromoBanner() {
             src={drinks}
             alt="Chilled soft drinks"
             loading="lazy"
+            fetchPriority="low"
             width={640}
             height={477}
             className="aspect-[4/3] w-full rounded-xl bg-white object-contain mix-blend-multiply"
