@@ -90,9 +90,9 @@ export function OrderQueue({
             onClick={() => setF(x.k)}
             aria-pressed={f === x.k}
             className={cn(
-              "inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "inline-flex min-h-10 items-center rounded-xl border px-4 text-xs font-bold transition-all cursor-pointer",
               f === x.k
-                ? "border-secondary bg-secondary text-secondary-foreground shadow-xs font-bold"
+                ? "border-primary-cta bg-primary-cta text-white shadow-xs font-black"
                 : "border-border bg-card hover:bg-surface text-muted-foreground hover:text-foreground",
             )}
           >
@@ -198,7 +198,7 @@ export function OrderCard({
   return (
     <article
       className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-card p-4",
+        "flex flex-col gap-2 rounded-2xl border bg-card p-4 text-foreground shadow-2xs",
         o.status === "pending" ? "border-primary" : "border-border",
       )}
     >

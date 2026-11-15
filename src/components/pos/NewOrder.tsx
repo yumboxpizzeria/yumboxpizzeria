@@ -7,24 +7,21 @@ import {
   Search,
   Trash2,
   X,
-  Phone,
   User,
-  MapPin,
-  Truck,
   ShoppingBag,
-  Sparkles,
   CreditCard,
   Banknote,
-  Receipt,
-  RotateCcw,
   ChevronLeft,
   ChevronRight,
-  Bike,
-  Store,
-  Hash,
-  Tag,
-  Pencil,
+  ChevronDown,
   AlertTriangle,
+  Printer,
+  ArrowRight,
+  Pencil,
+  Truck,
+  Hash,
+  MapPin,
+  Bike,
 } from "lucide-react";
 import { toast } from "sonner";
 import { fetchOrderByNumber, printOrder, printVoidKot } from "@/lib/print";
@@ -32,9 +29,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { dealsQuery, formatRs, menuQuery, orderedCategories, type Deal, type Product } from "@/lib/menu";
-import { imageFor, dealImage } from "@/lib/images";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  dealsQuery,
+  formatRs,
+  menuQuery,
+  orderedCategories,
+  type Deal,
+  type Product,
+} from "@/lib/menu";
+import { imageFor, dealImage, cardImage } from "@/lib/images";
 import type { PosLine, QueueOrder } from "@/lib/pos";
 import { cn } from "@/lib/utils";
 import { isPkMobile, normalizePkMobile } from "@/lib/phone";
@@ -52,12 +62,33 @@ const methods = [
 ] as const;
 type Method = (typeof methods)[number]["v"];
 
+function getCatEmoji(id: string, name: string): string {
+  if (id === "all") return "🍽️";
+  if (id === "deals" || name.toLowerCase().includes("deal")) return "🔥";
+  const n = name.toLowerCase();
+  if (n.includes("pizza") || n.includes("pan") || n.includes("crust") || n.includes("edge")) return "🍕";
+  if (n.includes("burger")) return "🍔";
+  if (n.includes("chicken") || n.includes("wing")) return "🍗";
+  if (n.includes("pasta")) return "🍝";
+  if (n.includes("shawarma") || n.includes("wrap")) return "🌯";
+  if (n.includes("sandwich")) return "🥪";
+  if (n.includes("side") || n.includes("fries")) return "🍟";
+  if (n.includes("drink") || n.includes("beverage") || n.includes("cold")) return "🥤";
+  if (n.includes("hot") || n.includes("tea") || n.includes("coffee")) return "☕";
+  if (n.includes("dessert") || n.includes("sweet")) return "🍰";
+  return "🍴";
+}
+
 export function NewOrder({
+  cashierEmail = "",
   editingOrder,
+  initialTableNo = "",
   onCancelEdit,
   onOrderUpdated,
 }: {
+  cashierEmail?: string;
   editingOrder?: QueueOrder | null;
+  initialTableNo?: string;
   onCancelEdit?: () => void;
   onOrderUpdated?: () => void;
 } = {}) {
@@ -72,7 +103,17 @@ export function NewOrder({
   const [source, setSource] = useState<"walk_in" | "phone">("walk_in");
   const [type, setType] = useState<"delivery" | "collection">("collection");
   const [cust, setCust] = useState({ full_name: "", phone: "", address: "", instructions: "" });
-  const [tableNo, setTableNo] = useState("");
+  const [tableNo, setTableNo] = useState(initialTableNo || "");
+  const [deliveryFormOpen, setDeliveryFormOpen] = useState(true);
+
+  useEffect(() => {
+    if (initialTableNo) {
+      setSource("walk_in");
+      setType("collection");
+      setTableNo(initialTableNo);
+    }
+  }, [initialTableNo]);
+
   const [discountType, setDiscountType] = useState<"percent" | "fixed">("percent");
   const [discountPreset, setDiscountPreset] = useState<number | "custom">(0);
   const [customDiscount, setCustomDiscount] = useState("");
@@ -87,6 +128,7 @@ export function NewOrder({
   const [reasonDialogOpen, setReasonDialogOpen] = useState(false);
   const [voidReason, setVoidReason] = useState("");
   const [shiftDialogOpen, setShiftDialogOpen] = useState(false);
+
   const shiftQ = useQuery(currentShiftQuery());
   const hasActiveShift = !!shiftQ.data;
   const idem = useRef(crypto.randomUUID());
@@ -128,18 +170,16 @@ export function NewOrder({
     if (pay) {
       setMethod(pay.method as Method);
     }
-    // If order was already paid, default paidNow to true so it auto-settles to the updated total
     setPaidNow(paidSum > 0 || source === "walk_in");
     setTendered("");
 
     const mappedLines: PosLine[] = (editingOrder.order_items || []).map((it) => {
-      const isDeal = !!it.deal_id || (!it.product_id && (deals || []).some((d) => d.name === it.item_name));
+      const isDeal =
+        !!it.deal_id || (!it.product_id && (deals || []).some((d) => d.name === it.item_name));
       const matchedProduct = (menu?.products || []).find(
         (p) => p.id === it.product_id || p.name === it.item_name,
       );
-      const matchedDeal = (deals || []).find(
-        (d) => d.id === it.deal_id || d.name === it.item_name,
-      );
+      const matchedDeal = (deals || []).find((d) => d.id === it.deal_id || d.name === it.item_name);
 
       const variantId =
         it.variant_id ||
@@ -170,13 +210,17 @@ export function NewOrder({
 
       const detail =
         it.variant_name ||
-        (it.order_item_modifiers || []).map((m) => m.name).filter(Boolean).join(" · ");
+        (it.order_item_modifiers || [])
+          .map((m) => m.name)
+          .filter(Boolean)
+          .join(" · ");
 
       const key =
         it.id ||
         [
           isDeal ? "deal" : "product",
-          (isDeal ? (matchedDeal?.id || it.deal_id) : (matchedProduct?.id || it.product_id)) || it.item_name,
+          (isDeal ? matchedDeal?.id || it.deal_id : matchedProduct?.id || it.product_id) ||
+            it.item_name,
           variantId || "",
           [...optionIds].sort().join(","),
         ].join("|");
@@ -184,9 +228,7 @@ export function NewOrder({
       return {
         key,
         kind: isDeal ? "deal" : "product",
-        id:
-          (isDeal ? (matchedDeal?.id || it.deal_id) : (matchedProduct?.id || it.product_id)) ||
-          "",
+        id: (isDeal ? matchedDeal?.id || it.deal_id : matchedProduct?.id || it.product_id) || "",
         variantId,
         optionIds,
         name: it.item_name,
@@ -203,7 +245,7 @@ export function NewOrder({
 
   const scrollCats = (dir: "left" | "right") => {
     if (catsRef.current) {
-      catsRef.current.scrollBy({ left: dir === "left" ? -220 : 220, behavior: "smooth" });
+      catsRef.current.scrollBy({ left: dir === "left" ? -240 : 240, behavior: "smooth" });
     }
   };
 
@@ -234,14 +276,12 @@ export function NewOrder({
 
   const total = Math.max(0, subtotal + fee - discountAmount);
 
-  // Financial synchronization for editing orders
   const alreadyPaid = editingOrder
     ? (editingOrder.payments || [])
         .filter((p) => p.status === "paid")
         .reduce((sum, p) => sum + p.amount, 0)
     : 0;
   const balanceDue = Math.max(0, total - alreadyPaid);
-  const excessPaid = Math.max(0, alreadyPaid - total);
   const amountPayableNow = editingOrder && alreadyPaid > 0 ? balanceDue : total;
   const change = tendered ? Number(tendered) - amountPayableNow : null;
   const totalItemsCount = lines.reduce((s, l) => s + l.qty, 0);
@@ -322,7 +362,7 @@ export function NewOrder({
       full_name: data.full_name,
       address: data.address ?? c.address,
     }));
-    setLookup(`Returning customer: ${data.full_name}`);
+    setLookup(`Returning: ${data.full_name}`);
   };
 
   const reset = () => {
@@ -344,7 +384,6 @@ export function NewOrder({
     if (!lines.length || busy) return;
 
     if (editingOrder) {
-      // 1. Kitchen void check: check if any item sent to kitchen (kot_printed=true) was removed or reduced
       const sentToKitchenReduced = (editingOrder.order_items || [])
         .filter((it) => it.kot_printed)
         .some((it) => {
@@ -405,23 +444,27 @@ export function NewOrder({
         paid_total: number;
         balance_due: number;
         excess_paid: number;
-        void_items?: Array<{ item_name: string; variant_name: string | null; void_qty: number; reason: string }>;
+        void_items?: Array<{
+          item_name: string;
+          variant_name: string | null;
+          void_qty: number;
+          reason: string;
+        }>;
       };
 
       if (res.excess_paid > 0) {
         toast.warning(
-          `Order #${res.order_number} total updated to ${formatRs(res.new_total)}. Excess received: ${formatRs(res.excess_paid)} — please return or credit ${formatRs(res.excess_paid)} to the customer.`,
-          { duration: 8000 }
+          `Order #${res.order_number} total updated to ${formatRs(res.new_total)}. Excess received: ${formatRs(res.excess_paid)}.`,
+          { duration: 8000 },
         );
       } else if (res.balance_due > 0) {
         toast.info(
-          `Order #${res.order_number} updated to ${formatRs(res.new_total)}. Remaining balance due: ${formatRs(res.balance_due)}.`,
+          `Order #${res.order_number} updated to ${formatRs(res.new_total)}. Balance due: ${formatRs(res.balance_due)}.`,
         );
       } else {
-        toast.success(`Order #${res.order_number} updated successfully — ${formatRs(res.new_total)}`);
+        toast.success(`Order #${res.order_number} updated — ${formatRs(res.new_total)}`);
       }
 
-      // Automatically print Void KOT for kitchen if any items were cancelled/reduced
       if (res.void_items && res.void_items.length > 0) {
         printVoidKot({
           order_number: res.order_number,
@@ -491,21 +534,15 @@ export function NewOrder({
     qc.invalidateQueries({ queryKey: ["pos-queue"] });
     reset();
 
-    // Automatically trigger print job (KOT + Receipt) for the saved order
     fetchOrderByNumber(r.order_number)
       .then((o) => printOrder(o, "both"))
       .catch((e: Error) => {
         console.error("Auto-print failed:", e);
-        toast.warning(
-          `Order ${r.order_number} saved, but printing failed. You can print it from the Order Queue.`,
-          { duration: 8000 },
-        );
       });
   };
 
   submitRef.current = submit;
 
-  // Ctrl/Cmd+Enter saves the order from anywhere on the New Order screen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -519,827 +556,715 @@ export function NewOrder({
 
   const cats = [
     { id: "all", name: "All" },
-    { id: "deals", name: "🔥 Deals" },
-    // Same order as the website menu; empty categories are hidden.
+    { id: "deals", name: "Deals" },
     ...(menu ? orderedCategories(menu.categories, menu.products) : []),
   ];
 
+  const cashierDisplayName = cashierEmail ? cashierEmail.split("@")[0] : "Cashier Staff";
+
   return (
-    <div className="flex flex-col gap-2.5 h-auto md:h-full min-h-0 min-w-0">
-      {!editingOrder && !hasActiveShift && (
-        <div className="shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-xl bg-amber-500/15 border-2 border-dashed border-amber-500/50 p-3 sm:px-4 sm:py-2.5 text-amber-950 shadow-sm gap-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-white font-bold shrink-0 shadow-2xs">
-              <AlertTriangle className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-sm tracking-tight">
-                  NO ACTIVE SHIFT — ORDER CREATION BLOCKED
+    <div className="flex flex-col h-full min-h-0 min-w-0 gap-2.5 font-sans">
+      {/* =========================================================================
+          TOP HEADER BAR (Avatar Profile, Wide Search Pill & Shift Button)
+          ========================================================================= */}
+      <header className="shrink-0 flex items-center justify-between gap-2.5 min-w-0">
+        {/* Cashier Profile Pill */}
+        <div className="flex items-center gap-2 rounded-2xl bg-card border border-border px-3 py-1.5 shrink-0 shadow-2xs">
+          <div className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-primary-soft text-primary-text overflow-hidden shrink-0">
+            <User className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 pr-1">
+            <p className="font-heading font-bold text-xs text-foreground capitalize truncate leading-tight">
+              {cashierDisplayName}
+            </p>
+            <div className="flex items-center gap-1 mt-0.5">
+              {hasActiveShift ? (
+                <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Shift Active
                 </span>
-                <span className="rounded-md bg-amber-500/30 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-900">
-                  Required
-                </span>
-              </div>
-              <p className="text-xs text-amber-900/80">
-                Operational shifts run 12:00 PM to 04:00 AM (PKT). An authorized cashier must start a shift to accept new orders.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <ShiftButton isOpen={shiftDialogOpen} onOpenChange={setShiftDialogOpen} />
-          </div>
-        </div>
-      )}
-      {editingOrder && (
-        <div className="shrink-0 flex items-center justify-between rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-amber-700 shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500 text-white font-black text-xs shrink-0 shadow-2xs">
-              <Pencil className="h-4 w-4" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-sm tracking-tight">
-                  Editing Order #{editingOrder.order_number}
-                </span>
-                <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
-                  Edit Mode
-                </span>
-              </div>
-              <p className="text-xs opacity-90 hidden sm:block">
-                All original entries restored. Modify items, change quantities, or add new food, then click <strong>UPDATE ORDER</strong>.
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={onCancelEdit}
-              className="h-8 text-xs font-bold border-amber-500/40 hover:bg-amber-500/15"
-            >
-              <X className="h-3.5 w-3.5 mr-1" />
-              Cancel Editing
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="grid flex-1 h-auto md:h-full min-h-0 min-w-0 grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_minmax(360px,390px)] xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_440px]">
-      {/* Left Column: Catalog, Categories & Search */}
-      <section className="flex h-[520px] md:h-full min-h-0 min-w-0 flex-col gap-2.5">
-        {/* Search Bar & Fast Filter */}
-        <div className="shrink-0 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              ref={searchRef}
-              autoFocus
-              aria-label="Search menu items"
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setSearch("");
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  const first = shown[0];
-                  if (first) {
-                    tapProduct(first);
-                    setSearch("");
-                  }
-                }
-              }}
-              placeholder="Search food by name · Enter adds the first match"
-              className="h-11 pl-10 pr-11 text-base sm:text-sm rounded-xl bg-card border-border/80 shadow-2xs"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Categories Horizontal Navigation Bar */}
-        {!search && (
-          <div className="shrink-0 relative flex items-center min-w-0 w-full">
-            <button
-              type="button"
-              onClick={() => scrollCats("left")}
-              className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs mr-1.5 shrink-0 cursor-pointer"
-              aria-label="Scroll left"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <div
-              ref={catsRef}
-              className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 min-w-0 w-full scroll-smooth no-scrollbar"
-            >
-              {cats.map((c) => (
+              ) : (
                 <button
-                  key={c.id}
                   type="button"
-                  onClick={() => setCat(c.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-4 text-sm font-bold transition-all cursor-pointer border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    cat === c.id
-                      ? "border-primary-cta bg-primary-cta text-white shadow-xs font-bold"
-                      : "border-border/80 bg-card text-muted-foreground hover:text-foreground hover:bg-surface",
-                  )}
+                  onClick={() => setShiftDialogOpen(true)}
+                  className="flex items-center gap-1 text-[10px] font-bold text-amber-700 hover:underline cursor-pointer"
                 >
-                  {c.name}
+                  <AlertTriangle className="h-2.5 w-2.5" />
+                  Start Shift
                 </button>
-              ))}
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => scrollCats("right")}
-              className="hidden sm:flex h-11 w-11 items-center justify-center rounded-xl bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs ml-1.5 shrink-0 cursor-pointer"
-              aria-label="Scroll right"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
           </div>
-        )}
+        </div>
 
-        {/* Search Result Banner */}
-        {search && (
-          <div className="shrink-0 flex items-center justify-between rounded-xl bg-primary/10 border border-primary/20 px-3.5 py-1.5">
-            <span className="text-xs font-semibold text-primary-text">
-              Search results for <strong>&ldquo;{search}&rdquo;</strong> ({shown.length}{" "}
-              {shown.length === 1 ? "item" : "items"})
-            </span>
+        {/* Center: Wide Search Pill */}
+        <div className="relative flex-1 min-w-0 max-w-2xl">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            ref={searchRef}
+            placeholder="Search food by name, categories or SKU..."
+            className="h-10 sm:h-11 pl-10 pr-9 text-xs sm:text-sm rounded-2xl bg-card border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary shadow-2xs w-full"
+          />
+          {search && (
             <button
               type="button"
               onClick={() => setSearch("")}
-              className="text-xs font-bold text-primary-text hover:underline cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
             >
-              Clear Search
+              <X className="h-4 w-4" />
             </button>
-          </div>
-        )}
-
-        {/* Product and Deal Cards Grid */}
-        <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 content-start auto-rows-max gap-2.5 sm:gap-3 overflow-y-auto overscroll-contain pb-4 pr-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">
-          {!search && cat === "deals" ? (
-            deals.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
-                No deals currently available.
-              </div>
-            ) : (
-              deals.map((d) => (
-                <PosDealCard
-                  key={d.id}
-                  deal={d}
-                  onClick={() => tapDeal(d)}
-                />
-              ))
-            )
-          ) : shown.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
-              No products found. Try a different search term.
-            </div>
-          ) : (
-            shown.map((p) => {
-              const catSlug = menu?.categories.find((c) => c.id === p.category_id)?.slug;
-              return (
-                <PosProductCard
-                  key={p.id}
-                  product={p}
-                  categorySlug={catSlug}
-                  onClick={() => tapProduct(p)}
-                />
-              );
-            })
           )}
         </div>
-      </section>
 
-      {/* Right Column: Active Order Summary & Checkout Panel */}
-      <aside aria-label="Current order" className="flex h-[680px] md:h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border/80 bg-card p-3 shadow-sm overflow-hidden">
-        {/* Top Pinned: Source Segmented Switch */}
-        <div className="shrink-0 pb-2 border-b border-border/60">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 border border-border/70">
-            <button
-              type="button"
-              onClick={() => {
-                setSource("walk_in");
-                setPaidNow(true);
-              }}
-              className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer lg:text-sm",
-                source === "walk_in"
-                  ? "bg-primary-soft text-primary-text border border-primary/25 shadow-2xs font-extrabold"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Store className="h-3.5 w-3.5" />
-              <span>Walk-in Customer</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSource("phone");
-                setPaidNow(false);
-              }}
-              className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer lg:text-sm",
-                source === "phone"
-                  ? "bg-primary-soft text-primary-text border border-primary/25 shadow-2xs font-extrabold"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Phone className="h-3.5 w-3.5" />
-              <span>Phone / WhatsApp</span>
-            </button>
-          </div>
+        {/* Right: Filter / Shift Button */}
+        <div className="flex items-center gap-2 shrink-0">
+          <ShiftButton isOpen={shiftDialogOpen} onOpenChange={setShiftDialogOpen} />
         </div>
+      </header>
 
-        {/* Middle Scrollable Body: Customer, Items, Payment, Discount & Breakdown */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 py-2 space-y-2.5 scrollbar-thin">
-          {/* Customer & Fulfilment Context Card */}
-          {source === "phone" ? (
-            <div className="space-y-1.5 rounded-xl bg-surface/40 p-2.5 border border-border/70 text-xs">
-              {/* Phone + Lookup */}
-              <div className="flex gap-1.5">
-                <div className="relative flex-1">
-                  <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
-                    value={cust.phone}
-                    onChange={(e) => setCust({ ...cust, phone: e.target.value })}
-                    placeholder="03XX-XXXXXXX"
-                    inputMode="tel"
-                    className="pl-8 text-sm h-10 bg-card"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={findCustomer}
-                  className="h-10 px-3 text-sm font-bold shrink-0 hover:bg-card"
-                >
-                  Find
-                </Button>
+      {/* Editing Order Alert Banner */}
+      {editingOrder && (
+        <div className="shrink-0 flex items-center justify-between rounded-2xl bg-amber-500/15 border border-amber-500/30 px-3.5 py-2 text-amber-900 shadow-2xs">
+          <div className="flex items-center gap-2">
+            <Pencil className="h-4 w-4 text-amber-700" />
+            <span className="text-xs font-bold">
+              Editing Order #{editingOrder.order_number} — Modify items and click Update.
+            </span>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={onCancelEdit}
+            className="h-7 text-xs border-amber-500/40 text-amber-900 hover:bg-amber-500/20"
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
+
+      {/* =========================================================================
+          MAIN WORKSPACE GRID: CATALOG (LEFT) & COMPACT PINNED CART (RIGHT)
+          ========================================================================= */}
+      <div className="grid flex-1 h-full min-h-0 min-w-0 grid-cols-1 md:grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px] gap-2.5 items-stretch">
+        {/* =========================================================================
+            LEFT COLUMN: CATEGORY PILLS & PRODUCT CARDS GRID
+            ========================================================================= */}
+        <section className="flex h-full min-h-0 min-w-0 flex-col gap-2.5">
+          {/* Horizontal Category Chips */}
+          {!search && (
+            <div className="shrink-0 relative flex items-center min-w-0 w-full">
+              <button
+                type="button"
+                onClick={() => scrollCats("left")}
+                className="hidden sm:flex h-9 w-7 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground mr-1 shrink-0 cursor-pointer shadow-2xs"
+                aria-label="Scroll left"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div
+                ref={catsRef}
+                className="flex items-center gap-1.5 overflow-x-auto pb-1 min-w-0 w-full scroll-smooth no-scrollbar"
+              >
+                {cats.map((c) => {
+                  const emoji = getCatEmoji(c.id, c.name);
+                  const isSelected = cat === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCat(c.id)}
+                      className={cn(
+                        "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-xs font-bold transition-all cursor-pointer border shrink-0",
+                        isSelected
+                          ? "border-primary-cta bg-primary-cta text-white shadow-xs font-black"
+                          : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-surface shadow-2xs",
+                      )}
+                    >
+                      <span className="text-xs">{emoji}</span>
+                      <span>{c.name}</span>
+                    </button>
+                  );
+                })}
               </div>
+              <button
+                type="button"
+                onClick={() => scrollCats("right")}
+                className="hidden sm:flex h-9 w-7 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-foreground ml-1 shrink-0 cursor-pointer shadow-2xs"
+                aria-label="Scroll right"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
 
-              {lookup && (
-                <p
-                  className={cn(
-                    "text-[11px] font-semibold px-2 py-0.5 rounded truncate",
-                    lookup.includes("Returning")
-                      ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
-                      : "text-muted-foreground bg-surface",
-                  )}
-                >
-                  {lookup}
-                </p>
-              )}
+          {/* Search Result Banner */}
+          {search && (
+            <div className="shrink-0 flex items-center justify-between rounded-xl bg-primary-soft border border-primary/30 px-3 py-1.5 text-xs text-primary-text">
+              <span>
+                Search results for &ldquo;<strong>{search}</strong>&rdquo; ({shown.length} items)
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="text-xs font-bold hover:underline cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          )}
 
-              {/* Customer Name */}
-              <div className="relative">
-                <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          {/* Catalog Cards Grid */}
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 content-start auto-rows-max gap-2.5 overflow-y-auto overscroll-contain pr-1 pb-4">
+            {!search && cat === "deals" ? (
+              deals.length === 0 ? (
+                <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
+                  No deals currently available.
+                </div>
+              ) : (
+                deals.map((d) => <PosDealCard key={d.id} deal={d} onClick={() => tapDeal(d)} />)
+              )
+            ) : shown.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
+                No products found matching &ldquo;{search}&rdquo;.
+              </div>
+            ) : (
+              shown.map((p) => {
+                const catSlug = menu?.categories.find((c) => c.id === p.category_id)?.slug;
+                return (
+                  <PosProductCard
+                    key={p.id}
+                    product={p}
+                    categorySlug={catSlug}
+                    onClick={() => tapProduct(p)}
+                  />
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        {/* =========================================================================
+            RIGHT COLUMN: ORDER & CHECKOUT PANEL WITH PINNED FOOTER (NEVER CUT OFF)
+            ========================================================================= */}
+        <aside
+          aria-label="Current Order"
+          className="flex h-full min-h-0 min-w-0 flex-col rounded-2xl border border-border bg-card shadow-sm overflow-hidden"
+        >
+          {/* ZONE 1: TOP & SCROLLABLE CONTENT (Fulfillment Switcher + Compact Form + Items List) */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2.5">
+            {/* Fulfillment Segmented Control */}
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface p-1 border border-border/80">
+              <button
+                type="button"
+                onClick={() => {
+                  setSource("walk_in");
+                  setType("collection");
+                  setTableNo("");
+                  setPaidNow(true);
+                }}
+                className={cn(
+                  "flex h-8 items-center justify-center rounded-lg text-xs font-bold transition-all cursor-pointer",
+                  source === "walk_in" && !tableNo
+                    ? "bg-card text-foreground shadow-2xs font-black border border-border"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Take away
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSource("walk_in");
+                  setType("collection");
+                  if (!tableNo) setTableNo("1");
+                  setPaidNow(true);
+                }}
+                className={cn(
+                  "flex h-8 items-center justify-center rounded-lg text-xs font-bold transition-all cursor-pointer",
+                  source === "walk_in" && tableNo
+                    ? "bg-card text-foreground shadow-2xs font-black border border-border"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Dine in
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSource("phone");
+                  setType("delivery");
+                  setPaidNow(false);
+                }}
+                className={cn(
+                  "flex h-8 items-center justify-center rounded-lg text-xs font-bold transition-all cursor-pointer",
+                  source === "phone" && type === "delivery"
+                    ? "bg-card text-foreground shadow-2xs font-black border border-border"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Delivery
+              </button>
+            </div>
+
+            {/* Context Inputs: Dine-in Table (Compact 1-line) */}
+            {source === "walk_in" && tableNo && (
+              <div className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-surface/70 border border-border">
+                <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1">
+                  <Hash className="h-3 w-3 text-primary-cta" /> Table / Token:
+                </span>
                 <Input
-                  value={cust.full_name}
-                  onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
-                  placeholder="Customer full name"
-                  className="pl-8 text-sm h-10 bg-card"
+                  value={tableNo}
+                  onChange={(e) => setTableNo(e.target.value)}
+                  placeholder="e.g. 4"
+                  className="h-7 text-xs bg-card border-border text-foreground font-bold w-20 text-center rounded-md"
                 />
               </div>
+            )}
 
-              {/* Fulfilment Type Switch: Collection vs Delivery */}
-              <div className="grid grid-cols-2 gap-1 pt-0.5">
-                {(["collection", "delivery"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setType(t)}
-                    className={cn(
-                      "flex min-h-10 items-center justify-center gap-1.5 rounded-lg border text-sm font-bold capitalize transition-all cursor-pointer",
-                      type === t
-                        ? "border-primary/30 bg-primary-soft text-primary-text shadow-2xs font-extrabold"
-                        : "border-border/80 bg-card text-muted-foreground hover:text-foreground",
+            {/* Context Inputs: Delivery Details (Sleek, Collapsible Strip) */}
+            {source === "phone" && type === "delivery" && (
+              <div className="rounded-xl bg-surface/60 border border-border text-xs overflow-hidden">
+                <div
+                  onClick={() => setDeliveryFormOpen((v) => !v)}
+                  className="flex items-center justify-between px-2.5 py-1.5 cursor-pointer hover:bg-surface transition-colors"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Truck className="h-3.5 w-3.5 text-primary-cta shrink-0" />
+                    <span className="font-bold text-foreground truncate text-[11px]">
+                      {cust.phone
+                        ? `${cust.phone}${cust.full_name ? ` · ${cust.full_name}` : ""}`
+                        : "Enter Delivery Address"}
+                    </span>
+                    {fee > 0 && (
+                      <span className="text-[10px] font-bold text-primary-text bg-primary-soft px-1.5 py-0.5 rounded">
+                        +Rs. {fee}
+                      </span>
                     )}
-                  >
-                    {t === "delivery" ? (
-                      <Truck className="h-3.5 w-3.5" />
-                    ) : (
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                    )}
-                    <span>{t}</span>
-                  </button>
-                ))}
-              </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 text-[10px] font-bold text-primary-cta">
+                    <span>{deliveryFormOpen ? "Hide" : "Edit"}</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-3 w-3 transition-transform",
+                        deliveryFormOpen && "rotate-180",
+                      )}
+                    />
+                  </div>
+                </div>
 
-              {/* Conditional Delivery Details */}
-              {type === "delivery" && (
-                <div className="space-y-1.5 pt-1 border-t border-border/60">
-                  <div className="relative">
-                    <MapPin className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                {deliveryFormOpen && (
+                  <div className="p-2 pt-1 border-t border-border/60 space-y-1.5">
+                    <div className="flex gap-1.5">
+                      <Input
+                        value={cust.phone}
+                        onChange={(e) => setCust({ ...cust, phone: e.target.value })}
+                        placeholder="Phone 03XX-XXXXXXX"
+                        inputMode="tel"
+                        className="h-7 text-xs bg-card border-border text-foreground flex-1 rounded-md"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={findCustomer}
+                        className="h-7 px-2 text-xs font-bold border-border bg-card text-foreground hover:bg-surface"
+                      >
+                        Find
+                      </Button>
+                    </div>
+                    {lookup && (
+                      <p className="text-[10px] text-primary-text font-medium truncate">{lookup}</p>
+                    )}
+                    <Input
+                      value={cust.full_name}
+                      onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
+                      placeholder="Customer name"
+                      className="h-7 text-xs bg-card border-border text-foreground rounded-md"
+                    />
                     <Textarea
                       value={cust.address}
                       onChange={(e) => setCust({ ...cust, address: e.target.value })}
-                      placeholder="Street address & nearby landmark"
+                      placeholder="Delivery address & landmark..."
                       rows={2}
-                      className="pl-8 text-xs bg-card resize-none min-h-[46px] py-1.5"
+                      className="text-xs bg-card border-border text-foreground resize-none rounded-md py-1 min-h-[40px]"
                     />
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <div className="flex items-center gap-1">
-                      <span className="text-[11px] font-semibold text-muted-foreground whitespace-nowrap">
-                        Fee:
-                      </span>
-                      <div className="relative flex-1">
-                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
-                          Rs.
-                        </span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] text-muted-foreground">Fee:</span>
                         <Input
                           value={feeInput}
-                          onChange={(e) => setFeeInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
-                          placeholder="0"
-                          inputMode="numeric"
-                          className="pl-7 text-xs font-price font-bold h-10 bg-card"
+                          onChange={(e) =>
+                            setFeeInput(e.target.value.replace(/\D/g, "").slice(0, 5))
+                          }
+                          placeholder="Rs. 0"
+                          className="h-7 text-xs bg-card border-border text-foreground font-bold rounded-md"
                         />
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Bike className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <Input
                         value={riderName}
                         onChange={(e) => setRiderName(e.target.value.slice(0, 50))}
                         placeholder="Rider name"
-                        className="text-xs h-10 bg-card"
+                        className="h-7 text-xs bg-card border-border text-foreground rounded-md"
                       />
                     </div>
                   </div>
-                </div>
-              )}
-
-              {/* Conditional Collection Details */}
-              {type === "collection" && (
-                <div className="pt-0.5 border-t border-border/60">
-                  <Input
-                    value={cust.instructions}
-                    onChange={(e) => setCust({ ...cust, instructions: e.target.value })}
-                    placeholder="Pickup note (e.g. Waiting outside, Call when ready)"
-                    className="text-xs h-10 bg-card"
-                  />
-                </div>
-              )}
-            </div>
-          ) : (
-            /* Walk-in Customer Context */
-            <div className="rounded-xl bg-surface/40 p-2.5 border border-border/70 space-y-1.5">
-              <div className="grid grid-cols-1 gap-1.5 lg:grid-cols-2">
-                <div className="relative">
-                  <User className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
-                    value={cust.full_name}
-                    onChange={(e) => setCust({ ...cust, full_name: e.target.value })}
-                    placeholder="Customer name"
-                    className="pl-8 text-sm h-10 bg-card"
-                  />
-                </div>
-                <div className="relative">
-                  <Hash className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
-                    value={tableNo}
-                    onChange={(e) => setTableNo(e.target.value)}
-                    placeholder="Table # / Token"
-                    className="pl-8 text-sm h-10 bg-card font-semibold"
-                  />
-                </div>
+                )}
               </div>
-              <div className="relative">
-                <Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  value={cust.phone}
-                  onChange={(e) => setCust({ ...cust, phone: e.target.value })}
-                  placeholder="Mobile 03xx-xxxxxxx (optional)"
-                  className="pl-8 text-sm h-10 bg-card"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Section Divider with Header */}
-          <div className="flex items-center justify-between border-b border-border/70 pb-1.5 pt-0.5">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Current Order
-              </span>
-              <span className="rounded-full bg-primary/10 px-2 py-0.2 text-[11px] font-bold text-primary-text">
-                {totalItemsCount} {totalItemsCount === 1 ? "item" : "items"}
-              </span>
-            </div>
-            {lines.length > 0 && (
-              <button
-                type="button"
-                onClick={reset}
-                className="text-[11px] font-semibold text-muted-foreground hover:text-destructive cursor-pointer flex items-center gap-1 transition-colors"
-              >
-                <RotateCcw className="h-3 w-3" /> Clear
-              </button>
             )}
-          </div>
 
-          {/* Selected Items List */}
-          <ul className="divide-y divide-border/50">
-            {lines.length === 0 ? (
-              <li className="py-6 text-center text-xs text-muted-foreground">
-                <ShoppingBag className="mx-auto h-7 w-7 text-muted-foreground/30 mb-1" />
-                <p className="font-medium text-foreground/80">Your cart is empty</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Select menu items or deals from the catalog
-                </p>
-              </li>
-            ) : (
-              lines.map((l) => (
-                <li key={l.key} className="flex items-center gap-2 py-1.5 group">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-foreground leading-snug break-words">
-                      {l.name}
-                    </p>
-                    {l.detail && (
-                      <p className="text-[11px] text-muted-foreground leading-tight break-words">
-                        {l.detail}
-                      </p>
-                    )}
-                    <span className="text-[11px] font-price font-semibold text-primary-text">
-                      {formatRs(l.unit)}
-                    </span>
-                  </div>
-
-                  {/* Stepper */}
-                  <div className="flex items-center rounded-lg border border-border bg-surface shrink-0">
-                    <button
-                      type="button"
-                      aria-label="Decrease quantity"
-                      onClick={() =>
-                        setLines((ls) =>
-                          ls.map((x) =>
-                            x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x,
-                          ),
-                        )
-                      }
-                      className="flex h-10 w-10 items-center justify-center rounded-lg hover:text-primary-text active:scale-95 cursor-pointer text-foreground"
-                    >
-                      <Minus className="h-4 w-4" aria-hidden />
-                    </button>
-                    <span className="w-7 text-center text-sm font-bold tabular-nums">{l.qty}</span>
-                    <button
-                      type="button"
-                      aria-label="Increase quantity"
-                      onClick={() =>
-                        setLines((ls) =>
-                          ls.map((x) => (x.key === l.key ? { ...x, qty: x.qty + 1 } : x)),
-                        )
-                      }
-                      className="flex h-10 w-10 items-center justify-center rounded-lg hover:text-primary-text active:scale-95 cursor-pointer text-foreground"
-                    >
-                      <Plus className="h-4 w-4" aria-hidden />
-                    </button>
-                  </div>
-
-                  <span className="w-16 text-right font-price text-xs font-bold tabular-nums text-foreground shrink-0">
-                    {formatRs(l.unit * l.qty)}
-                  </span>
-
-                  <button
-                    type="button"
-                    aria-label="Remove item"
-                    onClick={() => {
-                      if (editingOrder && lines.length <= 1) {
-                        toast.warning(
-                          "Cannot remove the only item in the order. Please cancel the order if needed.",
-                        );
-                        return;
-                      }
-                      setLines((ls) => ls.filter((x) => x.key !== l.key));
-                    }}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive cursor-pointer shrink-0 transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </button>
-                </li>
-              ))
-            )}
-          </ul>
-
-          {/* Kitchen Note - Compact */}
-          <div className="pt-0.5">
-            <Input
-              value={cust.instructions}
-              onChange={(e) => setCust({ ...cust, instructions: e.target.value })}
-              placeholder="Special instructions for kitchen..."
-              maxLength={500}
-              className="text-sm h-10 bg-surface/30 border-border/70 placeholder:text-muted-foreground/70"
-            />
-          </div>
-
-          {/* Payment Method Selector Grid */}
-          <div className="space-y-1 pt-1 border-t border-border/70">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              Payment Method
-            </span>
-            <div className="grid grid-cols-4 gap-1">
-              {methods.map((m) => (
-                <button
-                  key={m.v}
-                  type="button"
-                  onClick={() => setMethod(m.v)}
-                  className={cn(
-                    "min-h-12 rounded-lg border px-1 text-center text-xs font-semibold transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5",
-                    method === m.v
-                      ? "border-primary/50 bg-primary-soft text-primary-text shadow-2xs ring-1 ring-primary/30 font-bold"
-                      : "border-border/80 bg-surface/40 text-muted-foreground hover:text-foreground hover:bg-surface",
-                  )}
-                >
-                  <m.icon className="h-3.5 w-3.5" />
-                  <span className="text-xs truncate max-w-full">{m.l}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Paid Now / Balance Due Controls */}
-          {editingOrder && alreadyPaid > 0 && alreadyPaid >= total ? (
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs">
-              <p className="font-bold text-emerald-700">✓ Order is fully paid and will auto-settle to {formatRs(total)}.</p>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-border/70 bg-surface/30 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={paidNow}
-                  onChange={(e) => setPaidNow(e.target.checked)}
-                  className="h-5 w-5 accent-[var(--primary-cta)] rounded cursor-pointer"
-                />
-                <span className="text-foreground">
-                  {editingOrder && alreadyPaid > 0
-                    ? `Collect balance (${formatRs(balanceDue)}) now`
-                    : "Payment received now"}
+            {/* Items Header */}
+            <div className="flex items-center justify-between pb-1.5 border-b border-border/70 pt-0.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-foreground tracking-tight">Items</span>
+                <span className="rounded-full bg-primary-soft px-1.5 py-0.2 text-[10px] font-black text-primary-text">
+                  {totalItemsCount}
                 </span>
-              </label>
+              </div>
+              {lines.length > 0 && (
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="text-[11px] font-semibold text-destructive hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span>Clear All</span>
+                </button>
+              )}
+            </div>
 
-              {paidNow && method === "cash" && (
-                <div className="flex items-center gap-1.5">
-                  <div className="relative w-28">
-                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground">
-                      Rs.
-                    </span>
+            {/* Scrollable Items List */}
+            <ul className="divide-y divide-border/60 pr-0.5">
+              {lines.length === 0 ? (
+                <li className="py-8 text-center text-xs text-muted-foreground">
+                  <ShoppingBag className="mx-auto h-7 w-7 text-muted-foreground/30 mb-1" />
+                  <p className="font-semibold text-foreground/80">Cart is empty</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    Tap any item from catalog to add
+                  </p>
+                </li>
+              ) : (
+                lines.map((l) => {
+                  const lineImg =
+                    l.kind === "deal"
+                      ? dealImage(
+                          deals.find((d) => d.id === l.id || d.name === l.name)?.image_url,
+                          l.name,
+                          l.detail,
+                        )
+                      : imageFor(
+                          menu?.products.find((p) => p.id === l.id || p.name === l.name)?.image_url,
+                          menu?.categories.find(
+                            (c) =>
+                              c.id ===
+                              menu?.products.find((p) => p.id === l.id || p.name === l.name)
+                                ?.category_id,
+                          )?.slug,
+                          l.name,
+                        );
+
+                  return (
+                    <li key={l.key} className="flex items-center gap-2 py-2 group">
+                      {/* Food Thumbnail */}
+                      <div className="h-10 w-10 rounded-lg bg-surface/60 overflow-hidden shrink-0 border border-border/60">
+                        <img
+                          src={cardImage(lineImg)}
+                          alt={l.name}
+                          className="h-full w-full object-contain p-0.5"
+                        />
+                      </div>
+
+                      {/* Item Details */}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-foreground leading-tight truncate">
+                          {l.name}
+                        </p>
+                        {l.detail && (
+                          <p className="text-[10px] text-muted-foreground leading-tight truncate mt-0.5">
+                            {l.detail}
+                          </p>
+                        )}
+                        <span className="text-xs font-price font-extrabold text-primary-text mt-0.5 inline-block">
+                          {formatRs(l.unit)}
+                        </span>
+                      </div>
+
+                      {/* Quantity Stepper (Image 1 Style: Orange Plus) */}
+                      <div className="flex items-center rounded-lg border border-border bg-surface p-0.5 shrink-0">
+                        <button
+                          type="button"
+                          aria-label="Decrease quantity"
+                          onClick={() =>
+                            setLines((ls) =>
+                              ls.map((x) =>
+                                x.key === l.key ? { ...x, qty: Math.max(1, x.qty - 1) } : x,
+                              ),
+                            )
+                          }
+                          className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-card transition-colors cursor-pointer"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="w-5 text-center text-xs font-bold tabular-nums text-foreground">
+                          {l.qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Increase quantity"
+                          onClick={() =>
+                            setLines((ls) =>
+                              ls.map((x) => (x.key === l.key ? { ...x, qty: x.qty + 1 } : x)),
+                            )
+                          }
+                          className="flex h-6 w-6 items-center justify-center rounded bg-primary-cta text-white hover:bg-primary-cta-hover transition-colors cursor-pointer shadow-xs"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      {/* Delete Item */}
+                      <button
+                        type="button"
+                        aria-label="Remove item"
+                        onClick={() => {
+                          if (editingOrder && lines.length <= 1) {
+                            toast.warning("Cannot remove the only item in the order.");
+                            return;
+                          }
+                          setLines((ls) => ls.filter((x) => x.key !== l.key));
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer shrink-0 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+
+            {/* Quick Payment Methods Grid */}
+            <div className="pt-2 border-t border-border/70 space-y-1.5">
+              <div className="grid grid-cols-4 gap-1">
+                {methods.map((m) => (
+                  <button
+                    key={m.v}
+                    type="button"
+                    onClick={() => setMethod(m.v)}
+                    className={cn(
+                      "h-7 rounded-lg border text-center text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1",
+                      method === m.v
+                        ? "border-primary bg-primary-soft text-primary-text shadow-2xs font-black"
+                        : "border-border bg-surface/50 text-muted-foreground hover:text-foreground hover:bg-surface",
+                    )}
+                  >
+                    <span>{m.l}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Tendered Cash Inline Row */}
+              {method === "cash" && (
+                <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                  <div className="flex items-center gap-1 flex-1">
+                    <span className="text-[10px] text-muted-foreground shrink-0">Tendered:</span>
                     <Input
                       value={tendered}
                       onChange={(e) => setTendered(e.target.value.replace(/\D/g, ""))}
-                      placeholder="Received"
+                      placeholder="Received Rs."
                       inputMode="numeric"
-                      className="pl-7 text-sm font-price font-bold h-10 bg-card px-1"
+                      className="h-6 text-xs bg-card border-border text-foreground font-bold rounded px-1.5 flex-1"
                     />
                   </div>
                   {change !== null && (
                     <span
                       className={cn(
-                        "whitespace-nowrap text-[11px] font-bold font-price px-1.5 py-0.5 rounded border",
+                        "text-[10px] font-bold font-price px-1.5 py-0.5 rounded border shrink-0",
                         change < 0
                           ? "bg-destructive/10 text-destructive border-destructive/20"
-                          : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
+                          : "bg-emerald-500/10 text-emerald-700 border-emerald-500/20",
                       )}
                     >
-                      {change < 0 ? `Short: ${formatRs(Math.abs(change))}` : `Chg: ${formatRs(change)}`}
+                      {change < 0
+                        ? `Short: ${formatRs(Math.abs(change))}`
+                        : `Chg: ${formatRs(change)}`}
                     </span>
                   )}
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Discount Selector Controls */}
-          <div className="rounded-xl border border-border/70 bg-surface/30 p-2 space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-              <span className="flex items-center gap-1 font-bold text-foreground">
-                <Tag className="h-3 w-3 text-muted-foreground" /> Discount
-              </span>
-              {discountAmount > 0 && (
-                <span className="text-emerald-600 font-bold font-price">- {formatRs(discountAmount)}</span>
-              )}
-            </div>
-            <div className="grid grid-cols-5 gap-1">
-              {([0, 5, 10, 15] as const).map((pct) => (
-                <button
-                  key={pct}
-                  type="button"
-                  onClick={() => setDiscountPreset(pct)}
-                  className={cn(
-                    "min-h-10 rounded-lg border text-center text-sm font-bold transition-all cursor-pointer",
-                    discountPreset === pct
-                      ? "border-primary/50 bg-primary-soft text-primary-text shadow-2xs font-bold"
-                      : "border-border/70 bg-card text-muted-foreground hover:bg-surface",
-                  )}
-                >
-                  {pct === 0 ? "None" : `${pct}%`}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setDiscountPreset("custom")}
-                className={cn(
-                  "min-h-10 rounded-lg border text-center text-sm font-bold transition-all cursor-pointer",
-                  discountPreset === "custom"
-                    ? "border-primary/50 bg-primary-soft text-primary-text shadow-2xs font-bold"
-                    : "border-border/70 bg-card text-muted-foreground hover:bg-surface",
-                )}
-              >
-                Custom
-              </button>
-            </div>
-            {discountPreset === "custom" && (
-              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+              {/* Discount Selector Row */}
+              <div className="flex items-center justify-between gap-1 pt-0.5">
+                <span className="text-[10px] text-muted-foreground font-semibold">Discount:</span>
                 <div className="flex items-center gap-1">
-                  <Input
-                    value={customDiscount}
-                    onChange={(e) => setCustomDiscount(e.target.value.replace(/\D/g, ""))}
-                    placeholder={discountType === "percent" ? "% (e.g. 20)" : "Rs Amount"}
-                    inputMode="numeric"
-                    className="text-sm h-10 bg-card font-price font-bold"
-                  />
+                  {([0, 5, 10, 15] as const).map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setDiscountPreset(pct)}
+                      className={cn(
+                        "h-6 px-1.5 rounded border text-[10px] font-bold transition-all cursor-pointer",
+                        discountPreset === pct
+                          ? "border-primary-cta bg-primary-cta text-white"
+                          : "border-border bg-surface text-muted-foreground hover:bg-surface/80",
+                      )}
+                    >
+                      {pct === 0 ? "0%" : `${pct}%`}
+                    </button>
+                  ))}
                   <button
                     type="button"
-                    onClick={() => setDiscountType(discountType === "percent" ? "fixed" : "percent")}
-                    className="px-3 h-10 min-w-10 border rounded-lg text-sm font-bold bg-card shrink-0 hover:bg-surface"
+                    onClick={() => setDiscountPreset("custom")}
+                    className={cn(
+                      "h-6 px-1.5 rounded border text-[10px] font-bold transition-all cursor-pointer",
+                      discountPreset === "custom"
+                        ? "border-primary-cta bg-primary-cta text-white"
+                        : "border-border bg-surface text-muted-foreground hover:bg-surface/80",
+                    )}
                   >
-                    {discountType === "percent" ? "%" : "Rs"}
+                    Custom
                   </button>
                 </div>
-                <Input
-                  value={discountReason}
-                  onChange={(e) => setDiscountReason(e.target.value)}
-                  placeholder="Reason (optional)"
-                  className="text-sm h-10 bg-card"
-                />
               </div>
-            )}
-          </div>
-
-          {/* Bill Breakdown (Subtotal, Discount, Delivery) */}
-          <div className="rounded-xl bg-surface/30 border border-border/60 p-2 space-y-1 text-xs">
-            <div className="flex justify-between text-muted-foreground">
-              <span>Food Subtotal</span>
-              <span className="font-price font-semibold tabular-nums text-foreground">{formatRs(subtotal)}</span>
-            </div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between text-emerald-600 font-semibold">
-                <span>Discount {discountPreset !== "custom" && discountPreset > 0 ? `(${discountPreset}%)` : ""}</span>
-                <span className="font-price tabular-nums">- {formatRs(discountAmount)}</span>
-              </div>
-            )}
-            {source === "phone" && type === "delivery" && (
-              <div className="flex justify-between text-muted-foreground">
-                <span>Delivery Charges</span>
-                <span className="font-price font-semibold tabular-nums text-foreground">{formatRs(fee)}</span>
-              </div>
-            )}
-            {editingOrder && alreadyPaid > 0 && balanceDue > 0 && (
-              <div className="pt-1 mt-1 border-t border-border/40 space-y-0.5">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Previously Paid:</span>
-                  <span className="font-semibold text-emerald-600 font-price">{formatRs(alreadyPaid)}</span>
-                </div>
-                <div className="flex justify-between text-xs font-bold text-amber-600">
-                  <span>Balance Due:</span>
-                  <span className="font-price">{formatRs(balanceDue)}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom Pinned Footer: Total & Save/Update Order Action (ALWAYS VISIBLE) */}
-        <div className="shrink-0 pt-2 border-t border-border/80 bg-card space-y-1.5">
-          <div className="flex items-baseline justify-between px-0.5">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block leading-none">
-                Total Payable
-              </span>
-              <span className="text-xs font-bold text-foreground">
-                {lines.length} {lines.length === 1 ? "item" : "items"}
-              </span>
-            </div>
-            <div className="text-right">
-              <span className="text-2xl font-black text-primary-text font-price tabular-nums tracking-tight">
-                {formatRs(total)}
-              </span>
             </div>
           </div>
 
-          <Button
-            size="lg"
-            onClick={submit}
-            disabled={
-              busy ||
-              !lines.length ||
-              (paidNow && change !== null && change < 0) ||
-              (!editingOrder && !hasActiveShift)
-            }
-            className={cn(
-              "w-full h-11 text-sm font-extrabold uppercase tracking-wide text-primary-foreground shadow-sm cursor-pointer",
-              !editingOrder && !hasActiveShift
-                ? "bg-amber-600/70 hover:bg-amber-600 text-white cursor-not-allowed"
-                : editingOrder
-                  ? "bg-amber-600 hover:bg-amber-700 text-white"
-                  : "bg-primary-cta hover:bg-primary-cta-hover",
-            )}
-          >
-            {busy ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : editingOrder ? (
-              <Pencil className="mr-2 h-4 w-4" />
-            ) : !hasActiveShift ? (
-              <AlertTriangle className="mr-2 h-4 w-4" />
-            ) : (
-              <Receipt className="mr-2 h-4 w-4" />
-            )}
-            {!editingOrder && !hasActiveShift
-              ? "Start Shift to Create Orders"
-              : editingOrder
-                ? "UPDATE ORDER"
-                : "Save & Print Order"}
-          </Button>
-        </div>
-      </aside>
+          {/* =========================================================================
+              ZONE 2: PERMANENTLY PINNED BOTTOM CHECKOUT BAR (NEVER CUT OFF)
+              ========================================================================= */}
+          <div className="shrink-0 border-t border-border bg-card p-3 space-y-2 shadow-lg z-10">
+            {/* Bill Summary Row */}
+            <div className="flex items-baseline justify-between text-xs">
+              <div className="flex items-center gap-2 text-muted-foreground text-[11px]">
+                <span>Food: {formatRs(subtotal)}</span>
+                {fee > 0 && <span>· Del: {formatRs(fee)}</span>}
+                {discountAmount > 0 && (
+                  <span className="text-emerald-700 font-semibold">
+                    · Disc: -{formatRs(discountAmount)}
+                  </span>
+                )}
+              </div>
+              <div className="text-right flex items-baseline gap-1.5">
+                <span className="text-xs font-bold text-muted-foreground uppercase">Total:</span>
+                <span className="text-xl font-black font-price text-foreground tabular-nums tracking-tight">
+                  {formatRs(total)}
+                </span>
+              </div>
+            </div>
 
-      {/* Options Dialog for Pizza Variants and Modifiers */}
-      <OptionsDialog product={picking} onClose={() => setPicking(null)} onAdd={onPicked} />
+            {/* Bottom Actions: Print Receipt & Proceed Buttons */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  toast.info("Receipt printer ready");
+                }}
+                className="flex h-10 items-center justify-center gap-1.5 rounded-xl bg-surface hover:bg-surface/80 text-foreground text-xs font-bold transition-all cursor-pointer border border-border"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print Receipt</span>
+              </button>
+              <button
+                type="button"
+                onClick={submit}
+                disabled={
+                  busy ||
+                  !lines.length ||
+                  (paidNow && change !== null && change < 0) ||
+                  (!editingOrder && !hasActiveShift)
+                }
+                className={cn(
+                  "flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs",
+                  !editingOrder && !hasActiveShift
+                    ? "bg-amber-600/70 text-white cursor-not-allowed"
+                    : editingOrder
+                      ? "bg-amber-600 hover:bg-amber-700 text-white"
+                      : "bg-primary-cta hover:bg-primary-cta-hover text-white",
+                )}
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>{editingOrder ? "UPDATE ORDER" : "Proceed"}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </aside>
 
-      {/* Deal Options Dialog for Flavours and Drinks */}
-      <DealOptionsDialog
-        deal={pickingDeal}
-        open={!!pickingDeal}
-        onOpenChange={(o) => !o && setPickingDeal(null)}
-        products={menu?.products}
-        categories={menu?.categories}
-        preselectAll
-        onConfirm={(choices, summary, options) => {
-          if (!pickingDeal) return;
-          addLine({
-            kind: "deal",
-            id: pickingDeal.id,
-            optionIds: options,
-            name: pickingDeal.name,
-            detail: summary,
-            unit: pickingDeal.price,
-          });
-          setPickingDeal(null);
-        }}
-      />
+        {/* Options Dialog for Pizza Variants and Modifiers */}
+        <OptionsDialog product={picking} onClose={() => setPicking(null)} onAdd={onPicked} />
 
-      {/* Reason Dialog for Sent-to-Kitchen Items */}
-      <Dialog open={reasonDialogOpen} onOpenChange={setReasonDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-display text-destructive">
-              <AlertTriangle className="h-5 w-5" /> Reason Required for Kitchen
-            </DialogTitle>
-          </DialogHeader>
-          <p className="text-xs text-muted-foreground">
-            One or more items that were already sent to the kitchen have been removed or reduced. Please enter a reason for the kitchen staff before updating the order.
-          </p>
-          <Input
-            value={voidReason}
-            onChange={(e) => setVoidReason(e.target.value)}
-            placeholder="e.g. Customer cancelled item, Mistaken punch..."
-            maxLength={200}
-            className="text-xs"
-          />
-          <DialogFooter className="gap-2">
-            <Button variant="outline" size="sm" onClick={() => setReasonDialogOpen(false)}>
-              Back to editing
-            </Button>
-            <Button
-              size="sm"
-              disabled={voidReason.trim().length < 3 || busy}
-              onClick={() => {
-                setReasonDialogOpen(false);
-                submit();
-              }}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-            >
-              Confirm & Update Order
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        {/* Deal Options Dialog for Flavours and Drinks */}
+        <DealOptionsDialog
+          deal={pickingDeal}
+          open={!!pickingDeal}
+          onOpenChange={(o) => !o && setPickingDeal(null)}
+          products={menu?.products}
+          categories={menu?.categories}
+          preselectAll
+          onConfirm={(choices, summary, options) => {
+            if (!pickingDeal) return;
+            addLine({
+              kind: "deal",
+              id: pickingDeal.id,
+              optionIds: options,
+              name: pickingDeal.name,
+              detail: summary,
+              unit: pickingDeal.price,
+            });
+            setPickingDeal(null);
+          }}
+        />
+
+        {/* Reason Dialog for Sent-to-Kitchen Items */}
+        <Dialog open={reasonDialogOpen} onOpenChange={setReasonDialogOpen}>
+          <DialogContent className="max-w-md bg-card border-border text-foreground">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 font-display text-destructive">
+                <AlertTriangle className="h-5 w-5" /> Reason Required for Kitchen
+              </DialogTitle>
+            </DialogHeader>
+            <p className="text-xs text-muted-foreground">
+              One or more items that were already sent to the kitchen have been removed or reduced.
+              Please enter a reason for the kitchen staff before updating the order.
+            </p>
+            <Input
+              value={voidReason}
+              onChange={(e) => setVoidReason(e.target.value)}
+              placeholder="e.g. Customer cancelled item, Mistaken punch..."
+              maxLength={200}
+              className="text-xs bg-surface border-border text-foreground"
+            />
+            <DialogFooter className="gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setReasonDialogOpen(false)}
+                className="border-border text-foreground hover:bg-surface"
+              >
+                Back to editing
+              </Button>
+              <Button
+                size="sm"
+                disabled={voidReason.trim().length < 3 || busy}
+                onClick={() => {
+                  setReasonDialogOpen(false);
+                  submit();
+                }}
+                className="bg-primary-cta hover:bg-primary-cta-hover text-white font-bold"
+              >
+                Confirm & Update
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
-  </div>
   );
 }
-
-/* =========================================================================
-   Polished POS Product Card Component
-   ========================================================================= */

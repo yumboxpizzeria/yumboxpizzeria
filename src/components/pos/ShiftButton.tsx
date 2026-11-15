@@ -92,8 +92,10 @@ export function ShiftButton({
         size="sm"
         variant={s ? "outline" : "default"}
         className={cn(
-          "gap-1.5 font-medium",
-          !s && "bg-amber-600 hover:bg-amber-700 text-white font-bold animate-pulse",
+          "gap-2 font-bold rounded-2xl h-11 sm:h-12 px-4 border text-xs sm:text-sm transition-all shadow-2xs cursor-pointer",
+          s
+            ? "bg-card border-border text-foreground hover:bg-surface"
+            : "bg-primary-cta hover:bg-primary-cta-hover text-white shadow-xs animate-pulse",
         )}
         onClick={() => {
           setOpen(true);
@@ -106,10 +108,10 @@ export function ShiftButton({
             s ? "bg-emerald-500 animate-pulse" : "bg-white",
           )}
         />
-        {s ? "Shift Open" : "Start Shift"}
+        {s ? "Shift Active" : "Start Shift"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm bg-card border-border text-foreground">
           <DialogHeader>
             <DialogTitle className="font-display normal-case flex items-center justify-between">
               <span>{s ? "Current shift" : "Open shift"}</span>

@@ -223,7 +223,7 @@ export function CartSheet() {
           </div>
         ) : (
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-6">
               <ul className="divide-y divide-border px-5" aria-label="Items in your cart">
                 {cart.lines.map((l) => (
                   <CartItem key={l.key} line={l} />
@@ -232,9 +232,9 @@ export function CartSheet() {
               <Addons />
             </div>
 
-            <div className="space-y-3 border-t border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <div className="space-y-2.5 border-t border-border bg-card p-4 sm:p-5 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {isDelivery && (
-                <div className="space-y-1.5 rounded-xl border border-border/80 bg-surface/60 p-3 text-xs">
+                <div className="space-y-1.5 rounded-xl border border-border/80 bg-surface/60 p-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2 font-semibold">
                     {isBelowMin ? (
                       <span className="text-foreground">Add Rs. {diffMin} more for delivery</span>
@@ -243,13 +243,13 @@ export function CartSheet() {
                         ✓ Delivery minimum reached
                       </span>
                     )}
-                    <span className="font-price text-foreground">
+                    <span className="font-price font-bold text-foreground">
                       {formatRs(Math.min(cart.subtotal, MIN_ORDER_DELIVERY))} /{" "}
                       {formatRs(MIN_ORDER_DELIVERY)}
                     </span>
                   </div>
                   <div
-                    className="h-2 w-full overflow-hidden rounded-full bg-border/60"
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-border/60"
                     role="progressbar"
                     aria-label="Delivery minimum"
                     aria-valuemin={0}
@@ -259,7 +259,7 @@ export function CartSheet() {
                     <div
                       className={cn(
                         "h-full transition-[width] duration-300",
-                        isBelowMin ? "bg-primary" : "bg-success",
+                        isBelowMin ? "bg-primary-cta" : "bg-success",
                       )}
                       style={{ width: `${pct}%` }}
                     />
@@ -270,7 +270,7 @@ export function CartSheet() {
                       <button
                         type="button"
                         onClick={() => cart.setOrderType("collection")}
-                        className="inline-flex min-h-6 cursor-pointer items-center font-bold text-primary-link underline"
+                        className="inline-flex min-h-6 cursor-pointer items-center font-bold text-primary-text underline"
                       >
                         switch to pickup (no minimum)
                       </button>
@@ -279,12 +279,12 @@ export function CartSheet() {
                 </div>
               )}
 
-              <div className="flex justify-between text-sm font-medium text-foreground">
+              <div className="flex justify-between items-baseline text-sm font-semibold text-foreground">
                 <span>Subtotal</span>
-                <span className="font-price text-base">{formatRs(cart.subtotal)}</span>
+                <span className="font-price text-base font-bold">{formatRs(cart.subtotal)}</span>
               </div>
               {isDelivery && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[11px] text-muted-foreground leading-tight">
                   {freeDelivery
                     ? "Delivery is free right now."
                     : `Delivery from Rs. ${DELIVERY_FEE_FROM}, confirmed by phone for your area.`}
@@ -295,7 +295,7 @@ export function CartSheet() {
                 asChild
                 variant="pill"
                 size="lg"
-                className="min-h-12 w-full text-base font-bold"
+                className="h-11 sm:h-12 w-full text-base font-bold shadow-xs"
                 onClick={() => {
                   trackEvent("begin_checkout", { value: cart.subtotal, method: "web" });
                   cart.setOpen(false);
@@ -311,9 +311,9 @@ export function CartSheet() {
                   trackEvent("begin_checkout", { value: cart.subtotal, method: "whatsapp" });
                   cart.setOpen(false);
                 }}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex h-9 items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden /> Prefer WhatsApp? Order there
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden /> Prefer WhatsApp? Order there
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </div>
@@ -329,50 +329,51 @@ export function CartItem({ line }: { line: CartLine }) {
   const details = lineDetails(line);
   const photo = isPhotoAsset(line.image) || /^https?:/.test(line.image);
   return (
-    <li className="flex gap-3 py-4">
+    <li className="flex items-center gap-3 py-3">
       {line.image ? (
         <img
           src={cardImage(line.image)}
           alt=""
           className={cn(
-            "h-16 w-16 shrink-0 rounded-xl border border-border bg-white",
+            "h-14 w-14 shrink-0 rounded-xl border border-border bg-white shadow-2xs",
             photo ? "object-cover" : "object-contain p-1",
           )}
           loading="lazy"
-          width={64}
-          height={64}
+          width={56}
+          height={56}
         />
       ) : (
         <span
-          className="h-16 w-16 shrink-0 rounded-xl border border-border bg-surface"
+          className="h-14 w-14 shrink-0 rounded-xl border border-border bg-surface"
           aria-hidden
         />
       )}
       <div className="min-w-0 flex-1">
-        <p className="font-semibold leading-tight text-foreground">{line.name}</p>
-        {details && <p className="mt-0.5 break-words text-xs text-muted-foreground">{details}</p>}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center rounded-xl border border-border bg-surface">
+        <p className="font-semibold text-sm leading-tight text-foreground truncate">{line.name}</p>
+        {details && <p className="mt-0.5 truncate text-xs text-muted-foreground">{details}</p>}
+        <div className="mt-2 flex items-center justify-between gap-2">
+          {/* Compact Stepper */}
+          <div className="flex items-center rounded-lg border border-border bg-surface">
             <button
               type="button"
-              className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-l-xl text-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-l-lg text-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
               aria-label={`Decrease quantity of ${line.name}`}
               onClick={() => cart.setQty(line.key, line.quantity - 1)}
             >
-              <Minus className="h-4 w-4" aria-hidden />
+              <Minus className="h-3.5 w-3.5" aria-hidden />
             </button>
-            <span className="w-8 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
+            <span className="w-6 text-center text-xs font-bold tabular-nums">{line.quantity}</span>
             <button
               type="button"
               disabled={line.quantity >= MAX_LINE_QTY}
-              className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-r-xl text-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:opacity-40"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-r-lg text-foreground hover:text-primary-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary disabled:opacity-40"
               aria-label={`Increase quantity of ${line.name}`}
               onClick={() => cart.setQty(line.key, line.quantity + 1)}
             >
-              <Plus className="h-4 w-4" aria-hidden />
+              <Plus className="h-3.5 w-3.5" aria-hidden />
             </button>
           </div>
-          <span className="font-price text-foreground">
+          <span className="font-price font-bold text-sm text-foreground">
             {formatRs(line.unitPrice * line.quantity)}
           </span>
         </div>
@@ -380,7 +381,7 @@ export function CartItem({ line }: { line: CartLine }) {
       <button
         type="button"
         aria-label={`Remove ${line.name} from cart`}
-        className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center self-start rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center self-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive transition-colors"
         onClick={() => cart.remove(line.key)}
       >
         <Trash2 className="h-4 w-4" aria-hidden />
