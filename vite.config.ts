@@ -59,7 +59,7 @@ export default defineConfig(({ command }) => ({
         cloudflare: {
           deployConfig: true,
           nodeCompat: true,
-          wrangler: { name: "yumbox-pizzeria" },
+          wrangler: { name: "yumboxpizzeria" },
         },
         vercel: { functions: { regions: ["sin1"] } },
       }),
