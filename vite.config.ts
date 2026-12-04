@@ -55,7 +55,7 @@ export default defineConfig(({ command }) => ({
         // Use Vercel preset on Vercel (with Singapore region next to Supabase ap-southeast-1);
         // otherwise build for Cloudflare Workers (Workers with Static Assets).
         preset: process.env.VERCEL ? "vercel" : "cloudflare_module",
-        compatibilityDate: "2024-09-19",
+        compatibilityDate: "2025-04-01",
         cloudflare: {
           deployConfig: true,
           nodeCompat: true,
