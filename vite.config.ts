@@ -52,8 +52,15 @@ export default defineConfig(({ command }) => ({
     viteReact(),
     command === "build" &&
       nitro({
-        // Run server rendering in Singapore, next to the Supabase database (ap-southeast-1),
-        // instead of Vercel's default US East. Ignored by non-Vercel builds.
+        // Use Vercel preset on Vercel (with Singapore region next to Supabase ap-southeast-1);
+        // otherwise build for Cloudflare Workers (Workers with Static Assets).
+        preset: process.env.VERCEL ? "vercel" : "cloudflare_module",
+        compatibilityDate: "2024-09-19",
+        cloudflare: {
+          deployConfig: true,
+          nodeCompat: true,
+          wrangler: { name: "yumbox-pizzeria" },
+        },
         vercel: { functions: { regions: ["sin1"] } },
       }),
   ].filter(Boolean),
