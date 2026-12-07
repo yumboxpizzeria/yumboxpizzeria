@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS public.riders (
 
 ALTER TABLE public.riders ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON public.riders FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.riders TO authenticated;
+GRANT ALL ON public.riders TO service_role;
+
 DROP POLICY IF EXISTS "Staff can read riders" ON public.riders;
 CREATE POLICY "Staff can read riders"
   ON public.riders FOR SELECT
@@ -61,7 +65,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $$
+AS $fn_assign_rider$
 DECLARE
   v_name text;
   v_rider_id uuid := _rider_id;
@@ -96,7 +100,7 @@ BEGIN
     WHERE id = _order_id;
   END IF;
 END;
-$$;
+$fn_assign_rider$;
 
 REVOKE ALL ON FUNCTION public.assign_rider(uuid, uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.assign_rider(uuid, uuid, text) TO authenticated;
@@ -110,7 +114,7 @@ RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $$
+AS $fn_delivery_status$
 DECLARE
   v_order public.orders%ROWTYPE;
 BEGIN
@@ -150,14 +154,14 @@ BEGIN
     WHERE id = _order_id;
   END IF;
 END;
-$$;
+$fn_delivery_status$;
 
 REVOKE ALL ON FUNCTION public.set_delivery_status(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_delivery_status(uuid, text) TO authenticated;
 
 -- 5. Update pos_place_order to snapshot rider_id + dispatched_at when rider is selected
 CREATE OR REPLACE FUNCTION public.pos_place_order(p jsonb)
-RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn_pos_place_order$
 DECLARE
   uid uuid := auth.uid();
   v_source public.order_source;
@@ -229,7 +233,8 @@ BEGIN
   END IF;
 
   RETURN r;
-END $$;
+END;
+$fn_pos_place_order$;
 
 REVOKE ALL ON FUNCTION public.pos_place_order(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.pos_place_order(jsonb) TO authenticated;
@@ -241,7 +246,7 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $$
+AS $fn_rider_summary$
 DECLARE
   s public.shifts%ROWTYPE;
   v_since timestamptz;
@@ -270,8 +275,8 @@ BEGIN
       o.rider_id,
       coalesce(nullif(btrim(o.rider_name), ''), 'Unassigned') AS rider_name,
       count(DISTINCT o.id)::int AS paid_deliveries,
-      coalesce(sum(p.amount) FILTER (WHERE p.method = 'cash'), 0)::int AS cod_collected,
-      coalesce(sum(p.amount) FILTER (WHERE p.method <> 'cash'), 0)::int AS online_paid
+      coalesce(sum(CASE WHEN p.method = 'cash' THEN p.amount ELSE 0 END), 0)::int AS cod_collected,
+      coalesce(sum(CASE WHEN p.method <> 'cash' THEN p.amount ELSE 0 END), 0)::int AS online_paid
     FROM public.payments p
     JOIN public.orders o ON o.id = p.order_id
     WHERE o.order_type = 'delivery'
@@ -286,12 +291,12 @@ BEGIN
       o.rider_id,
       coalesce(nullif(btrim(o.rider_name), ''), 'Unassigned') AS rider_name,
       count(*)::int AS total_deliveries,
-      count(*) FILTER (WHERE o.delivered_at IS NOT NULL)::int AS delivered_count,
-      coalesce(sum(o.total) FILTER (
-        WHERE NOT EXISTS (
+      coalesce(sum(CASE WHEN o.delivered_at IS NOT NULL THEN 1 ELSE 0 END), 0)::int AS delivered_count,
+      coalesce(sum(
+        CASE WHEN NOT EXISTS (
           SELECT 1 FROM public.payments p
           WHERE p.order_id = o.id AND p.status = 'paid'
-        )
+        ) THEN o.total ELSE 0 END
       ), 0)::int AS cod_pending
     FROM public.orders o
     WHERE o.order_type = 'delivery'
@@ -332,7 +337,7 @@ BEGIN
 
   RETURN v_rows;
 END;
-$$;
+$fn_rider_summary$;
 
 REVOKE ALL ON FUNCTION public.rider_shift_summary(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rider_shift_summary(uuid) TO authenticated;

@@ -728,7 +728,7 @@ export function NewOrder({
           )}
 
           {/* Catalog Cards Grid */}
-          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 content-start auto-rows-max gap-2.5 overflow-y-auto overscroll-contain pr-1 pb-4">
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 content-start auto-rows-max gap-2 overflow-y-auto overscroll-contain pr-1 pb-4">
             {!search && cat === "deals" ? (
               deals.length === 0 ? (
                 <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
