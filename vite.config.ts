@@ -54,7 +54,7 @@ export default defineConfig(({ command }) => ({
       nitro({
         // Use Vercel preset on Vercel (with Singapore region next to Supabase ap-southeast-1);
         // otherwise build for Cloudflare Workers (Workers with Static Assets).
-        preset: process.env.VERCEL ? "vercel" : "cloudflare_module",
+        preset: process.env["VERCEL"] ? "vercel" : "cloudflare_module",
         compatibilityDate: "2025-04-01",
         cloudflare: {
           deployConfig: true,

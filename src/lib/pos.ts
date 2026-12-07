@@ -33,7 +33,10 @@ export type QueueOrder = {
   discount_amount?: number;
   discount_reason?: string | null;
   table_number?: string | null;
+  rider_id?: string | null;
   rider_name?: string | null;
+  dispatched_at?: string | null;
+  delivered_at?: string | null;
   total: number;
   created_at: string;
   order_items: {
@@ -63,7 +66,7 @@ export const queueQuery = queryOptions({
     const { data, error } = await supabase
       .from("orders")
       .select(
-        "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,rider_name,subtotal,discount_amount,discount_reason,table_number,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(id,product_id,variant_id,deal_id,unit_price,item_name,variant_name,quantity,line_total,kot_printed,batch_no,order_item_modifiers(modifier_option_id,name)),payments(method,status,amount,amount_tendered)",
+        "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,rider_id,rider_name,dispatched_at,delivered_at,subtotal,discount_amount,discount_reason,table_number,delivery_fee,delivery_fee_confirmed,total,created_at,order_items(id,product_id,variant_id,deal_id,unit_price,item_name,variant_name,quantity,line_total,kot_printed,batch_no,order_item_modifiers(modifier_option_id,name)),payments(method,status,amount,amount_tendered)",
       )
       .or(`status.not.in.(completed,cancelled),created_at.gte.${since}`)
       .order("created_at", { ascending: false })

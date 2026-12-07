@@ -50,12 +50,14 @@ const Foodpanda = lazy(() =>
   import("@/components/admin/Foodpanda").then((m) => ({ default: m.Foodpanda })),
 );
 const Shifts = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Shifts })));
+const Riders = lazy(() => import("@/components/admin/Riders").then((m) => ({ default: m.Riders })));
 const Staff = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Staff })));
 const Audit = lazy(() => import("@/components/admin/Staff").then((m) => ({ default: m.Audit })));
 
 const TABS = [
   { k: "dashboard", l: "Dashboard", icon: LayoutDashboard, g: "Operations" },
   { k: "orders", l: "Orders", icon: ClipboardList, g: "Operations" },
+  { k: "riders", l: "Riders", icon: Bike, g: "Operations" },
   { k: "shifts", l: "Shifts", icon: Clock, g: "Operations" },
   { k: "menu", l: "Menu", icon: UtensilsCrossed, g: "Catalogue" },
   { k: "deals", l: "Deals", icon: Sparkles, g: "Catalogue" },
@@ -221,6 +223,7 @@ function Shell({
           <Suspense fallback={<Loading text="Loading section..." />}>
             {tab === "dashboard" && <Dashboard />}
             {tab === "orders" && <Orders canCash={canCash} />}
+            {tab === "riders" && <Riders />}
             {tab === "foodpanda" && <Foodpanda />}
             {tab === "menu" && <Menu />}
             {tab === "deals" && <Deals />}

@@ -27,7 +27,7 @@ import { Empty, ErrorBox, Loading } from "./ui";
 import { cn } from "@/lib/utils";
 
 const SELECT =
-  "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,subtotal,discount_amount,discount_reason,table_number,delivery_fee,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)";
+  "id,order_number,source,order_type,status,customer_name,customer_phone,address,area_name,instructions,rider_id,rider_name,dispatched_at,delivered_at,subtotal,discount_amount,discount_reason,table_number,delivery_fee,total,created_at,order_items(item_name,variant_name,quantity,line_total,order_item_modifiers(name)),payments(method,status,amount,amount_tendered)";
 
 const filters = [
   "all",
@@ -238,6 +238,11 @@ export function Orders({ canCash }: { canCash: boolean }) {
                           {o.table_number && (
                             <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-bold text-primary-text">
                               T-{o.table_number}
+                            </span>
+                          )}
+                          {o.order_type === "delivery" && o.rider_name && (
+                            <span className="rounded bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-foreground">
+                              {o.rider_name}
                             </span>
                           )}
                         </div>

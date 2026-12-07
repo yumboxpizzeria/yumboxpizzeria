@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatOrderDateTime } from "@/lib/dateTime";
 import { printShiftSummary } from "@/lib/print";
+import { riderShiftSummaryQuery } from "@/lib/riders";
 import { cn } from "@/lib/utils";
 
 export type Shift = {
@@ -53,6 +54,11 @@ export function ShiftButton({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const s = q.data;
+  const riderSummaryQ = useQuery({
+    ...riderShiftSummaryQuery(s?.id, open && !!s),
+    refetchInterval: open ? 15_000 : false,
+  });
+  const riderRows = riderSummaryQ.data ?? [];
   const counted = amount === "" ? null : Number(amount);
 
   const act = async () => {
@@ -164,6 +170,55 @@ export function ShiftButton({
                 </div>
               )}
             </dl>
+          )}
+          {s && riderRows.length > 0 && (
+            <div className="rounded-xl border border-border/80 bg-surface/50 p-3">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Rider Cash Summary
+              </p>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border/60 text-left text-muted-foreground">
+                    <th className="pb-1.5 font-semibold">Rider</th>
+                    <th className="pb-1.5 text-right font-semibold">Deliveries</th>
+                    <th className="pb-1.5 text-right font-semibold">COD Collected</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/40">
+                  {riderRows.map((r) => (
+                    <tr key={`${r.rider_id ?? "none"}-${r.rider_name}`}>
+                      <td className="py-1.5 font-medium text-foreground">
+                        {r.rider_name}
+                        {r.online_paid > 0 && (
+                          <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                            (Online/Card: {formatRs(r.online_paid)})
+                          </span>
+                        )}
+                        {r.cod_pending > 0 && (
+                          <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                            (Unpaid: {formatRs(r.cod_pending)})
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-1.5 text-right tabular-nums text-muted-foreground">
+                        {r.total_deliveries}
+                      </td>
+                      <td className="py-1.5 text-right font-semibold tabular-nums text-foreground">
+                        {formatRs(r.cod_collected)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border font-bold text-foreground">
+                    <td className="pt-2" colSpan={2}>
+                      Total Rider Cash
+                    </td>
+                    <td className="pt-2 text-right tabular-nums">{formatRs(s.rider_cash)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           )}
           <Input
             value={amount}

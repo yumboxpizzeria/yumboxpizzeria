@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { fetchOrderByNumber, printOrder, printVoidKot } from "@/lib/print";
+import { ridersQuery } from "@/lib/riders";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -122,6 +123,7 @@ export function NewOrder({
   const [paidNow, setPaidNow] = useState(true);
   const [tendered, setTendered] = useState("");
   const [feeInput, setFeeInput] = useState("");
+  const [riderId, setRiderId] = useState("");
   const [riderName, setRiderName] = useState("");
   const [busy, setBusy] = useState(false);
   const [lookup, setLookup] = useState<string | null>(null);
@@ -130,6 +132,11 @@ export function NewOrder({
   const [shiftDialogOpen, setShiftDialogOpen] = useState(false);
 
   const shiftQ = useQuery(currentShiftQuery());
+  const ridersQ = useQuery(ridersQuery);
+  const activeRiders = useMemo(
+    () => (ridersQ.data ?? []).filter((r) => r.is_active),
+    [ridersQ.data],
+  );
   const hasActiveShift = !!shiftQ.data;
   const idem = useRef(crypto.randomUUID());
   const catsRef = useRef<HTMLDivElement>(null);
@@ -149,6 +156,7 @@ export function NewOrder({
     });
     setTableNo(editingOrder.table_number || "");
     setFeeInput(editingOrder.delivery_fee ? String(editingOrder.delivery_fee) : "");
+    setRiderId(editingOrder.rider_id || "");
     setRiderName(editingOrder.rider_name || "");
 
     if (editingOrder.discount_amount) {
@@ -374,6 +382,7 @@ export function NewOrder({
     setDiscountReason("");
     setTendered("");
     setFeeInput("");
+    setRiderId("");
     setRiderName("");
     setLookup(null);
     setPaidNow(source === "walk_in");
@@ -408,6 +417,7 @@ export function NewOrder({
           discount: discountAmount,
           discount_reason: discountReason || null,
           table_number: tableNo || null,
+          rider_id: type === "delivery" && riderId ? riderId : null,
           rider_name: type === "delivery" && riderName.trim() ? riderName.trim() : null,
           customer: { ...cust, area_id: null },
           reason: voidReason.trim() || null,
@@ -498,6 +508,7 @@ export function NewOrder({
         discount: discountAmount,
         discount_reason: discountReason || null,
         table_number: tableNo || null,
+        rider_id: type === "delivery" && riderId ? riderId : null,
         rider_name: type === "delivery" && riderName.trim() ? riderName.trim() : null,
         customer: { ...cust, area_id: null },
         items: lines.map((l) =>
@@ -903,12 +914,33 @@ export function NewOrder({
                           className="h-7 text-xs bg-card border-border text-foreground font-bold rounded-md"
                         />
                       </div>
-                      <Input
-                        value={riderName}
-                        onChange={(e) => setRiderName(e.target.value.slice(0, 50))}
-                        placeholder="Rider name"
-                        className="h-7 text-xs bg-card border-border text-foreground rounded-md"
-                      />
+                      <select
+                        aria-label="Select rider"
+                        value={riderId || (riderName ? "__custom__" : "")}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (!val) {
+                            setRiderId("");
+                            setRiderName("");
+                            return;
+                          }
+                          if (val === "__custom__") return;
+                          const found = activeRiders.find((r) => r.id === val);
+                          setRiderId(val);
+                          setRiderName(found?.name ?? "");
+                        }}
+                        className="h-7 w-full rounded-md border border-border bg-card px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      >
+                        <option value="">Unassigned (Rider)</option>
+                        {activeRiders.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                        {riderName && !activeRiders.some((r) => r.id === riderId) && (
+                          <option value={riderId || "__custom__"}>{riderName}</option>
+                        )}
+                      </select>
                     </div>
                   </div>
                 )}

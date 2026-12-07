@@ -18,6 +18,12 @@ import {
   type QueueOrder,
 } from "@/lib/pos";
 import { formatOrderDateTime } from "@/lib/dateTime";
+import {
+  deliveryStateLabel,
+  getDeliveryState,
+  ridersQuery,
+  type DeliveryState,
+} from "@/lib/riders";
 import { AddItemsDialog } from "./AddItemsDialog";
 import { cn } from "@/lib/utils";
 
@@ -166,7 +172,26 @@ export function OrderCard({
   const [payOpen, setPayOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
   const [assigningRider, setAssigningRider] = useState(false);
-  const [newRiderName, setNewRiderName] = useState(o.rider_name ?? "");
+  const [selectedRiderId, setSelectedRiderId] = useState(o.rider_id ?? "");
+  const ridersQ = useQuery({ ...ridersQuery, enabled: o.order_type === "delivery" && canCash });
+  const activeRiders = (ridersQ.data ?? []).filter((r) => r.is_active);
+  const deliveryState = getDeliveryState(o);
+
+  const setDelivery = async (state: DeliveryState) => {
+    setBusy(true);
+    const { error } = await supabase.rpc("set_delivery_status", {
+      _order_id: o.id,
+      _state: state,
+    });
+    setBusy(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(`Delivery: ${deliveryStateLabel[state]}`);
+    qc.invalidateQueries({ queryKey: ["pos-queue"] });
+    qc.invalidateQueries({ queryKey: ["rider-shift-summary"] });
+  };
   const paidPayments = o.payments.filter((p) => p.status === "paid");
   const paidTotal = paidPayments.reduce((sum, p) => sum + p.amount, 0);
   const pendingPayment = o.payments.find((p) => p.status === "pending");
@@ -249,55 +274,106 @@ export function OrderCard({
             </p>
           )}
           {o.order_type === "delivery" && (
-            <div className="mt-1 flex items-center gap-1.5 text-xs">
-              <Bike className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              {assigningRider ? (
-                <div className="flex items-center gap-1">
-                  <Input
-                    value={newRiderName}
-                    onChange={(e) => setNewRiderName(e.target.value.slice(0, 50))}
-                    placeholder="Rider name"
-                    className="h-10 w-32 text-sm px-2"
-                    autoFocus
-                  />
-                  <Button
-                    size="touch"
-                    className="h-10 px-3 text-xs"
-                    onClick={async () => {
-                      const { error } = await supabase.rpc("assign_rider" as any, {
-                        _order_id: o.id,
-                        _rider_name: newRiderName.trim(),
-                      });
-                      if (error) {
-                        toast.error(error.message);
-                      } else {
-                        toast.success("Rider updated");
-                        qc.invalidateQueries({ queryKey: ["pos-queue"] });
-                      }
-                      setAssigningRider(false);
-                    }}
-                  >
-                    Save
-                  </Button>
+            <div className="mt-1.5 space-y-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Bike className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                {assigningRider ? (
+                  <div className="flex items-center gap-1">
+                    <select
+                      aria-label="Assign rider"
+                      value={selectedRiderId}
+                      onChange={(e) => setSelectedRiderId(e.target.value)}
+                      className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground"
+                      autoFocus
+                    >
+                      <option value="">Unassigned</option>
+                      {activeRiders.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      size="touch"
+                      className="h-8 px-2.5 text-xs"
+                      disabled={busy}
+                      onClick={async () => {
+                        const chosen = activeRiders.find((r) => r.id === selectedRiderId);
+                        const { error } = await supabase.rpc("assign_rider", {
+                          _order_id: o.id,
+                          _rider_id: selectedRiderId || null,
+                          _rider_name: chosen?.name ?? null,
+                        });
+                        if (error) {
+                          toast.error(error.message);
+                        } else {
+                          toast.success(chosen ? `Assigned to ${chosen.name}` : "Rider unassigned");
+                          qc.invalidateQueries({ queryKey: ["pos-queue"] });
+                          qc.invalidateQueries({ queryKey: ["rider-shift-summary"] });
+                        }
+                        setAssigningRider(false);
+                      }}
+                    >
+                      Save
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setAssigningRider(false)}
+                      className="px-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
                   <button
                     type="button"
-                    onClick={() => setAssigningRider(false)}
-                    className="text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setSelectedRiderId(o.rider_id ?? "");
+                      setAssigningRider(true);
+                    }}
+                    className="inline-flex items-center gap-1 font-semibold text-primary-text hover:underline cursor-pointer"
                   >
-                    ✕
+                    <span>{o.rider_name ? `Rider: ${o.rider_name}` : "+ Assign Rider"}</span>
                   </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewRiderName(o.rider_name ?? "");
-                    setAssigningRider(true);
-                  }}
-                  className="inline-flex items-center gap-1 font-semibold text-primary-text hover:underline cursor-pointer"
+                )}
+
+                <span
+                  className={cn(
+                    "ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                    deliveryState === "delivered"
+                      ? "bg-success/15 text-success"
+                      : deliveryState === "out_for_delivery"
+                        ? "bg-primary/15 text-primary-text"
+                        : "bg-muted text-muted-foreground",
+                  )}
                 >
-                  <span>{o.rider_name ? `Rider: ${o.rider_name}` : "+ Assign Rider"}</span>
-                </button>
+                  {deliveryStateLabel[deliveryState]}
+                </span>
+              </div>
+
+              {o.status !== "cancelled" && (
+                <div className="flex flex-wrap gap-1.5">
+                  {deliveryState === "pending" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setDelivery("out_for_delivery")}
+                      className="rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-muted cursor-pointer disabled:opacity-50"
+                    >
+                      Out for Delivery
+                    </button>
+                  )}
+                  {deliveryState === "out_for_delivery" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setDelivery("delivered")}
+                      className="rounded-md border border-success/40 bg-success/10 px-2 py-1 text-[11px] font-semibold text-success hover:bg-success/20 cursor-pointer disabled:opacity-50"
+                    >
+                      Mark Delivered
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}

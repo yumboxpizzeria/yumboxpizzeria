@@ -451,13 +451,16 @@ export type Database = {
           customer_id: string | null;
           customer_name: string;
           customer_phone: string;
+          delivered_at: string | null;
           delivery_fee: number;
           delivery_fee_confirmed: boolean;
+          dispatched_at: string | null;
           id: string;
           idempotency_key: string | null;
           instructions: string | null;
           order_number: string;
           order_type: Database["public"]["Enums"]["order_type"];
+          rider_id: string | null;
           rider_name: string | null;
           source: Database["public"]["Enums"]["order_source"];
           status: Database["public"]["Enums"]["order_status"];
@@ -477,13 +480,16 @@ export type Database = {
           customer_id?: string | null;
           customer_name: string;
           customer_phone: string;
+          delivered_at?: string | null;
           delivery_fee?: number;
           delivery_fee_confirmed?: boolean;
+          dispatched_at?: string | null;
           id?: string;
           idempotency_key?: string | null;
           instructions?: string | null;
           order_number?: string;
           order_type: Database["public"]["Enums"]["order_type"];
+          rider_id?: string | null;
           rider_name?: string | null;
           source?: Database["public"]["Enums"]["order_source"];
           status?: Database["public"]["Enums"]["order_status"];
@@ -503,13 +509,16 @@ export type Database = {
           customer_id?: string | null;
           customer_name?: string;
           customer_phone?: string;
+          delivered_at?: string | null;
           delivery_fee?: number;
           delivery_fee_confirmed?: boolean;
+          dispatched_at?: string | null;
           id?: string;
           idempotency_key?: string | null;
           instructions?: string | null;
           order_number?: string;
           order_type?: Database["public"]["Enums"]["order_type"];
+          rider_id?: string | null;
           rider_name?: string | null;
           source?: Database["public"]["Enums"]["order_source"];
           status?: Database["public"]["Enums"]["order_status"];
@@ -727,6 +736,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      riders: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          phone: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       settings: {
         Row: {
           is_public: boolean;
@@ -851,6 +887,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      assign_rider: {
+        Args: {
+          _order_id: string;
+          _rider_id?: string | null;
+          _rider_name?: string | null;
+        };
+        Returns: undefined;
+      };
       close_shift: {
         Args: { _counted_cash: number; _note: string; _shift_id: string };
         Returns: Json;
@@ -880,10 +924,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      rider_shift_summary: {
+        Args: { _shift_id?: string | null };
+        Returns: Json;
+      };
       sales_report: { Args: { _from: string; _to: string }; Returns: Json };
       set_delivery_fee: {
         Args: { _fee: number; _order_id: string };
         Returns: Json;
+      };
+      set_delivery_status: {
+        Args: { _order_id: string; _state: string };
+        Returns: undefined;
       };
       shift_cash_breakdown: { Args: { _since: string }; Returns: Json };
       shift_cash_expenses: { Args: { _since: string }; Returns: number };
